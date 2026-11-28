@@ -6,7 +6,9 @@
 #   ./scripts/build-app.sh --install       — update /Applications/Hop.app
 #   ./scripts/build-app.sh --install --dev — parallel "Hop Dev.app":
 #       its own bundle id (…minimo.dev) → its own settings and permissions;
-#       the main Hop.app is NOT touched and keeps running
+#       the main Hop.app is NOT touched and keeps running;
+#       the previous Hop Dev is removed first with its settings and permissions,
+#       --keep replaces it in place (repeated installs within one check)
 #   HOP_NOTARIZE=1 is required to install a Dev build containing the hardware service.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -17,12 +19,14 @@ INSTALL=0
 PROD=0
 OPEN_SOUND=0
 SHOW_RELEASE_CARD=0
+KEEP=0
 for arg in "$@"; do
     [[ "$arg" == "--dev" ]] && DEV=1
     [[ "$arg" == "--install" ]] && INSTALL=1
     [[ "$arg" == "--prod" ]] && PROD=1
     [[ "$arg" == "--open-sound" ]] && OPEN_SOUND=1
     [[ "$arg" == "--show-release-card" ]] && SHOW_RELEASE_CARD=1
+    [[ "$arg" == "--keep" ]] && KEEP=1
 done
 
 # the production Hop.app is updated ONLY via releases (latest.json on the site)
@@ -146,6 +150,7 @@ if [[ $DEV == 1 ]]; then
     plutil -replace CFBundleName -string "Hop Dev" "$APP/Contents/Info.plist"
     plutil -replace CFBundleDisplayName -string "Hop Dev" "$APP/Contents/Info.plist"
     plutil -replace HopHardwareDiagnosticsVersion -integer 1 "$APP/Contents/Info.plist"
+    plutil -replace HopDevRemovalVersion -integer 1 "$APP/Contents/Info.plist"
     # SPEC: docs/spec.md — Agent bridge: a shared hop:// scheme let macOS route agent links to Hop Dev.
     # WORKAROUND: plutil -replace on an array index inserts instead of replacing, so the whole array is set.
     plutil -replace CFBundleURLTypes.0.CFBundleURLSchemes -json '["hop-dev"]' "$APP/Contents/Info.plist"
@@ -254,6 +259,14 @@ if [[ $INSTALL == 1 ]]; then
         echo "   rebuild with HOP_NOTARIZE=1"
         exit 1
     fi
+    # SPEC: docs/spec.md — "Parallel dev build": every check starts from a clean Hop Dev.
+    if [[ $DEV == 1 && $KEEP == 0 && -d "$TARGET" ]]; then
+        if plutil -extract HopDevRemovalVersion raw "$TARGET/Contents/Info.plist" >/dev/null 2>&1; then
+            zsh scripts/remove-dev.sh --no-password
+        else
+            echo "the installed Hop Dev predates the removal mode: replacing it in place, its settings stay"
+        fi
+    fi
     if [[ $DEV == 1 && -d "$TARGET/Contents/Helpers/HopHardwareHelper.app" ]]; then
         DIAGNOSTICS="$(plutil -extract HopHardwareDiagnosticsVersion raw "$TARGET/Contents/Info.plist" 2>/dev/null || true)"
         if [[ "$DIAGNOSTICS" != "1" ]]; then
@@ -272,6 +285,9 @@ if [[ $INSTALL == 1 ]]; then
     fi
     rm -rf "$TARGET"
     cp -R "$APP" "$TARGET"
+    if [[ $DEV == 1 ]]; then
+        zsh scripts/remove-dev.sh --install-agent
+    fi
     if [[ $DEV == 1 && $SHOW_RELEASE_CARD == 1 ]]; then
         hop_gui_run /usr/bin/open "$TARGET" --args --show-release-card
     elif [[ $DEV == 1 && $OPEN_SOUND == 1 ]]; then

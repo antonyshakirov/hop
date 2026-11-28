@@ -7376,6 +7376,37 @@ Anton's primary install must always remain fully functional.
   main install and doesn't kill its process (pkill only by its own
   bundle path).
 - Until the first release, `--install` still updates Hop.app directly.
+- **Hop Dev exists only while a change is being checked** (Anton, 2026-11-29).
+  Afterwards it goes entirely and is built again for the next check.
+  - `scripts/remove-dev.sh` removes it now. The app does the system part itself
+    (`Hop --remove-dev`, refused by any other bundle id or bundle name): the
+    hardware service, the network filter configuration and extension, the login
+    item, then its own preferences, caches and support files, and the bundle.
+    The script then resets its privacy permissions and, run by hand, tries the
+    plugin runtime's empty container, which macOS may keep. Only names equal
+    to `com.antonshakirov.minimo.dev` or starting with it and a dot are deleted.
+  - A failed system step keeps the app, since only it can retry the removal.
+  - The hardware journal is shared with Hop.app. Removal never writes to a lease
+    and clears only Hop Dev's own maintenance marker, which nobody could clear
+    later and which would keep Hop's service busy.
+  - **macOS asks for the administrator password to remove a network filter
+    extension.** Only the plain command asks, and gives up after 5 minutes.
+    `--no-password` and `--if-idle` never show that window: they remove
+    everything else and keep the bundle, which alone can deactivate its
+    extension, until the plain command is run. A Hop Dev whose network filter was never switched on
+    goes without a password.
+  - `build-app.sh --install --dev` first runs the removal with `--no-password`,
+    so every check starts from clean settings and permissions; `--keep`
+    replaces the build in place for repeated installs within one check. It also
+    installs the cleanup agent.
+  - The cleanup agent (`com.antonshakirov.minimo.dev.cleanup`, a user launchd
+    agent, hourly) removes Hop Dev when it is not running and was last installed,
+    launched or seen running more than **24 hours** ago; after a failure it
+    tries again a day later. The agent and its copy
+    of the script in `~/Library/Application Support/Hop Dev Cleanup` stay
+    between checks.
+  - Versions listed as "terminated waiting to uninstall on reboot" are removed
+    by macOS at the next restart.
 
 ## The about page (settings window)
 

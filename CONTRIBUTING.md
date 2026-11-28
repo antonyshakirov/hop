@@ -12,7 +12,9 @@ merged. The same rules apply to every commit in the repository.
   one feature runs that feature's tests plus the launch, update and signing
   baseline; shared code runs everything ([scoped checks](docs/local-verification/README.md#scoped-checks)).
 - Try the change in the dev build: `./scripts/build-app.sh --install --dev`
-  installs `Hop Dev.app` next to the released app.
+  installs `Hop Dev.app` next to the released app, replacing the previous dev
+  build with its settings (`--keep` keeps them). `./scripts/remove-dev.sh`
+  removes it; otherwise it goes after a day without a launch.
 - Keep one topic per pull request. An unrelated fix goes into its own.
 
 ## Spec, tests and docs travel with the code
