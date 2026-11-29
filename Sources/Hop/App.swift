@@ -1886,6 +1886,7 @@ struct HopApp: App {
 
     init() {
         AwakeUpdateHandoff.runIfRequested()
+        DevRemoval.runIfRequested()
         HardwareDiagnostics.runIfRequested()
         PluginDiagnostics.runIfRequested()
         // SPEC: docs/spec.md — "Versioning": packaging reads metadata without launching the app.
@@ -1915,6 +1916,7 @@ struct HopApp: App {
         MenuBarLoadSelfTest.runIfRequested()
         Snapshot.runIfRequested()
         #endif
+        DevRemoval.noteLaunch()
     }
 
     var body: some Scene {

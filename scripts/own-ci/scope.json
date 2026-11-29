@@ -33,6 +33,11 @@
       "steps": ["script-syntax", "adapter-self-tests"]
     },
     {
+      "name": "dev-removal",
+      "match": ["scripts/remove-dev.sh", "scripts/remove-dev.test.py"],
+      "steps": ["remove-dev-self-tests", "script-syntax"]
+    },
+    {
       "name": "checks",
       "match": [
         "scripts/build-budget.test.py", "scripts/own-ci/engine.test.mjs", "scripts/own-ci/scope.test.mjs",
@@ -84,7 +89,8 @@
     "hotkey": ["Hotkey", "Key"],
     "keyboard": ["Keyboard"],
     "screentext": ["Screen"],
-    "uninstall": ["Uninstall"]
+    "uninstall": ["Uninstall"],
+    "devbuild": ["Dev"]
   },
   "buildOnly": ["Alerts", "Help", "Interface", "Quit", "Snapshot", "Stats", "Tools", "Window"],
   "baseline": [

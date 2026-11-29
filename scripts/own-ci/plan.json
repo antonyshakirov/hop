@@ -10,6 +10,13 @@
       "timeoutMs": 240000
     },
     {
+      "id": "remove-dev-self-tests",
+      "cwd": ".",
+      "command": "/usr/bin/python3",
+      "args": ["-B", "-I", "scripts/remove-dev.test.py"],
+      "timeoutMs": 120000
+    },
+    {
       "id": "core-self-tests",
       "cwd": ".",
       "command": "{{node}}",
