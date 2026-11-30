@@ -4,6 +4,10 @@
 
 # Hop
 
+**2.5.10**
+
+- Le mode capot reste actif quand vous rouvrez le capot, quelle que soit la durée de fermeture.
+
 **2.5.9**
 
 - Le mode capot reste actif jusqu'à ce que vous le coupiez, que son délai expire ou que le Mac se mette en veille ou s'éteigne.

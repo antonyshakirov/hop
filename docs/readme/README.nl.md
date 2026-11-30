@@ -4,6 +4,10 @@
 
 # Hop
 
+**2.5.10**
+
+- De klepmodus blijft aan als je de klep weer opent, hoe lang hij ook dicht was.
+
 **2.5.9**
 
 - De klepmodus blijft aan tot je hem uitzet, de tijd om is of de Mac slaapt of uitschakelt.

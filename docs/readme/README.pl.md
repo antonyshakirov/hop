@@ -4,6 +4,10 @@
 
 # Hop
 
+**2.5.10**
+
+- Tryb klapy pozostaje włączony po ponownym otwarciu klapy, niezależnie od tego, jak długo była zamknięta.
+
 **2.5.9**
 
 - Tryb klapy działa, dopóki go nie wyłączysz, nie minie jego czas albo Mac nie uśpi się lub nie wyłączy.

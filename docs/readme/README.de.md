@@ -4,6 +4,10 @@
 
 # Hop
 
+**2.5.10**
+
+- Der Deckelmodus bleibt an, wenn du den Deckel wieder öffnest, egal wie lange er zu war.
+
 **2.5.9**
 
 - Der Deckelmodus bleibt an, bis du ihn ausschaltest, seine Zeit abläuft oder der Mac schläft oder sich abschaltet.
