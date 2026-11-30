@@ -4,6 +4,10 @@
 
 # Hop
 
+**2.5.10**
+
+- Kapak ne kadar uzun süre kapalı kalmış olursa olsun, yeniden açtığınızda kapak modu açık kalır.
+
 **2.5.9**
 
 - Kapak modu siz kapatana, süresi dolana ya da Mac uyuyana veya kapanana kadar açık kalır.

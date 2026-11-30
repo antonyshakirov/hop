@@ -1,5 +1,9 @@
 # Hop - version history
 
+## 2.5.10 - 2026-11-30
+
+- Lid mode stays on when you open the lid again, however long it was closed.
+
 ## 2.5.9 - 2026-11-25
 
 - Lid mode stays on until you turn it off, its time runs out, or the Mac sleeps or shuts down.

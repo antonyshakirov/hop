@@ -4,6 +4,10 @@
 
 # Hop
 
+**2.5.10**
+
+- O modo tampa continua ligado quando você abre a tampa de novo, não importa quanto tempo ela ficou fechada.
+
 **2.5.9**
 
 - O modo tampa fica ligado até você desligá-lo, o tempo acabar ou o Mac entrar em repouso ou desligar.

@@ -4,6 +4,10 @@
 
 # Hop
 
+**2.5.10**
+
+- El modo tapa sigue activo al volver a abrir la tapa, sin importar cuánto tiempo estuvo cerrada.
+
 **2.5.9**
 
 - El modo tapa sigue activo hasta que lo apagues, se acabe su tiempo o el Mac entre en reposo o se apague.

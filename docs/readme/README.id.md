@@ -4,6 +4,10 @@
 
 # Hop
 
+**2.5.10**
+
+- Mode tutup tetap aktif saat Anda membuka tutup lagi, berapa pun lamanya tertutup.
+
 **2.5.9**
 
 - Mode tutup tetap aktif sampai Anda mematikannya, waktunya habis, atau Mac tidur atau dimatikan.

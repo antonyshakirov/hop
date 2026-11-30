@@ -68,6 +68,7 @@ public final class HardwareCoordinator {
     private let backend: HardwareBackend
     private let journal: HardwareJournal
     private let now: () -> Double
+    private let slept: () -> Double
     private let application: String
     private var recovery = HardwareRecovery()
     private var locked = false
@@ -76,6 +77,7 @@ public final class HardwareCoordinator {
     private var configuration: HardwareConfiguration?
     private var appliedFanTargets: [Int: Double]?
     private var lastHeartbeat: Double = 0
+    private var sleptAtStart: Double = 0
     private var deadline: Double?
     private var reason: HardwareReason?
     private var maintenance: HardwareMaintenance?
@@ -86,14 +88,22 @@ public final class HardwareCoordinator {
 
     public init(backend: HardwareBackend, journal: HardwareJournal,
                 application: String = "com.antonshakirov.minimo",
-                now: @escaping () -> Double = HardwareCoordinator.monotonicSeconds) {
-        self.backend = backend; self.journal = journal; self.now = now
+                now: @escaping () -> Double = HardwareCoordinator.monotonicSeconds,
+                slept: @escaping () -> Double = HardwareCoordinator.sleptSeconds) {
+        self.backend = backend; self.journal = journal; self.now = now; self.slept = slept
         self.application = application
     }
 
     // SPEC: docs/spec.md — a real sleep counts toward the heartbeat cutoff and lid duration.
     public static func monotonicSeconds() -> Double {
         Double(clock_gettime_nsec_np(CLOCK_MONOTONIC)) / 1_000_000_000
+    }
+
+    // SPEC: docs/spec.md — only a real sleep ends a lid lease; missed renewals do not.
+    /// Time spent asleep since boot: the monotonic clock counts sleep, the uptime clock does not.
+    public static func sleptSeconds() -> Double {
+        let monotonic = clock_gettime_nsec_np(CLOCK_MONOTONIC), uptime = clock_gettime_nsec_np(CLOCK_UPTIME_RAW)
+        return Double(monotonic &- min(uptime, monotonic)) / 1_000_000_000
     }
 
     public func recoverAtLaunch() {
@@ -112,11 +122,13 @@ public final class HardwareCoordinator {
             }
             return
         }
-        guard let configuration else { return }
+        guard let current = configuration else { return }
         let time = now(), observation = backend.observe()
         if let deadline, time >= deadline { stop(.expired); return }
-        if heartbeatLost(at: time) { stop(.heartbeat); return }
-        if let cutoff = cutoff(configuration, observation) { stop(cutoff); return }
+        if sleptDuringLease() { stop(.heartbeat); return }
+        if let cutoff = cutoff(current, observation) { stop(cutoff); return }
+        if heartbeatLost(at: time) { heartbeatMissed(current) }
+        guard let configuration else { return }
         if configuration.fan.mode != .automatic {
             do {
                 let speeds = try fanSpeeds(configuration.fan, observation)
@@ -131,6 +143,21 @@ public final class HardwareCoordinator {
 
     private func heartbeatLost(at time: Double) -> Bool { time - lastHeartbeat >= 90 || time < lastHeartbeat }
 
+    private func sleptDuringLease() -> Bool { slept() - sleptAtStart > 5 }
+
+    /// The owner process is alive (an exited one is released by its pid), so a missed renewal
+    /// only means a throttled app; the lid override stays and manual fans return to automatic.
+    private func heartbeatMissed(_ current: HardwareConfiguration) {
+        guard current.lid else { stop(.heartbeat); return }
+        guard current.fan.mode != .automatic, let owner else { return }
+        let remaining = deadline.map { $0 - now() }
+        if let remaining, remaining <= 0 { stop(.expired); return }
+        do {
+            try configure(HardwareConfiguration(lid: true, duration: remaining), owner: owner)
+            stopCause = .heartbeat
+        } catch { stop(error as? HardwareReason ?? .commandFailed) }
+    }
+
     public var leaseActive: Bool { owner != nil }
     public var endReason: HardwareReason? { reason }
 
@@ -143,7 +170,8 @@ public final class HardwareCoordinator {
     public func handle(_ request: HardwareRequest, owner: UUID, user: UInt32 = UInt32(getuid())) -> HardwareStatus {
         guard request.supportedVersion else { return status(error: .protocolMismatch) }
         // SPEC: after a real sleep the first request may arrive before tick(); it must not renew the lapsed lease.
-        if configuration != nil, heartbeatLost(at: now()) { stop(.heartbeat) }
+        if configuration != nil, sleptDuringLease() { stop(.heartbeat) }
+        if let current = configuration, heartbeatLost(at: now()) { heartbeatMissed(current) }
         if let active = self.owner, active != owner {
             var value = status(error: .busy)
             value.active = false; value.lid = false; value.policy = .init()
@@ -276,6 +304,7 @@ public final class HardwareCoordinator {
         }
         try journal.save(next)
         recovery = next
+        if configuration == nil { sleptAtStart = slept() }
         self.owner = owner
         configuration = desired
         lastHeartbeat = now()

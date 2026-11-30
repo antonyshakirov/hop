@@ -589,6 +589,35 @@ enum L10n {
         return patchNewsText(text, lang: lang)
     }
 
+    static func patch2510Text(_ lang: AppLanguage) -> [String] {
+        let text: [String]
+        switch lang {
+        case .en: text = ["Lid mode stays on when you open the lid again, however long it was closed."]
+        case .ru: text = ["Режим крышки остаётся включённым, когда вы снова открываете крышку, сколько бы она ни была закрыта."]
+        case .de: text = ["Der Deckelmodus bleibt an, wenn du den Deckel wieder öffnest, egal wie lange er zu war."]
+        case .es: text = ["El modo tapa sigue activo al volver a abrir la tapa, sin importar cuánto tiempo estuvo cerrada."]
+        case .pt: text = ["O modo tampa continua ligado quando você abre a tampa de novo, não importa quanto tempo ela ficou fechada."]
+        case .fr: text = ["Le mode capot reste actif quand vous rouvrez le capot, quelle que soit la durée de fermeture."]
+        case .it: text = ["La modalità coperchio resta attiva quando riapri il coperchio, per quanto a lungo sia rimasto chiuso."]
+        case .zh: text = ["无论合盖多久，再次打开时合盖模式仍保持开启。"]
+        case .ja: text = ["ふたをどれだけ長く閉じていても、開けたときにふたモードはオンのままです。"]
+        case .nl: text = ["De klepmodus blijft aan als je de klep weer opent, hoe lang hij ook dicht was."]
+        case .ko: text = ["덮개를 얼마나 오래 닫아 두었든 다시 열어도 덮개 모드가 유지됩니다."]
+        case .th: text = ["โหมดฝาพับยังเปิดอยู่เมื่อคุณเปิดฝาอีกครั้ง ไม่ว่าจะปิดไว้นานเท่าใด"]
+        case .vi: text = ["Chế độ gập nắp vẫn bật khi bạn mở nắp lại, dù nắp đã đóng bao lâu."]
+        case .hi: text = ["ढक्कन कितनी भी देर बंद रहा हो, उसे फिर खोलने पर लिड मोड चालू रहता है।"]
+        case .id: text = ["Mode tutup tetap aktif saat Anda membuka tutup lagi, berapa pun lamanya tertutup."]
+        case .tr: text = ["Kapak ne kadar uzun süre kapalı kalmış olursa olsun, yeniden açtığınızda kapak modu açık kalır."]
+        case .pl: text = ["Tryb klapy pozostaje włączony po ponownym otwarciu klapy, niezależnie od tego, jak długo była zamknięta."]
+        case .ar: text = ["يبقى وضع الغطاء مفعّلًا عند فتح الغطاء مجددًا، مهما طالت مدة إغلاقه."]
+        case .he: text = ["מצב המכסה נשאר פעיל כשפותחים שוב את המכסה, לא משנה כמה זמן היה סגור."]
+        case .fa: text = ["حالت درِ دستگاه هنگام باز کردن دوباره‌ی در روشن می‌ماند، هر قدر هم بسته مانده باشد."]
+        case .ur: text = ["ڈھکن کتنی ہی دیر بند رہا ہو، اسے دوبارہ کھولنے پر ڈھکن موڈ چلتا رہتا ہے۔"]
+        case .sr: text = ["Режим поклопца остаје укључен када поново отвориш поклопац, без обзира колико је дуго био затворен."]
+        }
+        return text.map { patchNewsText($0, lang: lang) }
+    }
+
     static func patch259Text(_ lang: AppLanguage) -> [String] {
         let text: [String]
         switch lang {
@@ -764,7 +793,8 @@ enum L10n {
     }
 
     private static func news25Notes(_ lang: AppLanguage, previous: String) -> String {
-        "2.5.9 – 2026-11-25\n\n" + patch259Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
+        "2.5.10 – 2026-11-30\n\n" + patch2510Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
+            + "2.5.9 – 2026-11-25\n\n" + patch259Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
             + "2.5.8 – 2026-11-24\n\n" + patch258Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
             + "2.5.7 – 2026-11-23\n\n" + patch257Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
             + "2.5.6 – 2026-11-18\n\n" + patch256Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"

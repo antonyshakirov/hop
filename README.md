@@ -4,6 +4,10 @@
 
 # Hop
 
+**2.5.10**
+
+- Lid mode stays on when you open the lid again, however long it was closed.
+
 **2.5.9**
 
 - Lid mode stays on until you turn it off, its time runs out, or the Mac sleeps or shuts down.

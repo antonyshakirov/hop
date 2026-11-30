@@ -214,15 +214,15 @@ final class HardwareCoordinatorTests: XCTestCase {
 
     func testAllClosedLidExitPathsRequestSleep() {
         for exit in 0..<6 {
-            var time: Double = 1
+            var time: Double = 1, slept: Double = 0
             let journal = Journal(), backend = Backend(journal), owner = UUID()
-            let coordinator = HardwareCoordinator(backend: backend, journal: journal, now: { time })
+            let coordinator = HardwareCoordinator(backend: backend, journal: journal, now: { time }, slept: { slept })
             _ = coordinator.handle(.init(.configure, configuration: .init(lid: true)), owner: owner)
             backend.reading.lidClosed = true
             switch exit {
             case 0: _ = coordinator.handle(.init(.stop), owner: owner)
             case 1: coordinator.disconnect(owner: owner)
-            case 2: time = 91; coordinator.tick()
+            case 2: time = 91; slept = 80; coordinator.tick()
             case 3:
                 backend.reading.onBattery = true; backend.reading.batteryPercent = 10; coordinator.tick()
             case 4: backend.reading.thermalSeverity = 2; coordinator.tick()
@@ -388,26 +388,107 @@ final class HardwareCoordinatorTests: XCTestCase {
 
     }
 
-    func testNinetySecondsWithoutHeartbeatRestoresAndDoesNotRearm() {
+    func testNinetySecondsWithoutHeartbeatRestoresFansAndDoesNotRearm() {
         var time: Double = 1
         let journal = Journal(), owner = UUID()
         let backend = Backend(journal)
-        let coordinator = HardwareCoordinator(backend: backend, journal: journal, now: { time })
-        _ = coordinator.handle(.init(.configure, configuration: .init(lid: true)), owner: owner)
+        let coordinator = HardwareCoordinator(backend: backend, journal: journal, now: { time }, slept: { 0 })
+        _ = coordinator.handle(.init(.configure, configuration: .init(fan: .init(mode: .maximum))), owner: owner)
         time = 91; coordinator.tick()
-        XCTAssertFalse(backend.sleep)
+        XCTAssertTrue(backend.targets.isEmpty)
         XCTAssertEqual(coordinator.handle(.init(.renew), owner: owner).reason, .heartbeat)
         XCTAssertFalse(coordinator.handle(.init(.status), owner: owner).active)
     }
 
-    func testARenewArrivingFirstAfterALongSleepDoesNotReviveTheLease() {
+    // The app and the Background helper are throttled while the lid is closed and the
+    // display is off, so renewals stop although the Mac never sleeps.
+    func testAClosedLidHourWithoutRenewalsButWithoutSleepKeepsTheLidOverride() {
         var time: Double = 1
         let journal = Journal(), owner = UUID()
         let backend = Backend(journal)
-        let coordinator = HardwareCoordinator(backend: backend, journal: journal, now: { time })
+        let coordinator = HardwareCoordinator(backend: backend, journal: journal, now: { time }, slept: { 0 })
+        _ = coordinator.handle(.init(.configure, configuration: .init(lid: true)), owner: owner)
+        backend.reading.lidClosed = true
+        time = 3600; coordinator.tick()
+        XCTAssertTrue(backend.sleep)
+        backend.reading.lidClosed = false
+        let opened = coordinator.handle(.init(.renew), owner: owner)
+        XCTAssertTrue(opened.active); XCTAssertTrue(opened.lid); XCTAssertNil(opened.reason)
+        XCTAssertEqual(backend.sleepRequests, 0)
+    }
+
+    func testAMissedHeartbeatDropsManualFansButKeepsTheLidOverride() {
+        var time: Double = 1
+        let journal = Journal(), owner = UUID()
+        let backend = Backend(journal)
+        let coordinator = HardwareCoordinator(backend: backend, journal: journal, now: { time }, slept: { 0 })
+        _ = coordinator.handle(.init(.configure, configuration: .init(lid: true, fan: .init(mode: .maximum))), owner: owner)
+        XCTAssertFalse(backend.targets.isEmpty)
+        time = 200; coordinator.tick()
+        let status = coordinator.handle(.init(.renew), owner: owner)
+        XCTAssertTrue(status.active); XCTAssertTrue(status.lid)
+        XCTAssertEqual(status.policy.mode, .automatic)
+        XCTAssertTrue(backend.targets.isEmpty); XCTAssertTrue(backend.sleep)
+    }
+
+    func testSafetyCutoffsStillFireWhileRenewalsAreMissing() {
+        var time: Double = 1
+        let journal = Journal(), owner = UUID()
+        let backend = Backend(journal)
+        let coordinator = HardwareCoordinator(backend: backend, journal: journal, now: { time }, slept: { 0 })
+        _ = coordinator.handle(.init(.configure, configuration: .init(lid: true)), owner: owner)
+        backend.reading.lidClosed = true
+        time = 600; coordinator.tick()
+        XCTAssertTrue(backend.sleep)
+        backend.reading.onBattery = true; backend.reading.batteryPercent = 5
+        time = 603; coordinator.tick()
+        XCTAssertFalse(backend.sleep)
+        XCTAssertEqual(coordinator.handle(.init(.status), owner: owner).reason, .battery)
+    }
+
+    func testAnExpiredLidAndFanLeaseEndsOnTheFirstRequestAfterMissedRenewals() {
+        var time: Double = 1
+        let journal = Journal(), owner = UUID()
+        let backend = Backend(journal)
+        let coordinator = HardwareCoordinator(backend: backend, journal: journal, now: { time }, slept: { 0 })
+        _ = coordinator.handle(.init(.configure, configuration: .init(lid: true, fan: .init(mode: .maximum),
+            duration: 100)), owner: owner)
+        time = 200
+        let status = coordinator.handle(.init(.renew), owner: owner)
+        XCTAssertFalse(status.active); XCTAssertEqual(status.reason, .expired)
+        XCTAssertFalse(backend.sleep); XCTAssertTrue(backend.targets.isEmpty)
+    }
+
+    func testFiveSecondsOfSleepDoNotEndTheLease() {
+        var time: Double = 1, slept: Double = 0
+        let journal = Journal(), owner = UUID()
+        let backend = Backend(journal)
+        let coordinator = HardwareCoordinator(backend: backend, journal: journal, now: { time }, slept: { slept })
+        _ = coordinator.handle(.init(.configure, configuration: .init(lid: true)), owner: owner)
+        time = 20; slept = 5; coordinator.tick()
+        XCTAssertTrue(coordinator.handle(.init(.renew), owner: owner).lid)
+    }
+
+    func testARealSleepDuringTheLeaseEndsTheLidOverride() {
+        var time: Double = 1, slept: Double = 0
+        let journal = Journal(), owner = UUID()
+        let backend = Backend(journal)
+        let coordinator = HardwareCoordinator(backend: backend, journal: journal, now: { time }, slept: { slept })
+        _ = coordinator.handle(.init(.configure, configuration: .init(lid: true)), owner: owner)
+        time = 40; slept = 30; coordinator.tick()
+        XCTAssertFalse(backend.sleep)
+        XCTAssertEqual(coordinator.handle(.init(.status), owner: owner).reason, .heartbeat)
+        XCTAssertFalse(coordinator.handle(.init(.status), owner: owner).active)
+    }
+
+    func testARenewArrivingFirstAfterALongSleepDoesNotReviveTheLease() {
+        var time: Double = 1, slept: Double = 0
+        let journal = Journal(), owner = UUID()
+        let backend = Backend(journal)
+        let coordinator = HardwareCoordinator(backend: backend, journal: journal, now: { time }, slept: { slept })
         _ = coordinator.handle(.init(.configure, configuration: .init(lid: true)), owner: owner)
         time = 15; XCTAssertTrue(coordinator.handle(.init(.renew), owner: owner).lid)
-        time = 15 + 600
+        time = 15 + 600; slept = 590
         let woke = coordinator.handle(.init(.renew), owner: owner)
         XCTAssertFalse(woke.lid); XCTAssertEqual(woke.reason, .heartbeat)
         XCTAssertFalse(backend.sleep)

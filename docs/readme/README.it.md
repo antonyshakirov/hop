@@ -4,6 +4,10 @@
 
 # Hop
 
+**2.5.10**
+
+- La modalità coperchio resta attiva quando riapri il coperchio, per quanto a lungo sia rimasto chiuso.
+
 **2.5.9**
 
 - La modalità coperchio resta attiva finché non la spegni, scade il suo tempo o il Mac va in stop o si spegne.

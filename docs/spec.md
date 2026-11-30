@@ -1205,8 +1205,17 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
 
 - **Protected lid sessions** use an administrator-approved bundled system
   service. The service independently ends Hop's lid override on battery at
-  10% or less, serious/critical macOS thermal pressure, session expiry, or
-  90 seconds without a heartbeat. AC power is not a low-battery condition.
+  10% or less, serious/critical macOS thermal pressure, session expiry, a
+  real system sleep, or Hop exiting. AC power is not a low-battery condition.
+  Missed renewals alone never end the lid override (Anton, 2026-11-30: lid mode
+  stays on until the Mac really sleeps, he turns it off, or macOS cuts it off).
+  With the lid closed and the display off macOS throttles both the app and the
+  Background service, so renewals stop for minutes while the Mac stays awake;
+  the old 90-second heartbeat then ended the lid override at the moment the lid
+  opened. A real sleep is the growth of the monotonic clock over the uptime
+  clock (more than 5 seconds since the lease began). A fan takeover still needs
+  the 90-second heartbeat: when it lapses alongside a lid override, the fans
+  return to automatic and the lid override stays (`HardwareCoordinatorTests`).
   While a lease, fan takeover or Awake is active, the app holds a
   user-initiated activity that allows idle system sleep, so App Nap cannot
   delay the 20-second renewal with the lid closed and the display off

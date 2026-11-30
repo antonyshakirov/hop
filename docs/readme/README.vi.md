@@ -4,6 +4,10 @@
 
 # Hop
 
+**2.5.10**
+
+- Chế độ gập nắp vẫn bật khi bạn mở nắp lại, dù nắp đã đóng bao lâu.
+
 **2.5.9**
 
 - Chế độ gập nắp vẫn bật cho đến khi bạn tắt, hết thời gian, hoặc Mac ngủ hay tắt máy.
