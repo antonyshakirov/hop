@@ -87,6 +87,16 @@ enum SettingsKey {
     /// inactive bucket and would simply appear in everyone's panel — which is
     /// exactly what the sweep exists to prevent.
     static let optInModulesSeeded170 = "optInModulesSeeded170"
+    /// One-shot flag: the prompter ships hidden, so a model saved before it
+    /// existed gets it moved into the inactive bucket exactly once. Set on the
+    /// fresh migrate path too, where `optInModules` already hides it.
+    static let prompterIntroduced = "prompterIntroduced"
+    /// The prompter's script (its file name without extension), reading speed in
+    /// lines a minute, and how far into the script the reader had got (0...1).
+    static let prompterScript = "prompterScript"
+    static let prompterSampleSeeded = "prompterSampleSeeded"
+    static let prompterSpeed = "prompterSpeed"
+    static let prompterProgress = "prompterProgress"
     /// One-shot flag: decoded legacy models (and any state left mid-shuffled
     /// by the older per-module seeds this superseded) get their whole active
     /// layout rebuilt into the canonical three-tab shape exactly once. Set on

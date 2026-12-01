@@ -49,6 +49,7 @@ final class AppModel: ObservableObject {
     let networkFilter = NetworkFilterController()
     let shot = CaptureController()
     let annotate = ScreenAnnotateController()
+    let prompter = PrompterController()
     /// Built for the live model only: a preview's second tap would draw twice.
     let holdDraw: HoldDrawController?
     let archive = ArchiveController()
@@ -144,6 +145,8 @@ final class AppModel: ObservableObject {
     /// Open the uninstaller window: an app is dropped there, and the window is
     /// the only drop target that survives a drag.
     var openUninstallWindow: (() -> Void)?
+    /// Open the prompter's scripts window.
+    var openPrompterScriptsWindow: (() -> Void)?
     var openNetworkWindow: (() -> Void)?
     /// Open the recognition window: where a picture is dropped or pasted, and
     /// where the recognized text is shown.

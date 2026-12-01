@@ -2882,14 +2882,14 @@ struct PanelView: View {
     // the tabs model (the monitor tab and the tracker+todos tab from `migrate`).
     // Adding one here would make `moduleOrder` append it AND `migrate` place it
     // in its own tab — a duplicate key the tabs model rejects.
-    private static let allModules = ["timer", "awake", "clipboard", "convert", "sound", "windows", "speedtest", "torrent", "color", "ocr", "shot", "annotate", "archive", "keyboard", "vpn", "uninstall", "network"]
+    private static let allModules = ["timer", "awake", "clipboard", "convert", "sound", "windows", "speedtest", "torrent", "color", "ocr", "shot", "annotate", "archive", "keyboard", "vpn", "uninstall", "network", "prompter"]
     static let defaultModuleOrder = ModuleCatalog.defaultModuleOrder
 
     /// Modules that ship HIDDEN. They serve a narrower audience (designers,
     /// developers) and must be a deliberate opt-in: an ordinary user should not
     /// find them cluttering the panel after an update. Torrent is not here, it
     /// is handled by its own toggle below.
-    private static let optInModules = ["color", "ocr", "vpn"]
+    private static let optInModules = ["color", "ocr", "vpn", "prompter"]
 
     /// Modules INTRODUCED in this release that must NOT appear until they are
     /// asked for. Empty for the markup pair by Anton's decision (2026-09-09):
@@ -2944,6 +2944,7 @@ struct PanelView: View {
             // space must already be hidden when the layout is rebuilt, or the
             // rebuild would carry it onto space 1 for good.
             seedOptInModules(&model)
+            seedPrompter(&model)
             seedCanonicalLayout(&model)
             return model
         }
@@ -2968,7 +2969,18 @@ struct PanelView: View {
         UserDefaults.standard.set(true, forKey: SettingsKey.canonicalLayoutSeeded)
         UserDefaults.standard.set(true, forKey: SettingsKey.optInModulesSeeded)
         UserDefaults.standard.set(true, forKey: SettingsKey.optInModulesSeeded170)
+        UserDefaults.standard.set(true, forKey: SettingsKey.prompterIntroduced)
         return model
+    }
+
+    /// One-shot: the prompter arrives hidden on a Mac that already had Hop, so
+    /// an update does not put a new module on anyone's panel.
+    private static func seedPrompter(_ model: inout PanelTabsModel) {
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: SettingsKey.prompterIntroduced) else { return }
+        model.setHidden("prompter", hidden: true)
+        defaults.set(true, forKey: SettingsKey.prompterIntroduced)
+        defaults.set(model.encoded(), forKey: SettingsKey.panelTabs)
     }
 
     /// Hide every opt-in module. Deterministic, so it can run on EVERY
@@ -3370,6 +3382,7 @@ struct PanelView: View {
         case "system": return t(.tabSystem)
         case "tracker": return t(.trackerLabel)
         case "todos": return t(.todosLabel)
+        case "prompter": return t(.prompterLabel)
         default: return key
         }
     }
@@ -3440,6 +3453,10 @@ struct PanelView: View {
         case "uninstall":
             UninstallView(uninstall: model.uninstall, lang: lang,
                           openWindow: { model.openUninstallWindow?() })
+                .id(model.themeVersion)
+        case "prompter":
+            PrompterRow(prompter: model.prompter, lang: lang,
+                        closePanel: { model.closePanel?() })
                 .id(model.themeVersion)
         case Self.toolsRowKey:
             ToolsRowView(lang: lang, tools: toolsInRow(spaceID)) { tool in
@@ -5258,6 +5275,7 @@ struct PanelView: View {
         case "ocr": return "text.viewfinder"
         case "shot": return "camera.viewfinder"
         case "annotate": return "pencil.tip"
+        case "prompter": return "text.alignleft"
         case "vpn": return "lock.shield"
         case "network": return "network.badge.shield.half.filled"
         case let key where AppShelves.shelfID(fromModuleKey: key) != nil: return "square.grid.3x3"
@@ -5295,6 +5313,9 @@ struct PanelView: View {
         case "repeat": return t(.hkShotRepeat)
         case "muteMic": return t(.soundMicMuteKey)
         case "pass": return t(.hkAnnotatePass)
+        case "play": return PrompterCopy.text(.keyPlay, lang)
+        case "faster": return PrompterCopy.text(.keyFaster, lang)
+        case "slower": return PrompterCopy.text(.keySlower, lang)
         default: return action.id
         }
     }

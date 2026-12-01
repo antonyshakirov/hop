@@ -91,6 +91,26 @@ public enum ModuleCatalog {
         defaultCombo: ModuleCombo(keyCode: 35, modifiers: controlOption)
     )
 
+    /// The prompter's keys for the text itself: play or pause, faster,
+    /// slower. Like the drawing layer's mode key they are claimed ONLY while
+    /// the prompter is open in full, so a closed prompter takes ⌃⌥Space, ⌃⌥=
+    /// and ⌃⌥− from no one. SPEC: docs/spec.md — "Prompter".
+    public static let prompterPlayAction = ModuleAction(
+        id: "play", storageKey: "hotkey_prompter_play", hotKeyID: 41,
+        defaultCombo: ModuleCombo(keyCode: 49, modifiers: controlOption)
+    )
+    public static let prompterFasterAction = ModuleAction(
+        id: "faster", storageKey: "hotkey_prompter_faster", hotKeyID: 42,
+        defaultCombo: ModuleCombo(keyCode: 24, modifiers: controlOption)
+    )
+    public static let prompterSlowerAction = ModuleAction(
+        id: "slower", storageKey: "hotkey_prompter_slower", hotKeyID: 43,
+        defaultCombo: ModuleCombo(keyCode: 27, modifiers: controlOption)
+    )
+    public static let prompterExpandedActions: Set<ModuleAction> = [
+        prompterPlayAction, prompterFasterAction, prompterSlowerAction,
+    ]
+
     public static let modules: [ModuleEntry] = [
         ModuleEntry(id: "timer", guideLetter: "t", actions: [
             ModuleAction(id: "open", storageKey: "hotkey_timer", hotKeyID: 2,
@@ -151,6 +171,14 @@ public enum ModuleCatalog {
         ModuleEntry(id: "system", guideLetter: "m", actions: []),
         ModuleEntry(id: "tracker", guideLetter: "r", actions: []),
         ModuleEntry(id: "todos", guideLetter: "l", actions: []),
+        // Q for cue: P, the prompter's own letter, belongs to the drawing layer.
+        ModuleEntry(id: "prompter", hiddenOnFirstRun: true, guideLetter: "q", actions: [
+            ModuleAction(id: "open", storageKey: "hotkey_prompter", hotKeyID: 40,
+                         defaultCombo: ModuleCombo(keyCode: 12, modifiers: controlOption)),
+            prompterPlayAction,
+            prompterFasterAction,
+            prompterSlowerAction,
+        ]),
     ]
 
     /// The window-manager's zones, in the order the settings grid draws them.
@@ -192,7 +220,7 @@ public enum ModuleCatalog {
     /// and the zones are the one row that belongs lower still.
     /// SPEC: docs/spec.md — "Modules".
     public static let defaultModuleOrder =
-        "timer,awake,clipboard,vpn,keyboard,ocr,convert,sound,shot,annotate,windows,speedtest,torrent,color,archive"
+        "timer,awake,clipboard,vpn,keyboard,ocr,convert,sound,prompter,shot,annotate,windows,speedtest,torrent,color,archive"
 
     /// Modules that own settings beyond the on/off switch.
     /// SPEC: docs/spec.md — "The module page (settings window)".
@@ -227,7 +255,7 @@ public enum ModuleCatalog {
     public static let onboardingGroups: [OnboardingGroup] = [
         OnboardingGroup(titleID: "onbGroupTime", modules: ["timer", "tracker", "todos"]),
         OnboardingGroup(titleID: "onbGroupFiles", modules: ["convert", "archive"]),
-        OnboardingGroup(titleID: "onbGroupScreen", modules: ["clipboard", "color", "ocr"]),
+        OnboardingGroup(titleID: "onbGroupScreen", modules: ["clipboard", "color", "ocr", "prompter"]),
         OnboardingGroup(titleID: "onbGroupMarkup", modules: ["shot", "annotate"]),
         OnboardingGroup(titleID: "onbGroupMac", modules: ["system", "awake", "keyboard"]),
         OnboardingGroup(titleID: "soundLabel", modules: ["sound"]),
@@ -240,7 +268,7 @@ public enum ModuleCatalog {
         let groups: [SettingsModuleGroup] = [
             .init(id: "time", modules: ["timer", "tracker", "todos"]),
             .init(id: "files", modules: ["clipboard", "convert", "archive"]),
-            .init(id: "screen", modules: ["color", "ocr", "shot", "annotate", "windows"]),
+            .init(id: "screen", modules: ["color", "ocr", "shot", "annotate", "prompter", "windows"]),
             .init(id: "system", modules: ["system", "awake", "keyboard", "sound", "uninstall"]),
             .init(id: "network", modules: ["speedtest", "vpn", "torrent", "network"]),
         ]

@@ -28,6 +28,7 @@ enum ModulePresentation {
         case "system": return .tabSystem
         case "tracker": return .trackerLabel
         case "todos": return .todosLabel
+        case "prompter": return .prompterLabel
         default: return nil
         }
     }
@@ -55,6 +56,7 @@ enum ModulePresentation {
         case "system": return .purposeSystem
         case "tracker": return .purposeTracker
         case "todos": return .purposeTodos
+        case "prompter": return .purposePrompter
         default: return nil
         }
     }
@@ -82,6 +84,7 @@ enum ModulePresentation {
         case "system": return [.docMonitorRows, .docMonitorRows2, .docMonitorColors]
         case "tracker": return [.docTrackerFull]
         case "todos": return [.docTodosFull]
+        case "prompter": return [.docPrompterFull]
         case "apps": return [.docAppsFull]
         default: return []
         }
@@ -109,6 +112,7 @@ enum ModulePresentation {
         case "system": return "cpu"
         case "tracker": return "stopwatch"
         case "todos": return "checklist"
+        case "prompter": return "text.alignleft"
         default: return "square.grid.2x2"
         }
     }

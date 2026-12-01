@@ -104,6 +104,7 @@ enum L10nKey: String, CaseIterable {
     case aboutTitle, aboutTimer, aboutAwake, aboutSystem, aboutFooter, aboutProductPage, aboutSupport
     case aboutHowTitle, aboutHowBody
     case news25Cooling, news25Lid, news25Clipboard, news26Plugins
+    case prompterLabel, purposePrompter, docPrompterFull
     case hardwareUpdateService, hardwareUpdateNeeded, hardwareUpdateWaiting
     case coolingCurrent, coolingRange, coolingTarget, coolingRPM, coolingRPMHint, coolingApplying, coolingFanless, coolingReadFailed, coolingFrom, coolingFullAt, coolingInvalidCurve, hardwareCopyDiagnostics, coolingRetry
     case coolingTitle, coolingFan, coolingAutomaticHint, coolingAutomatic, coolingMaximum, coolingFixed, coolingCurve, coolingApply, coolingCurveHint, hardwareInstall, hardwareRemove, hardwareApprove, hardwareInstallHint, hardwareApprovalHint, hardwarePending, hardwareBattery, hardwareThermal, hardwareExpired, hardwareHeartbeat, hardwareSensor, hardwareUnsupported, hardwareBusy, hardwareFailure, hardwareSignedRequired, hardwareConnection, coolingExternal
@@ -909,6 +910,9 @@ enum L10n {
 
     private static let enTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .en),
+            .prompterLabel: PrompterCopy.text(.title, .en),
+            .purposePrompter: PrompterCopy.text(.purpose, .en),
+            .docPrompterFull: PrompterCopy.text(.how, .en),
             .news25Cooling: news25Text(.en, 0),
             .news25Lid: news25Text(.en, 1),
             .news25Clipboard: news25Text(.en, 2),
@@ -1836,6 +1840,9 @@ enum L10n {
 
     private static let ruTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ru),
+            .prompterLabel: PrompterCopy.text(.title, .ru),
+            .purposePrompter: PrompterCopy.text(.purpose, .ru),
+            .docPrompterFull: PrompterCopy.text(.how, .ru),
             .news25Cooling: news25Text(.ru, 0),
             .news25Lid: news25Text(.ru, 1),
             .news25Clipboard: news25Text(.ru, 2),
@@ -2763,6 +2770,9 @@ enum L10n {
 
     private static let deTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .de),
+            .prompterLabel: PrompterCopy.text(.title, .de),
+            .purposePrompter: PrompterCopy.text(.purpose, .de),
+            .docPrompterFull: PrompterCopy.text(.how, .de),
             .news25Cooling: news25Text(.de, 0),
             .news25Lid: news25Text(.de, 1),
             .news25Clipboard: news25Text(.de, 2),
@@ -3690,6 +3700,9 @@ enum L10n {
 
     private static let esTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .es),
+            .prompterLabel: PrompterCopy.text(.title, .es),
+            .purposePrompter: PrompterCopy.text(.purpose, .es),
+            .docPrompterFull: PrompterCopy.text(.how, .es),
             .news25Cooling: news25Text(.es, 0),
             .news25Lid: news25Text(.es, 1),
             .news25Clipboard: news25Text(.es, 2),
@@ -4617,6 +4630,9 @@ enum L10n {
 
     private static let ptTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .pt),
+            .prompterLabel: PrompterCopy.text(.title, .pt),
+            .purposePrompter: PrompterCopy.text(.purpose, .pt),
+            .docPrompterFull: PrompterCopy.text(.how, .pt),
             .news25Cooling: news25Text(.pt, 0),
             .news25Lid: news25Text(.pt, 1),
             .news25Clipboard: news25Text(.pt, 2),
@@ -5544,6 +5560,9 @@ enum L10n {
 
     private static let frTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .fr),
+            .prompterLabel: PrompterCopy.text(.title, .fr),
+            .purposePrompter: PrompterCopy.text(.purpose, .fr),
+            .docPrompterFull: PrompterCopy.text(.how, .fr),
             .news25Cooling: news25Text(.fr, 0),
             .news25Lid: news25Text(.fr, 1),
             .news25Clipboard: news25Text(.fr, 2),
@@ -6471,6 +6490,9 @@ enum L10n {
 
     private static let itTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .it),
+            .prompterLabel: PrompterCopy.text(.title, .it),
+            .purposePrompter: PrompterCopy.text(.purpose, .it),
+            .docPrompterFull: PrompterCopy.text(.how, .it),
             .news25Cooling: news25Text(.it, 0),
             .news25Lid: news25Text(.it, 1),
             .news25Clipboard: news25Text(.it, 2),
@@ -7398,6 +7420,9 @@ enum L10n {
 
     private static let zhTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .zh),
+            .prompterLabel: PrompterCopy.text(.title, .zh),
+            .purposePrompter: PrompterCopy.text(.purpose, .zh),
+            .docPrompterFull: PrompterCopy.text(.how, .zh),
             .news25Cooling: news25Text(.zh, 0),
             .news25Lid: news25Text(.zh, 1),
             .news25Clipboard: news25Text(.zh, 2),
@@ -8316,6 +8341,9 @@ enum L10n {
 
     private static let jaTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ja),
+            .prompterLabel: PrompterCopy.text(.title, .ja),
+            .purposePrompter: PrompterCopy.text(.purpose, .ja),
+            .docPrompterFull: PrompterCopy.text(.how, .ja),
             .news25Cooling: news25Text(.ja, 0),
             .news25Lid: news25Text(.ja, 1),
             .news25Clipboard: news25Text(.ja, 2),
@@ -9240,6 +9268,9 @@ enum L10n {
 
     private static let nlTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .nl),
+            .prompterLabel: PrompterCopy.text(.title, .nl),
+            .purposePrompter: PrompterCopy.text(.purpose, .nl),
+            .docPrompterFull: PrompterCopy.text(.how, .nl),
             .news25Cooling: news25Text(.nl, 0),
             .news25Lid: news25Text(.nl, 1),
             .news25Clipboard: news25Text(.nl, 2),
@@ -10183,6 +10214,9 @@ enum L10n {
 
     private static let koTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ko),
+            .prompterLabel: PrompterCopy.text(.title, .ko),
+            .purposePrompter: PrompterCopy.text(.purpose, .ko),
+            .docPrompterFull: PrompterCopy.text(.how, .ko),
             .news25Cooling: news25Text(.ko, 0),
             .news25Lid: news25Text(.ko, 1),
             .news25Clipboard: news25Text(.ko, 2),
@@ -11107,6 +11141,9 @@ enum L10n {
 
     private static let thTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .th),
+            .prompterLabel: PrompterCopy.text(.title, .th),
+            .purposePrompter: PrompterCopy.text(.purpose, .th),
+            .docPrompterFull: PrompterCopy.text(.how, .th),
             .news25Cooling: news25Text(.th, 0),
             .news25Lid: news25Text(.th, 1),
             .news25Clipboard: news25Text(.th, 2),
@@ -12050,6 +12087,9 @@ enum L10n {
 
     private static let viTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .vi),
+            .prompterLabel: PrompterCopy.text(.title, .vi),
+            .purposePrompter: PrompterCopy.text(.purpose, .vi),
+            .docPrompterFull: PrompterCopy.text(.how, .vi),
             .news25Cooling: news25Text(.vi, 0),
             .news25Lid: news25Text(.vi, 1),
             .news25Clipboard: news25Text(.vi, 2),
@@ -12993,6 +13033,9 @@ enum L10n {
 
     private static let hiTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .hi),
+            .prompterLabel: PrompterCopy.text(.title, .hi),
+            .purposePrompter: PrompterCopy.text(.purpose, .hi),
+            .docPrompterFull: PrompterCopy.text(.how, .hi),
             .news25Cooling: news25Text(.hi, 0),
             .news25Lid: news25Text(.hi, 1),
             .news25Clipboard: news25Text(.hi, 2),
@@ -13936,6 +13979,9 @@ enum L10n {
 
     private static let idTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .id),
+            .prompterLabel: PrompterCopy.text(.title, .id),
+            .purposePrompter: PrompterCopy.text(.purpose, .id),
+            .docPrompterFull: PrompterCopy.text(.how, .id),
             .news25Cooling: news25Text(.id, 0),
             .news25Lid: news25Text(.id, 1),
             .news25Clipboard: news25Text(.id, 2),
@@ -14879,6 +14925,9 @@ enum L10n {
 
     private static let trTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .tr),
+            .prompterLabel: PrompterCopy.text(.title, .tr),
+            .purposePrompter: PrompterCopy.text(.purpose, .tr),
+            .docPrompterFull: PrompterCopy.text(.how, .tr),
             .news25Cooling: news25Text(.tr, 0),
             .news25Lid: news25Text(.tr, 1),
             .news25Clipboard: news25Text(.tr, 2),
@@ -15822,6 +15871,9 @@ enum L10n {
 
     private static let plTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .pl),
+            .prompterLabel: PrompterCopy.text(.title, .pl),
+            .purposePrompter: PrompterCopy.text(.purpose, .pl),
+            .docPrompterFull: PrompterCopy.text(.how, .pl),
             .news25Cooling: news25Text(.pl, 0),
             .news25Lid: news25Text(.pl, 1),
             .news25Clipboard: news25Text(.pl, 2),
@@ -16765,6 +16817,9 @@ enum L10n {
 
     private static let arTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ar),
+            .prompterLabel: PrompterCopy.text(.title, .ar),
+            .purposePrompter: PrompterCopy.text(.purpose, .ar),
+            .docPrompterFull: PrompterCopy.text(.how, .ar),
             .news25Cooling: news25Text(.ar, 0),
             .news25Lid: news25Text(.ar, 1),
             .news25Clipboard: news25Text(.ar, 2),
@@ -17767,6 +17822,9 @@ enum L10n {
 
     private static let heTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .he),
+            .prompterLabel: PrompterCopy.text(.title, .he),
+            .purposePrompter: PrompterCopy.text(.purpose, .he),
+            .docPrompterFull: PrompterCopy.text(.how, .he),
             .news25Cooling: news25Text(.he, 0),
             .news25Lid: news25Text(.he, 1),
             .news25Clipboard: news25Text(.he, 2),
@@ -18769,6 +18827,9 @@ enum L10n {
 
     private static let faTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .fa),
+            .prompterLabel: PrompterCopy.text(.title, .fa),
+            .purposePrompter: PrompterCopy.text(.purpose, .fa),
+            .docPrompterFull: PrompterCopy.text(.how, .fa),
             .news25Cooling: news25Text(.fa, 0),
             .news25Lid: news25Text(.fa, 1),
             .news25Clipboard: news25Text(.fa, 2),
@@ -19771,6 +19832,9 @@ enum L10n {
 
     private static let urTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ur),
+            .prompterLabel: PrompterCopy.text(.title, .ur),
+            .purposePrompter: PrompterCopy.text(.purpose, .ur),
+            .docPrompterFull: PrompterCopy.text(.how, .ur),
             .news25Cooling: news25Text(.ur, 0),
             .news25Lid: news25Text(.ur, 1),
             .news25Clipboard: news25Text(.ur, 2),
@@ -20773,6 +20837,9 @@ enum L10n {
 
     private static let srTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .sr),
+            .prompterLabel: PrompterCopy.text(.title, .sr),
+            .purposePrompter: PrompterCopy.text(.purpose, .sr),
+            .docPrompterFull: PrompterCopy.text(.how, .sr),
             .news25Cooling: news25Text(.sr, 0),
             .news25Lid: news25Text(.sr, 1),
             .news25Clipboard: news25Text(.sr, 2),

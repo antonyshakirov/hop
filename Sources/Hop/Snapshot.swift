@@ -262,6 +262,14 @@ enum Snapshot {
             MarkupSiteShots.run(into: args[i + 1])
         }
 
+        if let i = args.firstIndex(of: "--prompter-shots"), args.count > i + 1 {
+            active = true
+            if let li = args.firstIndex(of: "--lang"), args.count > li + 1 {
+                UserDefaults.standard.set(args[li + 1], forKey: SettingsKey.appLanguage)
+            }
+            PrompterShots.run(into: args[i + 1])
+        }
+
         if args.contains("--l10n-check") {
             let missing = L10n.missingKeys()
             let hanging = L10n.hangingWords()
@@ -270,6 +278,8 @@ enum Snapshot {
             let strays = L10n.strayMarks()
             let backwards = L10n.backwardsLines()
             let places = L10n.mismatchedSubstitutions()
+            let prompter = PrompterCopy.missing()
+            print(prompter.isEmpty ? "l10n: prompter copy complete" : "l10n prompter missing:\n" + prompter.joined(separator: "\n"))
             print(hanging.isEmpty ? "l10n: no word hangs at the end of a line"
                                   : "l10n hanging words:\n" + hanging.joined(separator: "\n"))
             print(chords.isEmpty ? "l10n: every key chord holds together"
@@ -281,7 +291,7 @@ enum Snapshot {
             print(places.isEmpty ? "l10n: every translation carries the same substitutions"
                                  : "l10n substitutions:\n" + places.joined(separator: "\n"))
             exit(missing.isEmpty && hanging.isEmpty && chords.isEmpty && strays.isEmpty
-                 && backwards.isEmpty && places.isEmpty ? 0 : 1)
+                 && backwards.isEmpty && places.isEmpty && prompter.isEmpty ? 0 : 1)
         }
 
         guard let i = args.firstIndex(of: "--snapshot"), args.count > i + 1 else { return }
@@ -311,7 +321,7 @@ enum Snapshot {
         for key in [SettingsKey.panelTabs, SettingsKey.moduleVisibilityMigrated,
                     SettingsKey.trackerTabSeeded, SettingsKey.todosSeeded,
                     SettingsKey.canonicalLayoutSeeded, SettingsKey.optInModulesSeeded,
-                    SettingsKey.optInModulesSeeded170,
+                    SettingsKey.optInModulesSeeded170, SettingsKey.prompterIntroduced,
                     "moduleOrder",
                     "showTimerModule", "showAwakeModule", "showClipboardModule",
                     "showConvertModule", "showWindowsModule", "showSpeedtestModule",
@@ -600,7 +610,7 @@ enum Snapshot {
             || onlyModule != nil || wantsOverview {
             var keep: Set<String> = []
             if wantsOverview {
-                keep = ["color", "ocr", "keyboard", "archive", "vpn", "uninstall", "network", "sound", "shot", "annotate"]
+                keep = ["color", "ocr", "keyboard", "archive", "vpn", "uninstall", "network", "sound", "shot", "annotate", "prompter"]
             }
             if wantsColors { keep.insert("color") }
             if wantsOcr { keep.insert("ocr") }
@@ -609,7 +619,7 @@ enum Snapshot {
             // no-op unless --only names one of these four; the rest are hidden
             // through their legacy keys above
             if let onlyModule { keep.insert(onlyModule) }
-            for key in ["color", "ocr", "keyboard", "archive", "vpn", "uninstall", "network", "sound", "shot", "annotate"] {
+            for key in ["color", "ocr", "keyboard", "archive", "vpn", "uninstall", "network", "sound", "shot", "annotate", "prompter"] {
                 if keep.contains(key) {
                     PanelView.activateStoredModule(key)
                 } else {

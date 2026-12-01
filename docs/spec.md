@@ -4086,9 +4086,10 @@ drawn list of programs with their verdicts rather than the window itself.
   and not a bare letter like the tools: in the mode that lets clicks through the
   keyboard belongs to whatever is underneath, and a letter would land in its
   fields. P because every module and every window zone had already taken its
-  own; it is the ONE non-opening action shipping with a combination, since a key
-  pressed while the layer is up is no use if it has to be found in the settings
-  first. **It is registered only while the layer is on screen**
+  own; it was the first non-opening action shipping with a combination, since a
+  key pressed while the layer is up is no use if it has to be found in the
+  settings first. The prompter's text keys followed it on the same terms
+  (2026-12-01, "Prompter"). **It is registered only while the layer is on screen**
   (`HotkeyManager.setDrawingLayerUp`): a key that answers nothing holds no
   combination away from other apps. The mode key follows its module like every
   other, so a switched-off drawing module claims neither.
@@ -4526,6 +4527,62 @@ Tests: `HoldChordTests`, `HoldGestureTests`.
   Symbols, like every other row in the panel (`camera.viewfinder`,
   `pencil.tip`): the family belongs to the markup toolbar, and a hand-drawn
   glyph beside fifteen system ones reads as a mistake, not as a signature.
+
+### Prompter
+
+A teleprompter for calls and recordings: the script scrolls in a dark island
+under the notch, right next to the camera, so the eyes stay near the lens.
+Opt-in like the colour picker and text recognition (`hiddenOnFirstRun`);
+people who already have Hop get it hidden once, on the update that brings it.
+
+- **Hidden from screen sharing, always.** The panel's window has
+  `sharingType = .none`: Zoom, Meet, QuickTime and the system's own capture see
+  the desktop where the panel is. It is not a setting — a prompter that the
+  audience can see has failed at its one job.
+- **Three states.** Closed, expanded (the island, 620×200 by default) and
+  collapsed (a pill under the notch showing how much has been read). ⌃⌥Q opens
+  a closed or collapsed prompter and collapses an expanded one. The panel never
+  takes the keyboard or focus (`nonactivatingPanel`, `canBecomeKey` false), sits
+  above the menu bar on every Space and over full-screen apps, and lives on the
+  built-in display; without a notch it takes the top centre.
+- **Q for cue.** The prompter's own letter, P, belongs to the drawing layer's
+  mode key, and the keys that already shipped stay where they are (Anton,
+  2026-12-01).
+- **Keys for the text, only while it is open in full**: ⌃⌥Space play and pause,
+  ⌃⌥= faster, ⌃⌥− slower (`ModuleCatalog.prompterExpandedActions`,
+  `HotkeyManager.setPrompterExpanded`). Like the drawing layer's mode key they
+  hold no combination away from other apps while the prompter is closed or
+  collapsed. ⌃⌥Space is the system's "next input source" on Macs with several
+  keyboard layouts; Hop then shows the clash in its hotkeys page and the key can
+  be moved.
+- **Speed** is counted in lines a minute: 4 to 40 in steps of 2, 14 out of the
+  box (`PrompterSpeed`); the controls' label shows the value. The text
+  moves at speed × line height / 60 points a second (`PrompterScroll`), so a
+  bigger font does not make reading faster.
+- **The reading level** is 47 % down the text area. The script ends when its
+  last line's middle reaches that level, so the last words are read where every
+  other line was, and playback stops there. Wheel and trackpad scroll the text
+  by hand at any time; a double click goes back to the start.
+- **Sample script.** The first time the panel opens with no scripts at all, Hop
+  writes one script in the interface language that explains the prompter (play,
+  reading line, speed, scripts, hidden from screen sharing) and puts it up. It
+  is an ordinary script: once deleted it never comes back.
+- **The hover controls** lie over the text; the text does not move when they
+  appear. A speed change shows only in the controls' own label, nothing pops up
+  in the middle of the panel.
+- **Scripts** are plain `.md` files in a `Prompter` folder inside Hop's
+  Application Support folder (per bundle id, so Hop Dev keeps its own), one per script, named by their title (`PrompterLibrary`): they open in any
+  editor and leave with Hop's other data. The list is newest edit first; a new
+  script is "Untitled", numbered when the name is taken; a rename that meets a
+  taken name gets a number too; characters a file name cannot hold become "-".
+  The editor saves a second after the last keystroke and shows words and reading
+  time at the current speed.
+- **Fonts.** "Auto" reads the script's language and picks the system font that
+  carries it (`PrompterFont`): PingFang for Chinese, Hiragino Sans for Japanese,
+  Apple SD Gothic Neo for Korean, Thonburi for Thai, Kohinoor Devanagari for
+  Hindi, Noto Nastaliq Urdu with taller lines for Urdu; Arabic, Persian and
+  Hebrew run right to left. The default size is 24 pt, line height 1.4×.
+- **Switching the module off** closes the panel and releases all four keys.
 
 ### Archive (drag & drop)
 
@@ -5297,7 +5354,8 @@ Found on 2026-09-17: a film downloaded, moved out of Downloads and removed with
   screenshot, **D** draw on screen, **T** timer, **A** awake, **C** convert and
   compress, **F** file archives, **U** uninstall apps, **K** keyboard lock,
   **H** Hop's own panel. Two take a later letter because the first is spoken
-  for: text recognition keeps **R**, and the colour picker takes the **O** of
+  for: text recognition keeps **R**, the prompter takes the **Q** of cue (its P
+  is the drawing layer's, 2026-12-01), and the colour picker takes the **O** of
   cOlour — the converter is reached far more often than the picker, so it gets
   the C (Anton, 2026-09-08). Every module that can be opened by a key now ships
   with one; nothing is left blank in the list. This reverses the earlier call
@@ -7052,7 +7110,8 @@ its own database of known apps may do better on real software than it did here.
   extra `windowsHotkeysOn` question on top of their module's, silencing all
   eighteen at once while the module is on. The drawing layer's mode key carries
   a question of its own on top of its module's — whether the layer is on screen
-  (`drawingLayerUp`, 2026-09-08). `HotkeyManager` claims
+  (`drawingLayerUp`, 2026-09-08), and the prompter's text keys whether it is
+  open in full (`prompterExpanded`, 2026-12-01). `HotkeyManager` claims
   nothing for an action with no handler — a global shortcut that swallows the
   key and does nothing is worse than no shortcut. The hotkeys page lists only
   what a key can reach: a switched-off module's row is not drawn, and the whole
