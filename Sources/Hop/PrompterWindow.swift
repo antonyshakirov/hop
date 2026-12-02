@@ -11,8 +11,10 @@ enum PrompterGeometry {
     static let shoulder: CGFloat = 12
     /// Gap between the menu bar and a card that hangs under it.
     static let menuBarGap: CGFloat = 8
-    static let glassPlateGap: CGFloat = 10
-    static let glassPlateHeight: CGFloat = 38
+    /// The control plate hangs under the card of either style, outside it, in the window's bottom strip.
+    static let plateGap: CGFloat = 10
+    static let plateHeight: CGFloat = 38
+    static let plateRoom = plateGap + plateHeight
 
     static func targetScreen() -> NSScreen? {
         let builtIn = NSScreen.screens.first { screen in
@@ -41,12 +43,12 @@ enum PrompterGeometry {
         return screen.frame.maxY - bar - menuBarGap
     }
 
-    /// The whole window of an open panel: the card and, for the styles that have one, the room for its control plate.
+    /// The whole window of an open panel: the card, the room for its control plate and Island's shoulders.
     static func expandedSize(_ look: PrompterAppearance) -> NSSize {
         let width = CGFloat(look.panelWidth), height = CGFloat(look.panelHeight)
         switch look.style {
-        case .island: return NSSize(width: width + shoulder * 2, height: height)
-        case .glass: return NSSize(width: width, height: height + glassPlateGap + glassPlateHeight)
+        case .island: return NSSize(width: width + shoulder * 2, height: height + plateRoom)
+        case .glass: return NSSize(width: width, height: height + plateRoom)
         }
     }
 

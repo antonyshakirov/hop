@@ -120,7 +120,6 @@ struct PrompterLookMenu: View {
     private func t(_ key: PrompterText) -> String { PrompterCopy.text(key, lang) }
 
     var body: some View {
-        let look = prompter.appearance
         VStack(alignment: .leading, spacing: 14) {
             PrompterLookRows(prompter: prompter, lang: lang)
             PrompterFontPicker(prompter: prompter, lang: lang, inline: true)
@@ -153,10 +152,12 @@ final class PrompterLookMenuWindow: NSPanel {
     private var monitors: [Any] = []
     /// The button that opened the menu: its own click toggles the menu, so it is not an outside click.
     private var anchor: NSRect = .zero
-    private var content = CGSize(width: PrompterLookMenu.width, height: 1)
+    private var content: CGSize
     var onClose: () -> Void = {}
 
     init(content: some View) {
+        // The first size, before the rows have been laid out in the window: a scroll view has no height of its own.
+        self.content = NSHostingView(rootView: AnyView(content)).fittingSize
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 2)
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
@@ -179,12 +180,11 @@ final class PrompterLookMenuWindow: NSPanel {
         // The window's height is set by `frame(content:below:area:)`, not by the content's ideal size.
         host.sizingOptions = []
         contentView = host
-        setContentSize(NSSize(width: PrompterLookMenu.width, height: 1))
     }
 
-    /// Rows come and go with the style, so the menu follows its content and stays by the button.
+    /// Rows come and go with the style and the font list, so the menu follows the rows it shows.
     private func fit(_ size: CGSize) {
-        guard size.height > 0 else { return }
+        guard size.height > 0, size != content else { return }
         content = size
         if anchor != .zero, let screen { place(below: anchor, on: screen) }
     }

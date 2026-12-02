@@ -60,24 +60,26 @@ enum PrompterResize {
         return NSRect(x: fixed.x - width * pinned.x, y: fixed.y - height * pinned.y, width: width, height: height)
     }
 
-    /// The window around a card: Island adds its shoulders, glass adds the room for the control plate below.
+    /// The window around a card: the room for the control plate below, and Island's shoulders.
     static func windowFrame(card: NSRect, style: PrompterStyle) -> NSRect {
         switch style {
         case .island:
-            return card.insetBy(dx: -PrompterGeometry.shoulder, dy: 0)
+            let room = PrompterGeometry.plateRoom, shoulder = PrompterGeometry.shoulder
+            return NSRect(x: card.minX - shoulder, y: card.minY - room, width: card.width + shoulder * 2, height: card.height + room)
         case .glass:
-            let extra = PrompterGeometry.glassPlateGap + PrompterGeometry.glassPlateHeight
-            return NSRect(x: card.minX, y: card.minY - extra, width: card.width, height: card.height + extra)
+            let room = PrompterGeometry.plateRoom
+            return NSRect(x: card.minX, y: card.minY - room, width: card.width, height: card.height + room)
         }
     }
 
     static func card(inWindow frame: NSRect, style: PrompterStyle) -> NSRect {
         switch style {
         case .island:
-            return frame.insetBy(dx: PrompterGeometry.shoulder, dy: 0)
+            let room = PrompterGeometry.plateRoom, shoulder = PrompterGeometry.shoulder
+            return NSRect(x: frame.minX + shoulder, y: frame.minY + room, width: frame.width - shoulder * 2, height: frame.height - room)
         case .glass:
-            let extra = PrompterGeometry.glassPlateGap + PrompterGeometry.glassPlateHeight
-            return NSRect(x: frame.minX, y: frame.minY + extra, width: frame.width, height: frame.height - extra)
+            let room = PrompterGeometry.plateRoom
+            return NSRect(x: frame.minX, y: frame.minY + room, width: frame.width, height: frame.height - room)
         }
     }
 

@@ -117,6 +117,19 @@ enum PrompterShots {
                 try? escaped.run()
                 escaped.waitUntilExit()
                 escape.orderOut(nil)
+                let menu = PrompterLookMenuWindow(content: PrompterLookMenu(prompter: controller, lang: L10n.current) {})
+                menu.sharingType = .readOnly
+                let button = NSRect(x: frame.midX - 14, y: frame.minY + 10, width: 28, height: 28)
+                menu.show(below: button, on: screen)
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.8))
+                let menuShot = frame.union(menu.frame).insetBy(dx: -30, dy: -30)
+                let shot = Process()
+                shot.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+                shot.arguments = ["-x", "-R\(Int(menuShot.minX)),\(Int(screen.frame.maxY - menuShot.maxY)),\(Int(menuShot.width)),\(Int(menuShot.height))",
+                                  out.appendingPathComponent("\(name)-menu.png").path]
+                try? shot.run()
+                shot.waitUntilExit()
+                menu.dismiss()
             }
             window.orderOut(nil)
             panel.apply(active: false, screen: nil)

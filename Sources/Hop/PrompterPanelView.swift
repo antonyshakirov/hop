@@ -31,6 +31,9 @@ final class PrompterPanelView: NSView {
     private let playButton: PrompterButton
     private let speedLabel = NSTextField(labelWithString: "")
     private let sizeLabel = NSTextField(labelWithString: "")
+    /// Sized to the widest value, so the plate does not jump as the number changes.
+    private lazy var speedWidth = speedLabel.widthAnchor.constraint(equalToConstant: 0)
+    private lazy var sizeWidth = sizeLabel.widthAnchor.constraint(equalToConstant: 0)
     private let tip = PrompterTip()
     private var tipTimer: Timer?
     private var separators: [NSView] = []
@@ -103,13 +106,13 @@ final class PrompterPanelView: NSView {
         speedLabel.lineBreakMode = .byClipping
         speedLabel.alignment = .center
         speedLabel.translatesAutoresizingMaskIntoConstraints = false
-        speedLabel.widthAnchor.constraint(greaterThanOrEqualToConstant: 84).isActive = true
+        speedWidth.isActive = true
         speedLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         sizeLabel.font = speedLabel.font
         sizeLabel.lineBreakMode = .byClipping
         sizeLabel.alignment = .center
         sizeLabel.translatesAutoresizingMaskIntoConstraints = false
-        sizeLabel.widthAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        sizeWidth.isActive = true
         sizeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         let items: [NSView] = [
             playButton, makeSeparator(),
@@ -117,9 +120,9 @@ final class PrompterPanelView: NSView {
             speedLabel,
             PrompterButton(symbol: "plus", label: PrompterCopy.text(.faster, lang)) { [weak controller] in controller?.faster() },
             makeSeparator(),
-            PrompterButton(symbol: "textformat.size.smaller", label: PrompterCopy.text(.smaller, lang)) { [weak controller] in controller?.smallerText() },
+            PrompterButton(symbol: "minus", label: PrompterCopy.text(.smaller, lang)) { [weak controller] in controller?.smallerText() },
             sizeLabel,
-            PrompterButton(symbol: "textformat.size.larger", label: PrompterCopy.text(.larger, lang)) { [weak controller] in controller?.largerText() },
+            PrompterButton(symbol: "plus", label: PrompterCopy.text(.larger, lang)) { [weak controller] in controller?.largerText() },
             makeSeparator(),
             PrompterButton(symbol: "arrow.counterclockwise", label: PrompterCopy.text(.toStart, lang)) { [weak controller] in controller?.restart() },
             PrompterButton(symbol: "doc.plaintext", label: PrompterCopy.text(.scripts, lang)) { [weak controller] in controller?.openScriptsWindow?() },
@@ -129,6 +132,11 @@ final class PrompterPanelView: NSView {
             PrompterButton(symbol: "xmark", label: PrompterCopy.text(.close, lang)) { [weak controller] in controller?.close() },
         ]
         items.forEach(controls.addArrangedSubview)
+        // Minus and plus stay with their value rather than with the neighbouring buttons.
+        for label in [speedLabel, sizeLabel] {
+            if let index = items.firstIndex(of: label) { controls.setCustomSpacing(0, after: items[index - 1]) }
+            controls.setCustomSpacing(0, after: label)
+        }
         for case let button as PrompterButton in items {
             button.onHover = { [weak self] button, inside in self?.hoverTip(button, inside) }
         }
@@ -147,6 +155,10 @@ final class PrompterPanelView: NSView {
     required init?(coder: NSCoder) { fatalError() }
 
     isolated deinit { link?.invalidate() }
+
+    private static func textWidth(_ text: String, font: NSFont?) -> CGFloat {
+        ceil((text as NSString).size(withAttributes: [.font: font ?? NSFont.systemFont(ofSize: 13)]).width)
+    }
 
     private func makeSeparator() -> NSView {
         let line = NSView()
@@ -167,7 +179,10 @@ final class PrompterPanelView: NSView {
         language = L10n.current
         let direction: NSUserInterfaceLayoutDirection = language.isRTL ? .rightToLeft : .leftToRight
         controls.userInterfaceLayoutDirection = direction
-        speedLabel.stringValue = "\u{2068}" + PrompterCopy.text(.speed, language).replacingOccurrences(of: "%@", with: String(controller.speed)) + "\u{2069}"
+        let speedText = { (value: String) in PrompterCopy.text(.speed, self.language).replacingOccurrences(of: "%@", with: value) }
+        speedLabel.stringValue = "\u{2068}" + speedText(String(controller.speed)) + "\u{2069}"
+        speedWidth.constant = Self.textWidth(speedText(String(PrompterSpeed.maximum)), font: speedLabel.font) + 8
+        sizeWidth.constant = Self.textWidth("\(PrompterAppearance.sizeRange.upperBound) pt", font: sizeLabel.font) + 8
         sizeLabel.stringValue = "\u{2068}\(controller.appearance.size) pt\u{2069}"
         let playing = controller.isPlaying
         playButton.setSymbol(playing ? "pause.fill" : "play.fill",
@@ -244,7 +259,7 @@ final class PrompterPanelView: NSView {
     /// ignores the fill, and with no fill it outlines each letter. Glass keeps only its own hairline.
     static func castsShadow(_ look: PrompterAppearance) -> Bool { look.style == .island }
 
-    /// The controls sit on the same glass as the card, only denser, so they read over the text.
+    /// The controls sit under the card on their own glass, dense enough to read over whatever is behind.
     static func controlsTint(_ look: PrompterAppearance) -> NSColor {
         switch (look.style, look.tone) {
         case (.island, .dark): NSColor.black.withAlphaComponent(0.78)
@@ -302,10 +317,7 @@ final class PrompterPanelView: NSView {
 
         let wasHidden = plate.isHidden, alpha = plate.alphaValue
         plate.removeFromSuperview()
-        switch look.style {
-        case .island: plate = PrompterPlate(tint: Self.controlsTint(look), radius: 12)
-        case .glass: plate = PrompterPlate(tint: Self.controlsTint(look), radius: 14, blur: 20, hairline: max(edge.hairline, 0.1))
-        }
+        plate = PrompterPlate(tint: Self.controlsTint(look), radius: 14, blur: 20, hairline: max(edge.hairline, 0.1))
         plate.isHidden = wasHidden
         plate.alphaValue = alpha
         addSubview(plate, positioned: .below, relativeTo: controls)
@@ -352,7 +364,10 @@ final class PrompterPanelView: NSView {
 
     private var cardRect: NSRect {
         switch look.style {
-        case .island: return bounds.insetBy(dx: PrompterGeometry.shoulder, dy: 0)
+        case .island:
+            let room = PrompterGeometry.plateRoom
+            return NSRect(x: PrompterGeometry.shoulder, y: room, width: bounds.width - PrompterGeometry.shoulder * 2,
+                          height: bounds.height - room)
         case .glass:
             let width = CGFloat(look.panelWidth)
             let height = CGFloat(look.panelHeight)
@@ -390,7 +405,8 @@ final class PrompterPanelView: NSView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         notchShape.frame = bounds
-        notchShape.path = PrompterGeometry.notchPath(in: bounds, bottomRadius: PrompterGeometry.cornerRadius)
+        let island = NSRect(x: 0, y: rect.minY, width: bounds.width, height: rect.height)
+        notchShape.path = PrompterGeometry.notchPath(in: island, bottomRadius: PrompterGeometry.cornerRadius)
         CATransaction.commit()
         card.frame = rect
 
@@ -500,11 +516,7 @@ final class PrompterPanelView: NSView {
         let padding = platePadding
         let plateSize = NSSize(width: fitting.width + padding.width * 2, height: fitting.height + padding.height * 2)
         let x = (bounds.width - plateSize.width) / 2
-        let y: CGFloat
-        switch look.style {
-        case .island: y = 10
-        case .glass: y = rect.minY - PrompterGeometry.glassPlateGap - plateSize.height
-        }
+        let y = rect.minY - PrompterGeometry.plateGap - plateSize.height
         plate.frame = NSRect(x: x, y: y, width: plateSize.width, height: plateSize.height)
         controls.frame = NSRect(x: x + padding.width, y: y + padding.height, width: fitting.width, height: fitting.height)
         controls.alphaValue = plate.alphaValue
@@ -640,13 +652,9 @@ final class PrompterPanelView: NSView {
 
     private func hoverRect() -> NSRect {
         let rect = cardRect
-        switch look.style {
-        case .island: return rect
-        case .glass:
-            return isHovering ? NSRect(x: rect.minX, y: 0, width: rect.width, height: rect.maxY)
-                : NSRect(x: rect.minX, y: rect.minY - PrompterGeometry.glassPlateGap, width: rect.width,
-                         height: rect.height + PrompterGeometry.glassPlateGap)
-        }
+        return isHovering ? NSRect(x: rect.minX, y: 0, width: rect.width, height: rect.maxY)
+            : NSRect(x: rect.minX, y: rect.minY - PrompterGeometry.plateGap, width: rect.width,
+                     height: rect.height + PrompterGeometry.plateGap)
     }
 
     private func invalidateTrackingRect() { trackedRect = .zero; needsLayout = true }

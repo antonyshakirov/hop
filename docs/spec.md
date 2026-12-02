@@ -4581,7 +4581,12 @@ people who already have Hop get it hidden once, on the update that brings it.
   2026-12-02: first the first line sat in the fade; then the bottom fade was
   abrupt and stopped short of the edge; then the top had to work like the
   bottom).
-- **The hover controls** lie over the text; the text does not move when they
+- **The hover controls** sit on their own plate under the card, outside it, in
+  both styles: on Island they lay over the text and the settings got lost in it
+  (Anton, 2026-12-02). The window has a 48 pt strip under the card for the plate
+  (`PrompterGeometry.plateRoom`). Speed and text size are each minus, value,
+  plus, with no gap between the three, and the value's width is the widest it
+  can be, so the plate does not jump. The text does not move when the controls
   appear or go (Anton, 2026-12-01): the text area keeps its size, so the end of the
   script, the reading level and the fade stay put. A speed change shows only in the controls' own label, nothing pops up
   in the middle of the panel.
@@ -4650,8 +4655,7 @@ people who already have Hop get it hidden once, on the update that brings it.
   of 26 and the window's own shadow (`PrompterGeometry.notchPath`; the window is
   24 pt wider than the text area to hold the shoulders). It replaced a fade from
   black to the dimming, which read as a grey cloud instead of part of the notch
-  (Anton, 2026-12-02). Glass is a card 8 pt under the menu bar (radius 20) with
-  its controls on their own plate below. Glass casts no shadow: the system
+  (Anton, 2026-12-02). Glass is a card 8 pt under the menu bar (radius 20). Glass casts no shadow: the system
   shapes the window's shadow from every painted pixel, so it drew a dark rim
   round the card whatever the fill, and with no fill it outlined every letter,
   which read as bold text and a jump between 0 and 5 % (Anton, 2026-12-02); a
