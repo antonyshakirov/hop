@@ -17,6 +17,18 @@ final class PrompterTextCanvas: NSView {
     private let container = NSTextContainer()
     private var lines: [Line] = []
     private(set) var contentHeight: Double = 0
+    private var textHeight: Double = 0
+
+    /// Empty room above the first line; every y this view reports includes it.
+    var leadIn: Double = 0 {
+        didSet {
+            guard leadIn != oldValue else { return }
+            contentHeight = textHeight + leadIn
+            collectLines()
+            resetReadLines()
+            needsDisplay = true
+        }
+    }
 
     var offset: Double = 0 {
         didSet {
@@ -73,7 +85,8 @@ final class PrompterTextCanvas: NSView {
         ]))
         container.size = NSSize(width: max(1, width), height: .greatestFiniteMagnitude)
         layoutManager.ensureLayout(for: container)
-        contentHeight = ceil(layoutManager.usedRect(for: container).height)
+        textHeight = ceil(layoutManager.usedRect(for: container).height)
+        contentHeight = textHeight + leadIn
         collectLines()
         resetReadLines()
         needsDisplay = true
@@ -85,21 +98,21 @@ final class PrompterTextCanvas: NSView {
         guard storage.length > 0 else { return }
         let all = layoutManager.glyphRange(for: container)
         layoutManager.enumerateLineFragments(forGlyphRange: all) { [self] _, used, _, glyphs, _ in
-            lines.append(Line(middle: used.midY, glyphs: glyphs))
+            lines.append(Line(middle: used.midY + leadIn, glyphs: glyphs))
         }
     }
 
     /// The character under a y position in the text, to find the same place after a reflow.
     func characterIndex(atY y: Double) -> Int? {
         guard storage.length > 0 else { return nil }
-        let glyph = layoutManager.glyphIndex(for: NSPoint(x: container.size.width / 2, y: y), in: container)
+        let glyph = layoutManager.glyphIndex(for: NSPoint(x: container.size.width / 2, y: y - leadIn), in: container)
         return min(storage.length - 1, layoutManager.characterIndexForGlyph(at: glyph))
     }
 
     func middle(ofCharacter index: Int) -> Double? {
         guard storage.length > 0 else { return nil }
         let glyph = layoutManager.glyphIndexForCharacter(at: min(index, storage.length - 1))
-        return layoutManager.lineFragmentUsedRect(forGlyphAt: glyph, effectiveRange: nil).midY
+        return layoutManager.lineFragmentUsedRect(forGlyphAt: glyph, effectiveRange: nil).midY + leadIn
     }
 
     // MARK: Reading line
@@ -159,13 +172,13 @@ final class PrompterTextCanvas: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         guard storage.length > 0, let context = NSGraphicsContext.current?.cgContext else { return }
-        let visible = NSRect(x: 0, y: offset, width: bounds.width, height: bounds.height)
+        let visible = NSRect(x: 0, y: offset - leadIn, width: bounds.width, height: bounds.height)
         let glyphs = layoutManager.glyphRange(forBoundingRect: visible, in: container)
         context.saveGState()
         if textShadow {
             context.setShadow(offset: CGSize(width: 0, height: -1), blur: 12, color: NSColor.black.withAlphaComponent(0.55).cgColor)
         }
-        let origin = NSPoint(x: 0, y: -offset)
+        let origin = NSPoint(x: 0, y: leadIn - offset)
         if readingLine {
             let now = CACurrentMediaTime()
             let low = firstLine(endingAfter: glyphs.location)

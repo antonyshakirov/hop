@@ -4555,8 +4555,8 @@ people who already have Hop get it hidden once, on the update that brings it.
   collapsed. ⌃⌥Space is the system's "next input source" on Macs with several
   keyboard layouts; Hop then shows the clash in its hotkeys page and the key can
   be moved.
-- **Speed** is counted in lines a minute: 4 to 40 in steps of 2, 14 out of the
-  box (`PrompterSpeed`); the controls' label shows the value. The text
+- **Speed** is counted in lines a minute: 4 to 80, in steps of 2 up to 40 and
+  of 4 above it, 14 out of the box (`PrompterSpeed`); the controls' label shows the value. The text
   moves at speed × line height / 60 points a second (`PrompterScroll`), so a
   bigger font does not make reading faster.
 - **The reading level** is 47 % down the text area. The script ends when its
@@ -4567,6 +4567,12 @@ people who already have Hop get it hidden once, on the update that brings it.
   writes one script in the interface language that explains the prompter (play,
   reading line, speed, scripts, hidden from screen sharing) and puts it up. It
   is an ordinary script: once deleted it never comes back.
+- **The soft edges** of the text area are 18 pt bands at its very top and
+  bottom, the same in every style and at any panel height
+  (`PrompterPanelView.edgeFade`). The text starts 18 pt below the top, so at
+  the start of a script the first line is fully bright, never in the fade
+  (Anton, 2026-12-02: the first line sat in the fade and the bottom one began
+  too early).
 - **The hover controls** lie over the text; the text does not move when they
   appear or go (Anton, 2026-12-01): the text area keeps its size, so the end of the
   script, the reading level and the fade stay put. A speed change shows only in the controls' own label, nothing pops up

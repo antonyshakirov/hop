@@ -201,15 +201,7 @@ final class PrompterPanelView: NSView {
         }
         remakeSurfaces()
 
-        let maskStops: [Double]
-        switch style {
-        case .island: maskStops = [0.16, 0.80]
-        case .glass: maskStops = [0.14, 0.84]
-        case .haze: maskStops = [0.14, 0.78]
-        case .readingLine: maskStops = [0.14, 0.86]
-        }
         textMask.colors = [NSColor.clear.cgColor, black.cgColor, black.cgColor, NSColor.clear.cgColor]
-        textMask.locations = [0, NSNumber(value: maskStops[0]), NSNumber(value: maskStops[1]), 1]
         textMask.startPoint = CGPoint(x: 0.5, y: 1)
         textMask.endPoint = CGPoint(x: 0.5, y: 0)
 
@@ -315,6 +307,10 @@ final class PrompterPanelView: NSView {
         }
     }
 
+    /// Height of the soft edge at the top and bottom of the text, in points.
+    /// The text starts below the top one, so the first line is never in it.
+    static let edgeFade: Double = 18
+
     private var viewportInsets: (top: CGFloat, bottom: CGFloat, side: CGFloat) {
         // Fixed whatever the hover: the controls lie over the text, which must not move.
         switch look.style {
@@ -348,9 +344,13 @@ final class PrompterPanelView: NSView {
                                 width: rect.width - inset.side * 2,
                                 height: rect.height - inset.top - inset.bottom)
         canvas.frame = viewport.bounds
+        canvas.leadIn = Self.edgeFade
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         textMask.frame = viewport.bounds
+        let height = max(1, Double(viewport.bounds.height))
+        textMask.locations = [0, NSNumber(value: min(0.5, Self.edgeFade / height)),
+                              NSNumber(value: max(0.5, 1 - Self.edgeFade / height)), 1]
         decor.frame = bounds
         layoutReadingLineParts(rect)
         CATransaction.commit()

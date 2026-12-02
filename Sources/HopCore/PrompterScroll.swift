@@ -3,16 +3,18 @@ import Foundation
 /// SPEC: docs/spec.md — "Prompter".
 public enum PrompterSpeed {
     public static let minimum = 4
-    public static let maximum = 40
+    public static let maximum = 80
     public static let step = 2
+    /// Above this the step doubles, so the top of the range is a few presses away.
+    public static let coarseFrom = 40
     public static let standard = 14
 
     public static func clamped(_ value: Int) -> Int {
         min(maximum, max(minimum, value))
     }
 
-    public static func faster(_ value: Int) -> Int { clamped(value + step) }
-    public static func slower(_ value: Int) -> Int { clamped(value - step) }
+    public static func faster(_ value: Int) -> Int { clamped(value + (value >= coarseFrom ? step * 2 : step)) }
+    public static func slower(_ value: Int) -> Int { clamped(value - (value > coarseFrom ? step * 2 : step)) }
 }
 
 /// Where the text stands in the panel. Offset 0 puts the first line at the top

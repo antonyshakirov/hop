@@ -8,9 +8,13 @@ final class PrompterTests: XCTestCase {
         XCTAssertEqual(PrompterSpeed.standard, 14)
         XCTAssertEqual(PrompterSpeed.faster(14), 16)
         XCTAssertEqual(PrompterSpeed.slower(14), 12)
-        XCTAssertEqual(PrompterSpeed.faster(40), 40)
+        XCTAssertEqual(PrompterSpeed.faster(38), 40)
+        XCTAssertEqual(PrompterSpeed.faster(40), 44)
+        XCTAssertEqual(PrompterSpeed.slower(44), 40)
+        XCTAssertEqual(PrompterSpeed.slower(40), 38)
+        XCTAssertEqual(PrompterSpeed.faster(80), 80)
         XCTAssertEqual(PrompterSpeed.slower(4), 4)
-        XCTAssertEqual(PrompterSpeed.clamped(100), 40)
+        XCTAssertEqual(PrompterSpeed.clamped(100), 80)
         XCTAssertEqual(PrompterSpeed.clamped(-3), 4)
     }
 
