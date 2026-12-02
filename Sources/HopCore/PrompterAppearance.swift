@@ -18,7 +18,7 @@ public enum PrompterFontChoice: String, CaseIterable, Sendable {
 /// hand-edited preference cannot produce an unreadable panel.
 /// SPEC: docs/spec.md — "Prompter", appearance.
 public struct PrompterAppearance: Equatable, Sendable {
-    public static let dimRange = 20...95
+    public static let dimRange = 20...100
     public static let brightnessRange = 50...100
     public static let sizeRange = 16...48
     public static let weightRange = 300...800
@@ -26,6 +26,7 @@ public struct PrompterAppearance: Equatable, Sendable {
     public static let spacingRange = 12...18
     public static let panelWidthRange = 480...900
     public static let panelHeightRange = 120...320
+    public static let marksRange = 0...100
 
     public var style: PrompterStyle = .island
     public var dim = 62 { didSet { dim = Self.clamp(dim, Self.dimRange) } }
@@ -37,6 +38,10 @@ public struct PrompterAppearance: Equatable, Sendable {
     public var lineSpacing = 14 { didSet { lineSpacing = Self.clamp(lineSpacing, Self.spacingRange) } }
     public var panelWidth = 620 { didSet { panelWidth = Self.clamp(panelWidth, Self.panelWidthRange) } }
     public var panelHeight = 200 { didSet { panelHeight = Self.clamp(panelHeight, Self.panelHeightRange) } }
+    /// A thin bar at the card's side: where the reading is and how much text is left.
+    public var sideProgress = true
+    /// Reading Line: opacity of the marks at the reading level, 0 hides them.
+    public var marks = 50 { didSet { marks = Self.clamp(marks, Self.marksRange) } }
 
     public init() {}
 
@@ -45,6 +50,7 @@ public struct PrompterAppearance: Equatable, Sendable {
     }
 
     public var dimAlpha: Double { Double(dim) / 100 }
+    public var marksAlpha: Double { Double(marks) / 100 }
     public var textAlpha: Double { Double(brightness) / 100 }
     public var aheadAlpha: Double { textAlpha * 0.36 }
     public var lineSpacingFactor: Double { Double(lineSpacing) / 10 }
@@ -69,7 +75,10 @@ public struct PrompterAppearance: Equatable, Sendable {
         public static let lineSpacing = "prompterLineSpacing"
         public static let panelWidth = "prompterPanelWidth"
         public static let panelHeight = "prompterPanelHeight"
-        public static let all = [style, dim, brightness, font, size, weight, letterWidth, lineSpacing, panelWidth, panelHeight]
+        public static let sideProgress = "prompterSideProgress"
+        public static let marks = "prompterMarks"
+        public static let all = [style, dim, brightness, font, size, weight, letterWidth, lineSpacing, panelWidth, panelHeight,
+                                 sideProgress, marks]
     }
 
     public static func load(from defaults: UserDefaults) -> PrompterAppearance {
@@ -85,6 +94,8 @@ public struct PrompterAppearance: Equatable, Sendable {
         if let value = number(Key.lineSpacing) { look.lineSpacing = value }
         if let value = number(Key.panelWidth) { look.panelWidth = value }
         if let value = number(Key.panelHeight) { look.panelHeight = value }
+        if let value = defaults.object(forKey: Key.sideProgress) as? Bool { look.sideProgress = value }
+        if let value = number(Key.marks) { look.marks = value }
         return look
     }
 
@@ -99,6 +110,8 @@ public struct PrompterAppearance: Equatable, Sendable {
         defaults.set(lineSpacing, forKey: Key.lineSpacing)
         defaults.set(panelWidth, forKey: Key.panelWidth)
         defaults.set(panelHeight, forKey: Key.panelHeight)
+        defaults.set(sideProgress, forKey: Key.sideProgress)
+        defaults.set(marks, forKey: Key.marks)
     }
 
     public static func reset(in defaults: UserDefaults) {
@@ -108,18 +121,16 @@ public struct PrompterAppearance: Equatable, Sendable {
 
 /// SPEC: docs/spec.md — "Prompter", styles.
 public enum PrompterReadingLine {
-    public static func readCount(middles: [Double], offset: Double, viewportHeight: Double) -> Int {
-        let mark = offset + viewportHeight * PrompterScroll.readingLevel
+    /// `lead`: how far ahead of the marks a line lights; the canvas passes half a line,
+    /// so a line is lit by the time the eye gets there.
+    public static func readCount(middles: [Double], offset: Double, viewportHeight: Double, lead: Double = 0) -> Int {
+        let mark = offset + viewportHeight * PrompterScroll.readingLevel + lead
         var low = 0, high = middles.count
         while low < high {
             let mid = (low + high) / 2
             if middles[mid] <= mark { low = mid + 1 } else { high = mid }
         }
         return low
-    }
-
-    public static func isRead(lineMiddle: Double, offset: Double, viewportHeight: Double) -> Bool {
-        lineMiddle <= offset + viewportHeight * PrompterScroll.readingLevel
     }
 
     public static func clock(seconds: Double) -> String {

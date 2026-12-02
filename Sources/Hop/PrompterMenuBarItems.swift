@@ -1,26 +1,32 @@
 import AppKit
 import Combine
 
-/// Play/pause and click-through as their own menu bar icons while the prompter is open.
+/// Play/pause and click-through next to the Hop icon while the prompter is open.
+/// They live inside Hop's own menu bar item: separate items were placed by the system far from it.
 /// SPEC: docs/spec.md — "Prompter", menu bar controls.
 @MainActor
 final class PrompterMenuBarItems: NSObject {
     private let controller: PrompterController
-    // The first item created sits rightmost, so play ends up on the left.
-    private let clickThrough = PrompterMenuBarItems.makeItem("prompter.clickThrough")
-    private let play = PrompterMenuBarItems.makeItem("prompter.play")
+    private let place: (NSView?) -> Void
+    let view = NSView(frame: NSRect(x: 0, y: 0, width: PrompterMenuBarItems.slot * 2, height: 22))
+    let playButton = PrompterMenuBarItems.makeButton(x: 0)
+    let clickThroughButton = PrompterMenuBarItems.makeButton(x: PrompterMenuBarItems.slot)
     private var observers: Set<AnyCancellable> = []
     private var language = L10n.current
 
     private(set) var isShown = false
     private(set) var playSymbol = "play.fill"
 
-    init(controller: PrompterController) {
+    private static let slot: CGFloat = 24
+
+    init(controller: PrompterController, place: @escaping (NSView?) -> Void) {
         self.controller = controller
+        self.place = place
         super.init()
-        for (item, action) in [(play, #selector(togglePlay)), (clickThrough, #selector(toggleClickThrough))] {
-            item.button?.target = self
-            item.button?.action = action
+        for (button, action) in [(playButton, #selector(togglePlay)), (clickThroughButton, #selector(toggleClickThrough))] {
+            button.target = self
+            button.action = action
+            view.addSubview(button)
         }
         controller.$state.combineLatest(controller.$isPlaying, controller.$clickThrough)
             .sink { [weak self] state, playing, through in
@@ -31,52 +37,43 @@ final class PrompterMenuBarItems: NSObject {
             .sink { [weak self] _ in
                 MainActor.assumeIsolated {
                     guard let self, L10n.current != self.language else { return }
-                    self.refresh()
+                    self.update(open: self.controller.state == .expanded, playing: self.controller.isPlaying,
+                                clickThrough: self.controller.clickThrough)
                 }
             }
             .store(in: &observers)
     }
 
-    isolated deinit {
-        NSStatusBar.system.removeStatusItem(play)
-        NSStatusBar.system.removeStatusItem(clickThrough)
-    }
-
-    private func refresh() {
-        update(open: controller.state == .expanded, playing: controller.isPlaying, clickThrough: controller.clickThrough)
-    }
-
     private func update(open: Bool, playing: Bool, clickThrough through: Bool) {
+        if open != isShown { place(open ? view : nil) }
         isShown = open
-        play.isVisible = open
-        clickThrough.isVisible = open
         language = L10n.current
         playSymbol = playing ? "pause.fill" : "play.fill"
         let playLabel = PrompterCopy.text(playing ? .pause : .play, language)
-        set(play, image: NSImage(systemSymbolName: playSymbol, accessibilityDescription: playLabel), label: playLabel)
+        set(playButton, image: NSImage(systemSymbolName: playSymbol, accessibilityDescription: playLabel), label: playLabel)
         let throughLabel = PrompterCopy.text(.clickThrough, language)
-        set(clickThrough, image: Self.clickThroughImage(on: through, label: throughLabel), label: throughLabel)
-        clickThrough.button?.setAccessibilityValue(through ? "1" : "0")
-        clickThrough.button?.setAccessibilitySelected(through)
+        set(clickThroughButton, image: Self.clickThroughImage(on: through, label: throughLabel), label: throughLabel)
+        clickThroughButton.setAccessibilityValue(through ? "1" : "0")
+        clickThroughButton.setAccessibilitySelected(through)
     }
 
-    /// Kept for the app's lifetime and only shown or hidden, so a place the user drags it to sticks.
-    private static func makeItem(_ name: String) -> NSStatusItem {
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.autosaveName = name
-        item.isVisible = false
-        return item
+    private static func makeButton(x: CGFloat) -> NSButton {
+        let button = NSButton(frame: NSRect(x: x, y: 0, width: slot, height: 22))
+        button.isBordered = false
+        button.imagePosition = .imageOnly
+        button.imageScaling = .scaleNone
+        button.setButtonType(.momentaryChange)
+        return button
     }
 
-    private func set(_ item: NSStatusItem, image: NSImage?, label: String) {
-        guard let button = item.button else { return }
+    private func set(_ button: NSButton, image: NSImage?, label: String) {
         image?.isTemplate = true
         button.image = image
         button.toolTip = label
         button.setAccessibilityLabel(label)
     }
 
-    /// On: the glyph cut out of a filled rounded plate, a state the menu bar cannot clear the way it clears a highlight.
+    /// On: the glyph cut out of a filled rounded plate, so the state reads without a highlight.
     static func clickThroughImage(on: Bool, label: String) -> NSImage? {
         guard let symbol = NSImage(systemSymbolName: "cursorarrow.rays", accessibilityDescription: label) else { return nil }
         guard on else { return symbol }

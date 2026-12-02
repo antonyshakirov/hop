@@ -356,6 +356,16 @@ struct PrompterSettingsSection: View {
             slider(.dim, "\(look.dim) %", range: PrompterAppearance.dimRange, value: binding(\.dim), id: "dim")
             slider(.textBrightness, "\(look.brightness) %", range: PrompterAppearance.brightnessRange,
                    value: binding(\.brightness), id: "brightness")
+            if look.style == .readingLine {
+                slider(.readingMarks, "\(look.marks / 10 * 10) %", range: 0...10, value: binding(\.marks, scale: 10), id: "marks")
+            }
+            HStack {
+                Text(t(.sideProgress)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+                Spacer(minLength: 8)
+                Theme.MiniSwitch(isOn: Binding(get: { look.sideProgress },
+                                               set: { on in prompter.updateAppearance { $0.sideProgress = on } }))
+            }
+            .accessibilityIdentifier("prompter.settings.sideProgress")
             HStack {
                 Text(t(.font)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
                 Spacer()

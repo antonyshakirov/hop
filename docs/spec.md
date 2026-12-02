@@ -4571,21 +4571,23 @@ people who already have Hop get it hidden once, on the update that brings it.
   writes one script in the interface language that explains the prompter (play,
   reading line, speed, scripts, hidden from screen sharing) and puts it up. It
   is an ordinary script: once deleted it never comes back.
-- **The soft edges** of the text area: 10 pt at the top
-  (`PrompterPanelView.topFade`), and at the bottom an eased (smoothstep) fade
-  44 pt tall that ends at the card's very edge (`bottomFadeHeight`; Haze keeps
-  its own margin, Reading Line keeps 18 pt for its progress bar), the same at any panel height. The text starts just under the
-  top band, 8 pt below the card's top (Island: 4 pt below the black), so at the
-  start of a script the first line is fully bright and close to the top
-  (Anton, 2026-12-02: first the first line sat in the fade; then the text began
-  too low and the bottom fade was abrupt and stopped well short of the edge).
+- **The soft edges** of the text area are the same at the top and the bottom:
+  an eased (smoothstep) fade 40 pt tall that starts at the card's very edge
+  (`PrompterPanelView.edgeFadeHeight`; on Island and Haze the top one starts
+  under the black, Haze keeps its bottom margin), at any panel height. The text starts just under the top
+  band, so at the start of a script the first line is fully bright (Anton,
+  2026-12-02: first the first line sat in the fade; then the bottom fade was
+  abrupt and stopped short of the edge; then the top had to work like the
+  bottom).
 - **The hover controls** lie over the text; the text does not move when they
   appear or go (Anton, 2026-12-01): the text area keeps its size, so the end of the
   script, the reading level and the fade stay put. A speed change shows only in the controls' own label, nothing pops up
   in the middle of the panel.
 - **Control buttons** are all one size, 30×30, with the glyph in the middle and
   the same rounded hover plate; the plate around them has the same margin on
-  every side (4 pt, 3 pt for Reading Line). The panel never becomes key, so the
+  every side (4 pt, 3 pt for Reading Line). The plate is a plain tinted shape
+  with no behind-window blur: the system starts the blur a beat after the plate
+  is drawn, so its outline showed empty before the buttons (Anton, 2026-12-02). The panel never becomes key, so the
   system tool tips stay silent there: after half a second over a button the
   panel shows its own hint above the plate (`PrompterTip`) (Anton, 2026-12-02).
 - **Click through.** A button in the controls lets the mouse through the open
@@ -4594,10 +4596,12 @@ people who already have Hop get it hidden once, on the update that brings it.
   prompter's row in the Hop panel shows play/pause and the same click-through
   toggle, lit while it is on, so the text can be stopped and the mode turned off
   without reaching the panel; ⌃⌥Space still plays and pauses. The same two
-  controls also stand as their own icons in the macOS menu bar while the panel
-  is open in full (`PrompterMenuBarItems`): play/pause on the left, then
+  controls also stand in the macOS menu bar right of the Hop icon while the
+  panel is open in full (`PrompterMenuBarItems`): play/pause, then
   click-through, drawn pressed while it is on; they leave the menu bar when the
-  panel collapses or closes (Anton, 2026-12-02). Collapsing or
+  panel collapses or closes. They are drawn inside Hop's own menu bar item
+  (`StatusItemController.accessory`), not as items of their own: the system put
+  separate items far from the icon, one by the Control Centre (Anton, 2026-12-02). Collapsing or
   closing the prompter turns click-through off, so it never comes back open in
   a mode that hides its own controls (Anton, 2026-12-02).
 - **Scripts** are plain `.md` files in a `Prompter` folder inside Hop's
@@ -4613,19 +4617,22 @@ people who already have Hop get it hidden once, on the update that brings it.
   Hindi, Noto Nastaliq Urdu with taller lines for Urdu; Arabic, Persian and
   Hebrew run right to left. The default size is 24 pt, line height 1.4× (both are look settings).
 - **Four styles** (`PrompterStyle`, default Island). Island hangs from the top
-  edge: black down to the notch, then an eased (smoothstep) fade to the dimming
-  that ends at the card's bottom edge, with no flat band before it (Anton,
-  2026-12-02: the 73 pt fade looked abrupt), bottom
+  edge: black down to the notch, an eased step to the dimming, which then holds
+  behind the text, and an eased fade to clear over the last 56 pt at the bottom
+  edge (`PrompterPanelView.backdropStops`). A fade over the whole height left
+  the lower lines white on an almost clear panel (Anton, 2026-12-02). Bottom
   corners 26. Frosted Glass is a blurred card 8 pt under the menu bar (radius
   20, hairline) with its controls on their own plate below. Its shadow is the
   window's own, drawn by the system from the card's shape: a drawn shadow
   needed an empty margin around the card that showed as a grey square and
   caught the clicks meant for the windows under it (Anton, 2026-12-02). Haze has no
-  card: a radial dimming, 200 pt wider and 60 pt taller than the panel, that
-  fades into the screen, with a soft shadow under the text. Reading Line is a
-  dark card under the menu bar with two marks at the reading level and a 3 pt
-  progress bar: a line turns white as a whole once its middle crosses the marks
-  (0.3 s), stays white, and goes grey again if the text is scrolled back; lines
+  card: a rectangle of dimming, 200 pt wider and 60 pt taller than the panel,
+  whose sides and bottom ease to clear over 56 pt, with a soft shadow under the
+  text. A radial dimming showed two hard-edged arcs reaching far under the text
+  (Anton, 2026-12-02). Reading Line is a dark card under the menu bar with two
+  marks at the reading level: a line turns white as a whole half a line before
+  its middle reaches the marks (0.3 s), so it is lit by the time the eye gets
+  there (Anton, 2026-12-02), stays white, and goes grey again if the text is scrolled back; lines
   ahead are at 36 % of the text brightness (`PrompterReadingLine`). Switching
   style at any moment keeps the place in the text, the speed and the playing
   state.
@@ -4634,7 +4641,12 @@ people who already have Hop get it hidden once, on the update that brings it.
   glowing line; Reading Line a 28 pt plate with a progress ring and the time
   left.
 - **Look settings** (`PrompterAppearance`, kept in UserDefaults, every value
-  clamped on load): style; dimming 20-95 % (62); text brightness 50-100 % (88);
+  clamped on load): style; dimming 20-100 % (62); text brightness 50-100 % (88);
+  Reading Line marks 0-100 % opacity (50; 0 hides them); a progress bar at the
+  side, on or off (on): a 2 pt scrollbar along the text whose thumb is the share
+  of the script in view and moves with the progress, hidden when the whole text
+  fits (`PrompterPanelView.sideProgressThumb`; it replaced Reading Line's bar
+  under the text, Anton, 2026-12-02);
   font (Auto, SF Pro, SF Pro Rounded, New York, Helvetica Neue, Avenir Next,
   SF Mono); size 16-48 pt (24); weight 300-800 (500); letter width 75-125 %
   (100, the `wdth` axis of SF Pro, greyed with a caption for fonts without it);
@@ -4642,11 +4654,13 @@ people who already have Hop get it hidden once, on the update that brings it.
   buttons with the longest speed label of any language) and height 120-320 pt
   (200). Changes show on the open panel at once. "Reset look" restores all of
   them and leaves the speed and the scripts alone.
-- **Where to change the look.** The gear in the hover controls opens a menu
-  with the style, dimming and size, and "All settings…", which opens the
-  module's page in Hop's settings with every value above. The controls run
-  play, speed, restart, gear, scripts, collapse, close, mirrored for right-to-left
-  languages.
+- **Where to change the look.** The text-size button ("Aa", `textformat.size`;
+  sliders read as general settings, Anton, 2026-12-02) in the hover controls
+  opens a menu with the style, dimming, size, the marks (Reading Line) and the
+  side progress bar, and "All settings…", which
+  opens the module's page in Hop's settings with every value above. The
+  controls run play, speed, restart, look, scripts, click-through, collapse,
+  close, mirrored for right-to-left languages.
 - **Switching the module off** closes the panel and releases all four keys.
 
 ### Archive (drag & drop)

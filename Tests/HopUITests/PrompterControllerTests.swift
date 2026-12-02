@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 import HopCore
 @testable import Hop
@@ -68,10 +69,14 @@ final class PrompterControllerTests: XCTestCase {
 
     func testMenuBarItemsShowOnlyWhileOpenAndFollowPlay() {
         let prompter = make()
-        let items = PrompterMenuBarItems(controller: prompter)
+        var placed: NSView?
+        let items = PrompterMenuBarItems(controller: prompter) { placed = $0 }
         XCTAssertFalse(items.isShown)
+        XCTAssertNil(placed)
         prompter.expand()
         XCTAssertTrue(items.isShown)
+        XCTAssertTrue(placed === items.view)
+        XCTAssertEqual(items.view.subviews.count, 2)
         let script = prompter.createScript(title: "a", text: "one two three")
         prompter.show(id: script!.id)
         prompter.togglePlay()
@@ -83,6 +88,7 @@ final class PrompterControllerTests: XCTestCase {
         prompter.expand()
         prompter.close()
         XCTAssertFalse(items.isShown)
+        XCTAssertNil(placed)
     }
 
     func testClickThroughMenuBarImageDiffersWhenOn() {
@@ -93,25 +99,63 @@ final class PrompterControllerTests: XCTestCase {
         XCTAssertNotEqual(off?.tiffRepresentation, on?.tiffRepresentation)
     }
 
-    func testIslandFadeStopsMatchColoursAndEndAtTheBottomEdge() {
-        let stops = PrompterPanelView.islandFadeLocations(topBlack: 37, height: 200).map(\.doubleValue)
-        XCTAssertEqual(stops.count, PrompterPanelView.islandFade.count)
-        XCTAssertEqual(stops.first, 0)
-        XCTAssertEqual(stops[1], 37.0 / 200, accuracy: 0.0001)
-        XCTAssertEqual(stops.last ?? 0, 1, accuracy: 0.0001)
+    func testIslandHoldsTheDimBehindTheTextAndFadesOnlyAtTheBottomEdge() {
+        let island = PrompterPanelView.backdropStops(style: .island, dim: 0.8, topBlack: 37, height: 400)
+        let stops = island.locations.map(\.doubleValue)
+        XCTAssertEqual(stops.count, island.alphas.count)
         XCTAssertEqual(stops, stops.sorted())
-        XCTAssertEqual(PrompterPanelView.islandFade.last ?? 0, 1, accuracy: 0.0001)
+        XCTAssertEqual(island.alphas.first ?? 0, 1)
+        XCTAssertEqual(stops[1], 37.0 / 400, accuracy: 0.0001)
+        XCTAssertEqual(island.alphas.last ?? 1, 0)
+        XCTAssertEqual(stops.last ?? 0, 1, accuracy: 0.0001)
+        // Between the eased top and the bottom band the dim holds, so the text sits on it.
+        let fade = PrompterPanelView.backdropFadeHeight / 400
+        let middle = zip(stops, island.alphas).filter { $0.0 > 37.0 / 400 + fade && $0.0 < 1 - fade }
+        XCTAssertTrue(middle.isEmpty)
+        let held = zip(stops, island.alphas).filter { abs($0.0 - (1 - fade)) < 0.0001 }.map(\.1)
+        XCTAssertEqual(held.first ?? 0, 0.8, accuracy: 0.0001)
     }
 
-    func testTextFadeEndsAtTheBottomEdgeAndTheTopBandIsShort() {
+    func testHazeIsTheDimToTheBottomBandThenClear() {
+        let haze = PrompterPanelView.backdropStops(style: .haze, dim: 0.5, topBlack: 37, height: 300)
+        XCTAssertEqual(haze.alphas.first ?? 0, 0.5)
+        XCTAssertEqual(haze.alphas[1], 0.5, accuracy: 0.0001)
+        XCTAssertEqual(haze.locations[1].doubleValue, 1 - PrompterPanelView.backdropFadeHeight / 300, accuracy: 0.0001)
+        XCTAssertEqual(haze.alphas.last ?? 1, 0)
+    }
+
+    func testSideProgressThumbIsTheShareInViewAndFollowsProgress() {
+        XCTAssertNil(PrompterPanelView.sideProgressThumb(track: 100, progress: 0, viewport: 200, range: 0))
+        // A short script still scrolls a little, so the bar shows.
+        XCTAssertNotNil(PrompterPanelView.sideProgressThumb(track: 100, progress: 0, viewport: 200, range: 39))
+        let start = PrompterPanelView.sideProgressThumb(track: 100, progress: 0, viewport: 200, range: 600)
+        XCTAssertEqual(start?.height ?? 0, 25, accuracy: 0.0001)
+        XCTAssertEqual(start?.top ?? -1, 0, accuracy: 0.0001)
+        let end = PrompterPanelView.sideProgressThumb(track: 100, progress: 1, viewport: 200, range: 600)
+        XCTAssertEqual(end?.top ?? 0, 75, accuracy: 0.0001)
+        let long = PrompterPanelView.sideProgressThumb(track: 100, progress: 0.5, viewport: 100, range: 100_000)
+        XCTAssertEqual(long?.height ?? 0, 12, accuracy: 0.0001)
+    }
+
+    func testTextFadesTheSameAtBothEdgesFromTheVeryEdge() {
         let stops = PrompterPanelView.textMaskLocations(height: 200).map(\.doubleValue)
-        XCTAssertEqual(stops.count, 2 + PrompterPanelView.bottomFade.count)
-        XCTAssertEqual(stops[1], PrompterPanelView.topFade / 200, accuracy: 0.0001)
-        XCTAssertEqual(stops[2], 1 - PrompterPanelView.bottomFadeHeight / 200, accuracy: 0.0001)
+        let count = PrompterPanelView.edgeFade.count
+        XCTAssertEqual(stops.count, count * 2)
+        XCTAssertEqual(stops.first, 0)
         XCTAssertEqual(stops.last ?? 0, 1, accuracy: 0.0001)
+        let band = PrompterPanelView.edgeFadeHeight / 200
+        XCTAssertEqual(stops[count - 1], band, accuracy: 0.0001)
+        XCTAssertEqual(stops[count], 1 - band, accuracy: 0.0001)
+        for i in 0..<count {
+            XCTAssertEqual(stops[i], 1 - stops[stops.count - 1 - i], accuracy: 0.0001)
+        }
         XCTAssertEqual(stops, stops.sorted())
         let short = PrompterPanelView.textMaskLocations(height: 40).map(\.doubleValue)
         XCTAssertEqual(short, short.sorted())
+        // Island at 120 pt under a 37 pt notch: the first line (34 pt) ends above the bottom fade.
+        let viewport = 120.0 - 37
+        let edge = PrompterPanelView.edgeFade(viewport: viewport)
+        XCTAssertLessThanOrEqual(edge + 34, viewport - edge)
     }
 
     func testModuleOffClosesAndReleasesKeys() {

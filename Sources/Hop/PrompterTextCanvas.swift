@@ -49,6 +49,7 @@ final class PrompterTextCanvas: NSView {
     var aheadFactor: Double = 0.36
 
     private var readCount = 0
+    private var lineHeight: Double = 0
     private var transitions: [Int: (from: Double, to: Double, start: CFTimeInterval)] = [:]
     private var settled: [Int: Double] = [:]
     private var tick: Timer?
@@ -75,6 +76,7 @@ final class PrompterTextCanvas: NSView {
                    rightToLeft: Bool, width: CGFloat) -> Double {
         let paragraph = NSMutableParagraphStyle()
         // size × spacing as a fixed line box; a multiple would scale the font's own taller one
+        self.lineHeight = Double(lineHeight)
         paragraph.minimumLineHeight = lineHeight
         paragraph.maximumLineHeight = lineHeight
         paragraph.paragraphSpacing = paragraphSpacing
@@ -124,12 +126,14 @@ final class PrompterTextCanvas: NSView {
         tick = nil
         transitions = [:]
         settled = [:]
-        readCount = PrompterReadingLine.readCount(middles: middles, offset: offset, viewportHeight: Double(bounds.height))
+        readCount = PrompterReadingLine.readCount(middles: middles, offset: offset, viewportHeight: Double(bounds.height),
+                                                  lead: lineHeight / 2)
     }
 
     private func refreshReadLines() {
         guard readingLine, !lines.isEmpty else { return }
-        let count = PrompterReadingLine.readCount(middles: middles, offset: offset, viewportHeight: Double(bounds.height))
+        let count = PrompterReadingLine.readCount(middles: middles, offset: offset, viewportHeight: Double(bounds.height),
+                                                  lead: lineHeight / 2)
         guard count != readCount else { return }
         let now = CACurrentMediaTime()
         for index in min(count, readCount)..<max(count, readCount) {

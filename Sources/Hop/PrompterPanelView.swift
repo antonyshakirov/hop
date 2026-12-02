@@ -15,12 +15,12 @@ final class PrompterPanelView: NSView {
     private let controller: PrompterController
     private var look: PrompterAppearance
     private let gradient = CAGradientLayer()
+    private let sideFade = CAGradientLayer()
     private var card: PrompterBlurPlate
     private let viewport = NSView()
     private let textMask = CAGradientLayer()
     private let canvas = PrompterTextCanvas()
     private let marks = [CALayer(), CALayer()]
-    /// Holds the marks and the progress bar, always the top subview.
     private let decor = PrompterDecorView()
     private let progressTrack = CALayer()
     private let progressFill = CALayer()
@@ -83,10 +83,10 @@ final class PrompterPanelView: NSView {
             mark.cornerRadius = 1
             decor.layer?.addSublayer(mark)
         }
-        progressTrack.backgroundColor = NSColor.white.withAlphaComponent(0.12).cgColor
-        progressTrack.cornerRadius = 1.5
-        progressFill.backgroundColor = NSColor.white.withAlphaComponent(0.7).cgColor
-        progressFill.cornerRadius = 1.5
+        progressTrack.backgroundColor = NSColor.white.withAlphaComponent(0.14).cgColor
+        progressTrack.cornerRadius = 1
+        progressFill.backgroundColor = NSColor.white.withAlphaComponent(0.6).cgColor
+        progressFill.cornerRadius = 1
         decor.layer?.addSublayer(progressTrack)
         decor.layer?.addSublayer(progressFill)
         addSubview(decor)
@@ -115,7 +115,7 @@ final class PrompterPanelView: NSView {
             PrompterButton(symbol: "plus", label: PrompterCopy.text(.faster, lang)) { [weak controller] in controller?.faster() },
             makeSeparator(),
             PrompterButton(symbol: "arrow.counterclockwise", label: PrompterCopy.text(.toStart, lang)) { [weak controller] in controller?.restart() },
-            PrompterButton(symbol: "slider.horizontal.3", label: PrompterCopy.text(.settings, lang)) { [weak self] button in self?.showGearMenu(from: button) },
+            PrompterButton(symbol: "textformat.size", label: PrompterCopy.text(.settings, lang)) { [weak self] button in self?.showGearMenu(from: button) },
             PrompterButton(symbol: "list.bullet", label: PrompterCopy.text(.scripts, lang)) { [weak controller] in controller?.openScriptsWindow?() },
             PrompterButton(symbol: "cursorarrow.rays", label: PrompterCopy.text(.clickThrough, lang)) { [weak controller] in controller?.toggleClickThrough() },
             PrompterButton(symbol: "chevron.up", label: PrompterCopy.text(.collapse, lang)) { [weak controller] in controller?.collapse() },
@@ -189,32 +189,30 @@ final class PrompterPanelView: NSView {
     /// Colours and materials of the style; the geometry follows in `layout()`.
     private func applyLook() {
         let style = look.style
-        let dim = CGFloat(look.dimAlpha)
         let black = NSColor.black
         gradient.isHidden = !(style == .island || style == .haze)
-        gradient.type = style == .haze ? .radial : .axial
+        gradient.type = .axial
+        gradient.startPoint = CGPoint(x: 0.5, y: 1)
+        gradient.endPoint = CGPoint(x: 0.5, y: 0)
+        gradient.mask = style == .haze ? sideFade : nil
+        applyBackdropStops()
         switch style {
         case .island:
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            gradient.colors = Self.islandFade.map { black.withAlphaComponent(1 - (1 - dim) * $0).cgColor }
-            gradient.locations = Self.islandFadeLocations(topBlack: topBlack, height: bounds.height)
-            CATransaction.commit()
             gradient.cornerRadius = PrompterGeometry.cornerRadius
             gradient.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
         case .haze:
-            gradient.colors = [black.withAlphaComponent(dim).cgColor, black.withAlphaComponent(dim).cgColor, NSColor.clear.cgColor]
-            gradient.locations = [0, 0.55, 1]
-            gradient.startPoint = CGPoint(x: 0.5, y: 1)
-            gradient.endPoint = CGPoint(x: 1, y: 0)
             gradient.cornerRadius = 0
+            sideFade.startPoint = CGPoint(x: 0, y: 0.5)
+            sideFade.endPoint = CGPoint(x: 1, y: 0.5)
+            sideFade.colors = (Self.smoothFade + Self.smoothFade.reversed()).map { black.withAlphaComponent($0).cgColor }
         case .glass, .readingLine:
             break
         }
         remakeSurfaces()
+        needsLayout = true
 
-        textMask.colors = [NSColor.clear.cgColor, black.cgColor, black.cgColor]
-            + Self.bottomFade.dropFirst().map { black.withAlphaComponent(1 - $0).cgColor }
+        textMask.colors = Self.edgeFade.map { black.withAlphaComponent($0).cgColor }
+            + Self.edgeFade.map { black.withAlphaComponent(1 - $0).cgColor }
         textMask.startPoint = CGPoint(x: 0.5, y: 1)
         textMask.endPoint = CGPoint(x: 0.5, y: 0)
 
@@ -223,9 +221,10 @@ final class PrompterPanelView: NSView {
         canvas.textAlpha = look.textAlpha
         canvas.animatesColour = !reduceMotion
         canvas.aheadFactor = 0.36
-        marks.forEach { $0.isHidden = style != .readingLine }
-        progressTrack.isHidden = style != .readingLine
-        progressFill.isHidden = style != .readingLine
+        for mark in marks {
+            mark.isHidden = style != .readingLine || look.marks == 0
+            mark.backgroundColor = NSColor.white.withAlphaComponent(look.marksAlpha).cgColor
+        }
         invalidateTrackingRect()
     }
 
@@ -285,11 +284,13 @@ final class PrompterPanelView: NSView {
         let hairline = look.style == .glass
         let wasHidden = plate.isHidden, alpha = plate.alphaValue
         plate.removeFromSuperview()
+        // WORKAROUND: no behind-window blur on the hover plate: the system starts it a beat after the plate is drawn,
+        // so the hairline showed as an empty frame before the fill.
         switch look.style {
-        case .island: plate = PrompterBlurPlate(tint: NSColor.black.withAlphaComponent(0.55), radius: 12)
-        case .glass: plate = PrompterBlurPlate(tint: NSColor(red: 22 / 255, green: 22 / 255, blue: 26 / 255, alpha: 0.72),
-                                               radius: 14, hairline: hairline)
-        case .haze: plate = PrompterBlurPlate(tint: NSColor.black.withAlphaComponent(0.35), radius: 12)
+        case .island: plate = PrompterBlurPlate(tint: NSColor.black.withAlphaComponent(0.78), radius: 12, blurred: false)
+        case .glass: plate = PrompterBlurPlate(tint: NSColor(red: 22 / 255, green: 22 / 255, blue: 26 / 255, alpha: 0.92),
+                                               radius: 14, blurred: false, hairline: hairline)
+        case .haze: plate = PrompterBlurPlate(tint: NSColor.black.withAlphaComponent(0.6), radius: 12, blurred: false)
         case .readingLine: plate = PrompterBlurPlate(tint: NSColor(red: 10 / 255, green: 10 / 255, blue: 12 / 255, alpha: 0.82),
                                                     radius: 10, blurred: false)
         }
@@ -351,46 +352,67 @@ final class PrompterPanelView: NSView {
         }
     }
 
-    /// Height of the soft edge at the top of the text, in points.
-    /// The text starts below it, so the first line is never in it.
-    static let topFade: Double = 10
-    /// Height of the soft edge at the bottom; it ends at the card's very edge.
-    static let bottomFadeHeight: Double = 44
-    /// How far the text has faded at evenly spaced stops up from the bottom fade's start; smoothstep.
-    static let bottomFade: [CGFloat] = (0...6).map { step in
+    static let edgeFadeHeight: Double = 40
+    static func edgeFade(viewport height: Double) -> Double { min(edgeFadeHeight, max(0, height) / 4) }
+
+    static let edgeFade: [CGFloat] = (0...6).map { step in
         let t = CGFloat(step) / 6
         return t * t * (3 - 2 * t)
     }
 
-    /// Mask stops along the text area, top to bottom, matching `textMask.colors`.
     static func textMaskLocations(height: Double) -> [NSNumber] {
-        let height = max(1, height)
-        let top = min(0.3, topFade / height)
-        let start = max(top, 1 - min(0.5, bottomFadeHeight / height))
-        let steps = Double(bottomFade.count - 1)
-        return [0, NSNumber(value: top)] + bottomFade.indices.map { NSNumber(value: start + (1 - start) * Double($0) / steps) }
+        let band = edgeFade(viewport: height) / max(1, height)
+        let steps = Double(edgeFade.count - 1)
+        let top = edgeFade.indices.map { band * Double($0) / steps }
+        let bottom = edgeFade.indices.map { 1 - band + band * Double($0) / steps }
+        return (top + bottom).map { NSNumber(value: $0) }
     }
 
-    /// How far the Island's black has faded towards the chosen dim at evenly spaced stops; smoothstep, so it has no visible edge.
-    static let islandFade: [CGFloat] = [0, 0] + (1...8).map { step in
-        let t = CGFloat(step) / 8
+    static let smoothFade: [CGFloat] = (0...6).map { step in
+        let t = CGFloat(step) / 6
         return t * t * (3 - 2 * t)
     }
+    static let backdropFadeHeight: Double = 56
 
-    /// Solid black under the notch, then the eased fade, ending at the card's bottom edge.
-    static func islandFadeLocations(topBlack: CGFloat, height: CGFloat) -> [NSNumber] {
-        let start = Double(min(1, topBlack / max(1, height)))
-        let steps = islandFade.count - 2
-        return [0] + (0...steps).map { NSNumber(value: start + (1 - start) * Double($0) / Double(steps)) }
+    static func backdropStops(style: PrompterStyle, dim: Double, topBlack: Double, height: Double)
+        -> (alphas: [CGFloat], locations: [NSNumber]) {
+        let h = max(1, height)
+        let band = min(0.5, backdropFadeHeight / h)
+        let steps = Double(smoothFade.count - 1)
+        let bottomAlphas = smoothFade.map { CGFloat(dim) * (1 - $0) }
+        let bottomStops = smoothFade.indices.map { 1 - band + band * Double($0) / steps }
+        guard style == .island else {
+            return ([CGFloat(dim)] + bottomAlphas, ([0] + bottomStops).map { NSNumber(value: $0) })
+        }
+        let notch = min(1 - band, topBlack / h)
+        let ease = min(1 - band - notch, backdropFadeHeight / h)
+        let topAlphas = smoothFade.map { 1 - (1 - CGFloat(dim)) * $0 }
+        let topStops = smoothFade.indices.map { notch + ease * Double($0) / steps }
+        return ([1] + topAlphas + bottomAlphas, ([0] + topStops + bottomStops).map { NSNumber(value: $0) })
+    }
+
+    private func applyBackdropStops() {
+        guard look.style == .island || look.style == .haze else { return }
+        let stops = Self.backdropStops(style: look.style, dim: look.dimAlpha, topBlack: Double(topBlack),
+                                       height: Double(bounds.height))
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        gradient.colors = stops.alphas.map { NSColor.black.withAlphaComponent($0).cgColor }
+        gradient.locations = stops.locations
+        let side = min(0.5, Self.backdropFadeHeight / max(1, Double(bounds.width)))
+        let steps = Double(Self.smoothFade.count - 1)
+        sideFade.locations = (Self.smoothFade.indices.map { side * Double($0) / steps }
+            + Self.smoothFade.indices.map { 1 - side + side * Double($0) / steps }).map { NSNumber(value: $0) }
+        CATransaction.commit()
     }
 
     private var viewportInsets: (top: CGFloat, bottom: CGFloat, side: CGFloat) {
         // Fixed whatever the hover: the controls lie over the text, which must not move.
         switch look.style {
-        case .island: return (topBlack + 4, 0, 36)
-        case .glass: return (8, 0, 32)
-        case .haze: return (topBlack + 4, 60, 100)
-        case .readingLine: return (8, 18, 40)
+        case .island: return (topBlack, 0, 36)
+        case .glass: return (0, 0, 32)
+        case .haze: return (topBlack, 60, 100)
+        case .readingLine: return (0, 0, 40)
         }
     }
 
@@ -400,15 +422,9 @@ final class PrompterPanelView: NSView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         gradient.frame = bounds
-        switch look.style {
-        case .island:
-            let height = bounds.height
-            gradient.startPoint = CGPoint(x: 0.5, y: 1)
-            gradient.endPoint = CGPoint(x: 0.5, y: 0)
-            gradient.locations = Self.islandFadeLocations(topBlack: topBlack, height: height)
-        default: break
-        }
+        sideFade.frame = gradient.bounds
         CATransaction.commit()
+        applyBackdropStops()
         card.frame = rect
 
         let inset = viewportInsets
@@ -416,7 +432,7 @@ final class PrompterPanelView: NSView {
                                 width: rect.width - inset.side * 2,
                                 height: rect.height - inset.top - inset.bottom)
         canvas.frame = viewport.bounds
-        canvas.leadIn = Self.topFade
+        canvas.leadIn = Self.edgeFade(viewport: Double(viewport.bounds.height))
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         textMask.frame = viewport.bounds
@@ -424,6 +440,7 @@ final class PrompterPanelView: NSView {
         textMask.locations = Self.textMaskLocations(height: height)
         decor.frame = bounds
         layoutReadingLineParts(rect)
+        layoutSideProgress(rect)
         CATransaction.commit()
 
         layoutText()
@@ -438,18 +455,37 @@ final class PrompterPanelView: NSView {
         let top = viewport.frame.maxY - viewport.bounds.height * PrompterScroll.readingLevel
         marks[0].frame = CGRect(x: rect.minX + 16, y: top - 1, width: 8, height: 2)
         marks[1].frame = CGRect(x: rect.maxX - 16 - 8, y: top - 1, width: 8, height: 2)
-        progressTrack.frame = CGRect(x: rect.minX + 40, y: rect.minY + 10, width: rect.width - 80, height: 3)
+    }
+
+    private func layoutSideProgress(_ rect: NSRect) {
+        let text = viewport.frame
+        let x = look.style == .haze ? text.maxX + 24 : rect.maxX - 10
+        let top: CGFloat = look.style.sitsUnderMenuBar ? 30 : 10
+        progressTrack.frame = CGRect(x: x, y: text.minY + 10, width: 2, height: max(0, text.height - 10 - top))
         updateProgress()
     }
 
     private func updateProgress() {
-        guard look.style == .readingLine else { return }
+        let track = progressTrack.frame
+        let thumb = Self.sideProgressThumb(track: Double(track.height), progress: scroll.progress,
+                                           viewport: Double(viewport.bounds.height), range: scroll.maxOffset)
+        let hidden = !look.sideProgress || thumb == nil || controller.current == nil
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        var frame = progressTrack.frame
-        frame.size.width *= CGFloat(scroll.progress)
-        progressFill.frame = frame
+        progressTrack.isHidden = hidden
+        progressFill.isHidden = hidden
+        if let thumb {
+            progressFill.frame = CGRect(x: track.minX, y: track.maxY - thumb.top - thumb.height,
+                                        width: track.width, height: thumb.height)
+        }
         CATransaction.commit()
+    }
+
+    static func sideProgressThumb(track: Double, progress: Double, viewport: Double, range: Double)
+        -> (top: Double, height: Double)? {
+        guard track > 0, range > 0, viewport > 0 else { return nil }
+        let height = min(track, max(12, track * viewport / (viewport + range)))
+        return ((track - height) * min(1, max(0, progress)), height)
     }
 
     private func layoutText() {
@@ -686,6 +722,15 @@ final class PrompterPanelView: NSView {
         menu.addItem(sliderItem(title: .size, range: PrompterAppearance.sizeRange, current: look.size, format: { "\($0) pt" }) {
             $0.size = $1
         })
+        if look.style == .readingLine {
+            menu.addItem(sliderItem(title: .readingMarks, range: PrompterAppearance.marksRange, current: look.marks,
+                                    format: { "\($0) %" }) { $0.marks = $1 })
+        }
+        let side = NSMenuItem(title: PrompterCopy.text(.sideProgress, language), action: #selector(toggleSideProgress),
+                              keyEquivalent: "")
+        side.target = self
+        side.state = look.sideProgress ? .on : .off
+        menu.addItem(side)
         menu.addItem(.separator())
         let all = NSMenuItem(title: PrompterCopy.text(.allSettings, language), action: #selector(openAllSettings), keyEquivalent: "")
         all.target = self
@@ -712,6 +757,8 @@ final class PrompterPanelView: NSView {
         guard let raw = item.representedObject as? String, let style = PrompterStyle(rawValue: raw) else { return }
         controller.updateAppearance { $0.style = style }
     }
+
+    @objc private func toggleSideProgress() { controller.updateAppearance { $0.sideProgress.toggle() } }
 
     @objc private func openAllSettings() { controller.openModuleSettings?() }
 }

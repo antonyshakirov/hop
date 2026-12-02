@@ -587,6 +587,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         return result
     }
 
+    func popoverDidClose(_ notification: Notification) { syncAccessory() }
+
     private func closePopover() {
         explicitPopoverClose = true
         defer { explicitPopoverClose = false }
@@ -926,6 +928,23 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     private var lastLook: Look?
 
+    /// Extra buttons drawn to the right of the icon inside Hop's own item, so they sit next to it whatever
+    /// order the system keeps the other items in. SPEC: docs/spec.md — "Prompter", menu bar controls.
+    /// Waits while the Hop panel is open: a wider item would leave the popover pointing past the icon.
+    var accessory: NSView? {
+        didSet { if !popover.isShown { syncAccessory() } }
+    }
+    private var shownAccessory: NSView?
+
+    private func syncAccessory() {
+        guard accessory !== shownAccessory else { return }
+        shownAccessory?.removeFromSuperview()
+        shownAccessory = accessory
+        if let accessory { statusItem.button?.addSubview(accessory) }
+        lastLook = nil
+        refreshButton()
+    }
+
     func refreshButton() {
         guard let button = statusItem.button else { return }
         if UserDefaults.standard.bool(forKey: SettingsKey.menuBarIconOnly) {
@@ -1138,7 +1157,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         let iconWidth = look.iconOnly ? MenuBarIcon.canvasSize.width : MenuBarIcon.canvasSize(for: look.composition).width
         let leadingGap = !look.title.isEmpty && (look.composition.inputMix || look.composition.outputMix)
             ? MenuBarReading.mixerLeadingGap : 0
-        let desiredWidth = frozenReadingWidth ?? contentWidth(for: look)
+        let baseWidth = frozenReadingWidth ?? contentWidth(for: look)
+        let desiredWidth = baseWidth + (shownAccessory?.frame.width ?? 0)
         guard look != lastLook || button.image == nil || abs(statusItem.length - desiredWidth) > 0.5 else { return }
         // SPEC: docs/spec.md — "What a running clock costs": a tick changes the digits, not the icon.
         let iconChanged = button.image == nil || look.composition != lastLook?.composition
@@ -1155,6 +1175,11 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         }
 
         statusItem.length = desiredWidth
+        // Left-aligned while the accessory is in, or the cell would centre the icon over both.
+        button.alignment = shownAccessory == nil ? .center : .left
+        if let accessory = shownAccessory {
+            accessory.frame.origin = NSPoint(x: baseWidth, y: ((button.bounds.height - accessory.frame.height) / 2).rounded())
+        }
         let mono = MenuBarReading.barFont
         if look.title.isEmpty {
             button.title = ""
