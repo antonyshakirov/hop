@@ -1323,7 +1323,7 @@ struct PanelView: View {
     /// kept between the header and the first module (it was the VStack spacing).
     private var hasPanelChrome: Bool {
         tabsModel.tabs.count > 1 || permissions.showsBanner || hardwareIssue != nil || pendingAnnouncement != nil
-            || pendingRelease != nil || showsTrackerOverrun
+            || pendingRelease != nil || showsTrackerOverrun || donateBannerDue
     }
 
     private var chrome: some View {

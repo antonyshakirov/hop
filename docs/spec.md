@@ -4810,7 +4810,7 @@ people who already have Hop get it hidden once, on the update that brings it.
   at once; a fresh install gets dueAt = wizard finish + 14 days. A launch with
   the wizard unfinished writes nothing, so the wizard's date wins. Once due it
   stays until × or the pill: no auto-expiry. It waits while the wizard is not
-  done and while a feature announcement is pending (`DonationBannerTests`).
+  done (`DonationBannerTests`) and while a feature announcement is pending.
 - Design review: `--donate-banner` forces it on under `--snapshot`.
 
 ### Archive (drag & drop)
@@ -6363,8 +6363,9 @@ converter (Anton, 2026-07-28).
   (https://t.me/HopSupportBot); both labels are proper nouns, not localized
   (like "GitHub"). Below the footer sits the donation block (see "Donation
   block").
-- Donation block: the ONLY donation surface in the whole product — the landing
-  and README deliberately have none, and nothing else in the app does either. It
+- Donation block: the settings donation surface — the landing and README
+  deliberately have none; the only other in-app ones are the one-time panel
+  banner (see "The donation banner") and the wizard link. It
   sits below the general-tab footer, set apart in its own faint card (chipBg,
   rounded). The WHOLE card is a single button that opens the donation link — one
   obvious place to click, with the house whole-row hover (a hoverBg lift plus the
@@ -7724,7 +7725,7 @@ Anton's primary install must always remain fully functional.
   notes now live (`model.settingsSectionRequest`, consumed once by the window,
   which otherwise remembers the page it was left on).
 - **The page answers "what is this and who do I write to"** (Anton, 2026-09-02):
-  the donation card (still the only donation surface in the product), then
+  the donation card (besides the one-time panel banner and the wizard link), then
   support — the mail address and the Telegram bot, in a card of their own rather
   than a line of footer nobody reads — then "how hop works" (`aboutHowTitle` /
   `aboutHowBody`, ×10): four short paragraphs saying where Hop lives, that the

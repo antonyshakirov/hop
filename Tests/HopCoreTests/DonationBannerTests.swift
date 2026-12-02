@@ -7,7 +7,9 @@ final class DonationBannerTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 2_000_000_000)
 
     func testAnUpdaterSeesItAtOnce() {
-        let defaults = UserDefaults(suiteName: "donate-\(UUID().uuidString)")!
+        let suite = "donate-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
         DonationBanner.stampForUpdater(defaults, onboardingDone: true, now: now)
         let dueAt = defaults.object(forKey: DonationBanner.dueAtKey) as? Date
         XCTAssertEqual(dueAt, now)
@@ -40,7 +42,9 @@ final class DonationBannerTests: XCTestCase {
     }
 
     func testLaunchStampsNothingBeforeTheWizardAndNeverOverwrites() {
-        let defaults = UserDefaults(suiteName: "donate-\(UUID().uuidString)")!
+        let suite = "donate-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
         DonationBanner.stampForUpdater(defaults, onboardingDone: false, now: now)
         XCTAssertNil(defaults.object(forKey: DonationBanner.dueAtKey))
         let later = DonationBanner.dueDateAfterWizard(now: now)
