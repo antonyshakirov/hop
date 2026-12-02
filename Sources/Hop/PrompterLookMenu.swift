@@ -103,11 +103,8 @@ struct PrompterLookRows: View {
         }
         PrompterSwitchRow(title: t(.readingLine), isOn: prompter.binding(\.readingLine), id: "readingLine")
         if look.readingLine {
-            let clear = 100 - look.marks / 10 * 10
-            PrompterSliderRow(title: t(.readingMarks), shown: "\(clear) %", range: 0...10,
-                              value: Binding(get: { 10 - prompter.appearance.marks / 10 },
-                                             set: { value in prompter.updateAppearance { $0.marks = (10 - value) * 10 } }),
-                              id: "marks")
+            PrompterSliderRow(title: t(.readingMarks), shown: "\(look.marks) %", range: 0...10,
+                              value: prompter.binding(\.marks, scale: 10), id: "marks")
         }
     }
 }

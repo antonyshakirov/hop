@@ -137,6 +137,7 @@ final class PrompterWindowController: NSObject, PrompterWindowing {
     private var panel: PrompterPanel?
     private lazy var expanded = PrompterPanelView(controller: controller)
     private lazy var pill = PrompterPillView(controller: controller)
+    private lazy var escape = PrompterEscapeWindow(controller: controller)
     private var screenObserver: NSObjectProtocol?
 
     init(controller: PrompterController) {
@@ -159,15 +160,15 @@ final class PrompterWindowController: NSObject, PrompterWindowing {
             expanded.setHover(false)
             expanded.closeLookMenu()
             panel?.orderOut(nil)
+            escape.orderOut(nil)
             return
         }
         let panel = self.panel ?? PrompterPanel()
         self.panel = panel
         let look = controller.appearance
         let animate = panel.isVisible && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        // The window server draws the shadow of the Island and the glass card from what is painted, so it never
-        // takes clicks the way a drawn one does in the empty window around the card. Set before the resize animates.
-        panel.hasShadow = look.style == .island || (controller.state == .expanded && look.style == .glass)
+        // Set before the resize animates.
+        panel.hasShadow = PrompterPanelView.castsShadow(look)
         switch controller.state {
         case .expanded:
             expanded.apply(active: true, screen: screen)
@@ -177,7 +178,9 @@ final class PrompterWindowController: NSObject, PrompterWindowing {
             place(panel, content: expanded, frame: PrompterGeometry.expandedFrame(on: screen, look: look), animate: animate)
             expanded.layoutSubtreeIfNeeded()
             expanded.followLookMenu()
+            showEscape(controller.clickThrough ? PrompterGeometry.expandedFrame(on: screen, look: look) : nil, on: screen)
         case .collapsed:
+            showEscape(nil, on: screen)
             expanded.closeLookMenu()
             expanded.apply(active: false, screen: screen)
             expanded.setHover(false)
@@ -190,6 +193,15 @@ final class PrompterWindowController: NSObject, PrompterWindowing {
         panel.ignoresMouseEvents = controller.state == .expanded && controller.clickThrough
         panel.orderFrontRegardless()
         panel.invalidateShadow()
+    }
+
+    /// `frame` is the panel's window while it lets clicks through; nil hides the pair.
+    private func showEscape(_ frame: NSRect?, on screen: NSScreen) {
+        guard let frame else { escape.orderOut(nil); return }
+        let card = PrompterResize.card(inWindow: frame, style: controller.appearance.style)
+        escape.refresh()
+        escape.setFrame(PrompterEscapeWindow.frame(card: card, area: screen.visibleFrame), display: true)
+        escape.orderFrontRegardless()
     }
 
     private func settle(droppedAt frame: NSRect) {

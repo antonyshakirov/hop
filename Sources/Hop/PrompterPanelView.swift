@@ -227,6 +227,10 @@ final class PrompterPanelView: NSView {
         return (0.14 * density, 0.10 * density)
     }
 
+    /// The window server shapes a shadow from every painted pixel: around a glass card it is a dark rim that
+    /// ignores the fill, and with no fill it outlines each letter. Glass keeps only its own hairline.
+    static func castsShadow(_ look: PrompterAppearance) -> Bool { look.style == .island }
+
     /// The controls sit on the same glass as the card, only denser, so they read over the text.
     static func controlsTint(_ look: PrompterAppearance) -> NSColor {
         switch (look.style, look.tone) {
@@ -539,20 +543,24 @@ final class PrompterPanelView: NSView {
     /// Glass moves with the mouse and settle at the nearest of nine places on drop.
     var onDrop: ((NSRect) -> Void)?
 
-    /// Called when a corner is let go, with the new size.
+    /// Called when a corner or an edge is let go, with the new size.
     var onResize: ((Int, Int) -> Void)?
 
     private var hangs: Bool { !PrompterGeometry.floats(look) }
     private var cornerCursorShown = false
 
-    private func corner(at event: NSEvent) -> PrompterResize.Corner? {
-        PrompterResize.corner(at: convert(event.locationInWindow, from: nil), in: cardRect, hanging: hangs)
+    private func handle(at event: NSEvent) -> PrompterResize.Handle? {
+        PrompterResize.handle(at: convert(event.locationInWindow, from: nil), in: cardRect,
+                              pinned: PrompterResize.pinned(anchor: look.anchor, hanging: hangs))
     }
 
     override func mouseDown(with event: NSEvent) {
-        if let window, let corner = corner(at: event), resized(window, corner: corner) {
-            onResize?(look.panelWidth, look.panelHeight)
-            followLookMenu()
+        if let window, let handle = handle(at: event) {
+            // The resize loop has taken the mouse-up even when nothing moved, so a drag must not start after it.
+            if resized(window, handle: handle) {
+                onResize?(look.panelWidth, look.panelHeight)
+                followLookMenu()
+            }
             return
         }
         if look.style != .island, let window, dragged(window) {
@@ -577,8 +585,8 @@ final class PrompterPanelView: NSView {
         return moved
     }
 
-    /// Follows the mouse by a corner until it is released, redrawing the panel as it goes; false for a click that did not move.
-    private func resized(_ window: NSWindow, corner: PrompterResize.Corner) -> Bool {
+    /// Follows the mouse by a corner or an edge until it is released, redrawing the panel as it goes; false for a click that did not move.
+    private func resized(_ window: NSWindow, handle: PrompterResize.Handle) -> Bool {
         let start = NSEvent.mouseLocation, frame = window.frame
         let startCard = PrompterResize.card(inWindow: frame, style: look.style)
         var moved = false
@@ -587,7 +595,7 @@ final class PrompterPanelView: NSView {
             let shift = CGSize(width: point.x - start.x, height: point.y - start.y)
             if !moved, hypot(shift.width, shift.height) < 2 { continue }
             moved = true
-            let card = PrompterResize.resized(card: startCard, corner: corner, delta: shift,
+            let card = PrompterResize.resized(card: startCard, handle: handle, delta: shift,
                                               pinned: PrompterResize.pinned(anchor: look.anchor, hanging: hangs))
             look.panelWidth = Int(card.width)
             look.panelHeight = Int(card.height)
@@ -602,8 +610,8 @@ final class PrompterPanelView: NSView {
     override func cursorUpdate(with event: NSEvent) { updateCornerCursor(event) }
 
     private func updateCornerCursor(_ event: NSEvent) {
-        if let corner = corner(at: event), !controller.clickThrough {
-            PrompterResize.cursor(corner).set()
+        if let handle = handle(at: event), !controller.clickThrough {
+            PrompterResize.cursor(handle).set()
             cornerCursorShown = true
         } else if cornerCursorShown {
             NSCursor.arrow.set()

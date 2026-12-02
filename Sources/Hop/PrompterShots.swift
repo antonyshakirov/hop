@@ -73,11 +73,13 @@ enum PrompterShots {
         for tone in PrompterTone.allCases {
             looks.append(("glass-\(tone.rawValue)", { $0 = PrompterAppearance(); $0.style = .glass; $0.tone = tone }))
         }
-        for (dim, blur) in [(0, 0), (0, 30), (30, 100), (100, 30)] {
+        for (dim, blur) in [(0, 0), (5, 0), (0, 30), (5, 30), (30, 100), (100, 30)] {
             looks.append(("glass-dim\(dim)-blur\(blur)", { $0.style = .glass; $0.tone = .dark; $0.dim = dim; $0.blur = blur }))
         }
         looks += [("island-readingLine", { $0 = PrompterAppearance(); $0.readingLine = true; $0.marks = 100 }),
                   ("glass-readingLine", { $0 = PrompterAppearance(); $0.style = .glass; $0.readingLine = true; $0.marks = 100 })]
+        let escape = PrompterEscapeWindow(controller: controller)
+        escape.sharingType = .readOnly
         for (name, change) in looks {
             controller.updateAppearance(change)
             let panel = PrompterPanelView(controller: controller)
@@ -88,7 +90,7 @@ enum PrompterShots {
             window.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
             window.isOpaque = false
             window.backgroundColor = .clear
-            window.hasShadow = true
+            window.hasShadow = PrompterPanelView.castsShadow(controller.appearance)
             window.ignoresMouseEvents = true
             window.contentView = panel
             panel.apply(active: true, screen: screen)
@@ -102,6 +104,20 @@ enum PrompterShots {
                                  out.appendingPathComponent("\(name).png").path]
             try? capture.run()
             capture.waitUntilExit()
+            if name == "island" || name == "glass-dark" {
+                escape.setFrame(PrompterEscapeWindow.frame(card: PrompterResize.card(inWindow: frame, style: controller.appearance.style),
+                                                           area: screen.visibleFrame), display: true)
+                escape.orderFrontRegardless()
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
+                let wide = frame.union(escape.frame).insetBy(dx: -30, dy: -30)
+                let escaped = Process()
+                escaped.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+                escaped.arguments = ["-x", "-R\(Int(wide.minX)),\(Int(screen.frame.maxY - wide.maxY)),\(Int(wide.width)),\(Int(wide.height))",
+                                     out.appendingPathComponent("\(name)-clickThrough.png").path]
+                try? escaped.run()
+                escaped.waitUntilExit()
+                escape.orderOut(nil)
+            }
             window.orderOut(nil)
             panel.apply(active: false, screen: nil)
         }

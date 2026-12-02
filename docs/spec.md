@@ -4592,15 +4592,18 @@ people who already have Hop get it hidden once, on the update that brings it.
   plate was drawn, so its outline showed empty before the buttons (Anton, 2026-12-02). The panel never becomes key, so the
   system tool tips stay silent there: after half a second over a button the
   panel shows its own hint above the plate (`PrompterTip`) (Anton, 2026-12-02).
-- **Resizing by the corners.** The text area is resized by dragging a corner
-  (a 16 pt grab zone, diagonal resize cursor): any of the four corners of a
-  glass card, which keeps the point of its place still: a card in a corner
+- **Resizing by the corners and edges.** The text area is resized by dragging a corner
+  (a 22 pt square from the very edge, diagonal resize cursor) or an edge (an 8 pt band,
+  the edge's own cursor; it changes only that side's axis); a 16 pt zone 4 pt in from the
+  edge was too small to find (Anton, 2026-12-02): any corner or edge of a
+  glass card on a side that is free to move, which keeps the point of its place still: a card in a corner
   keeps that corner, one at the centre or the middle of an edge grows equally
   to both sides along that axis, so letting go never moves it (re-picking the
-  nearest place on release made it jump); the two bottom corners of the
-  Island, and of glass hung under the menu bar, which grow down and equally to
+  nearest place on release made it jump); the sides it is held by have no handle, since
+  dragging them would move the opposite side instead; the bottom corners and the
+  bottom, left and right edges of the Island, and of glass hung under the menu bar, which grow down and equally to
   both sides. The panel follows the mouse; the size is kept in the same width
-  and height as the look settings (480–900 × 120–320). A corner never starts a drag of the
+  and height as the look settings (480–900 × 120–320). A corner or an edge never starts a drag of the
   card (`PrompterResize`) (Anton, 2026-12-02).
 - **Click through.** A button in the controls lets the mouse through the open
   panel to whatever is under it (`ignoresMouseEvents`); the text keeps running
@@ -4618,7 +4621,11 @@ people who already have Hop get it hidden once, on the update that brings it.
   centres its content, so the icon is drawn in a canvas as wide as the item,
   pinned to the left, and the buttons start where that slot ends (Anton, 2026-12-02). Collapsing or
   closing the prompter turns click-through off, so it never comes back open in
-  a mode that hides its own controls (Anton, 2026-12-02).
+  a mode that hides its own controls (Anton, 2026-12-02). While click-through is
+  on, an opaque pill under the card (over it when the card is at the bottom of the
+  screen) always takes clicks: play/pause and click-through off
+  (`PrompterEscapeWindow`). The menu bar can hide Hop's items when it is full,
+  and then nothing could stop the text or bring the controls back (Anton, 2026-12-02).
 - **Scripts** are plain `.md` files in a `Prompter` folder inside Hop's
   Application Support folder (per bundle id, so Hop Dev keeps its own), one per script, named by their title (`PrompterLibrary`): they open in any
   editor and leave with Hop's other data. The list is newest edit first; a new
@@ -4644,15 +4651,19 @@ people who already have Hop get it hidden once, on the update that brings it.
   24 pt wider than the text area to hold the shoulders). It replaced a fade from
   black to the dimming, which read as a grey cloud instead of part of the notch
   (Anton, 2026-12-02). Glass is a card 8 pt under the menu bar (radius 20) with
-  its controls on their own plate below. Its shadow is the window's own, drawn
-  by the system from the card's shape: a drawn shadow needed an empty margin
-  around the card that showed as a grey square and caught the clicks meant for
-  the windows under it (Anton, 2026-12-02). Haze, a borderless cloud, and
+  its controls on their own plate below. Glass casts no shadow: the system
+  shapes the window's shadow from every painted pixel, so it drew a dark rim
+  round the card whatever the fill, and with no fill it outlined every letter,
+  which read as bold text and a jump between 0 and 5 % (Anton, 2026-12-02); a
+  drawn shadow needed an empty margin around the card that showed as a grey
+  square and caught the clicks meant for the windows under it. Its edge is the
+  hairline that fades with the fill (`PrompterPanelView.castsShadow`). The Island keeps the window's shadow. Haze, a borderless cloud, and
   Reading Line were styles too until 2026-12-02: Haze looked bad at every try
   and went, Reading Line became a switch that works in either style; a saved
   Haze opens as Glass, a saved Reading Line as Glass with the switch on
   (`PrompterStyle.stored`, Anton, 2026-12-02).
-- **Reading line** (`readingLine`, off) shows two marks at the reading level at
+- **Reading focus** (`readingLine`, off; called Reading line until 2026-12-02, Anton asked for a name
+  that says the text is followed line by line) shows two marks at the reading level at
   the card's sides: a line turns fully bright as a whole half a line before
   its middle reaches the marks (0.3 s), so it is lit by the time the eye gets
   there (Anton, 2026-12-02), stays bright, and dims again if the text is scrolled back; lines
@@ -4693,7 +4704,8 @@ people who already have Hop get it hidden once, on the update that brings it.
 - **Look settings** (`PrompterAppearance`, kept in UserDefaults, every value
   clamped on load): style; tone (dark, both styles); place (top); background
   fill 0-100 % (62) and blur 0-100 % (30), both shown for Glass only; text brightness 50-100 % (88);
-  reading line, on or off (off); its transparency 0-100 % (50; 100 hides the marks;
+  reading focus, on or off (off); marker visibility 0-100 % (50; 100 is fully visible, 0 hides the marks,
+  the way round Anton expects from a percentage, 2026-12-02;
   shown only while the line is on: a greyed row showed its slider knob through, Anton, 2026-12-02), drawn like the
   scrollbar's thumb: 10×2 pt, rounded; a progress bar at the
   side, on or off (on): a 2 pt scrollbar thumb with no track, 75 % white, the
@@ -4723,8 +4735,8 @@ people who already have Hop get it hidden once, on the update that brings it.
   sliders read as general settings, Anton, 2026-12-02) in the hover controls
   opens Hop's own menu under it (`PrompterLookMenu` in a non-activating panel,
   so the app being presented from keeps focus): style and tone as
-  rows of Hop's chips, background fill and blur, Hop's switch for the reading line
-  and a slider for its transparency, the font, size, Hop's switch for the side progress bar, and "All settings…".
+  rows of Hop's chips, background fill and blur, Hop's switch for the reading focus
+  and a slider for its marker visibility, the font, size, Hop's switch for the side progress bar, and "All settings…".
   A system menu with a segmented switcher did not look like Hop (Anton,
   2026-12-02). The settings page shares the same rows (`PrompterLookRows`). A
   click outside, Esc or the button again closes it. "All settings…"
