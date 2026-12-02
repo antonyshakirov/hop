@@ -157,25 +157,26 @@ final class PrompterControllerTests: XCTestCase {
         }
     }
 
-    func testGlassBlursWithTheMaterialAndTheIslandNever() {
-        var look = PrompterAppearance()
-        look.style = .glass
-        look.material = .frosted
-        XCTAssertEqual(PrompterBackdropBlur.radius(for: look, expanded: true), PrompterMaterial.frosted.blurRadius)
-        look.style = .haze
-        XCTAssertEqual(PrompterBackdropBlur.radius(for: look, expanded: false), 0, "the collapsed Haze is a small plate")
-        look.style = .island
-        XCTAssertEqual(PrompterBackdropBlur.radius(for: look, expanded: true), 0)
+    func testMaterialsBlurFromStrongToFaint() {
         XCTAssertGreaterThan(PrompterMaterial.blur.blurRadius, PrompterMaterial.frosted.blurRadius)
         XCTAssertGreaterThan(PrompterMaterial.frosted.blurRadius, PrompterMaterial.clear.blurRadius)
+        XCTAssertGreaterThan(PrompterMaterial.clear.blurRadius, 0)
     }
 
-    func testALightTintStaysUnderWhiteText() {
+    func testALightTintTakesDarkText() {
         var look = PrompterAppearance()
+        look.style = .glass
         look.tone = .light
-        look.dim = PrompterAppearance.dimRange.upperBound
-        XCTAssertLessThan(PrompterPanelView.glassTint(look).alphaComponent, 0.5, "white text stays readable at full density")
+        var white: CGFloat = 1
+        PrompterPanelView.ink(look).usingColorSpace(.deviceGray)?.getWhite(&white, alpha: nil)
+        XCTAssertLessThan(white, 0.2)
+        look.dim = PrompterAppearance.dimRange.lowerBound
+        XCTAssertGreaterThan(PrompterPanelView.glassTint(look).alphaComponent, 0.3, "dark text keeps a light ground")
+        look.style = .island
+        XCTAssertEqual(PrompterPanelView.ink(look), .white, "the Island is always black")
+        look.style = .glass
         look.tone = .dark
+        look.dim = PrompterAppearance.dimRange.upperBound
         XCTAssertEqual(PrompterPanelView.glassTint(look).alphaComponent, 1, accuracy: 0.001)
     }
 

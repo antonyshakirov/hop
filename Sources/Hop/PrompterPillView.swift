@@ -106,10 +106,14 @@ final class PrompterPillView: NSView {
         switch style {
         case .glass:
             let look = controller.appearance, edge = PrompterPanelView.glassEdge(look.material)
-            made = PrompterPlate(tint: PrompterPanelView.glassTint(look), radius: 15, hairline: max(0.16, edge.hairline),
-                                 sheen: edge.sheen)
+            made = PrompterPlate(tint: PrompterPanelView.glassTint(look), radius: 15, blur: CGFloat(look.material.blurRadius),
+                                 hairline: max(0.16, edge.hairline), sheen: edge.sheen)
+            let ink = PrompterPanelView.ink(look)
+            title.textColor = ink.withAlphaComponent(0.85)
+            barTrack.backgroundColor = ink.withAlphaComponent(0.18).cgColor
+            barFill.backgroundColor = ink.withAlphaComponent(0.7).cgColor
         case .readingLine:
-            made = PrompterPlate(tint: NSColor(red: 10 / 255, green: 10 / 255, blue: 12 / 255, alpha: 0.82), radius: 14)
+            made = PrompterPlate(tint: NSColor(red: 10 / 255, green: 10 / 255, blue: 12 / 255, alpha: 0.82), radius: 14, blur: 20)
         case .island, .haze:
             made = nil
         }

@@ -122,34 +122,6 @@ enum PrompterGeometry {
     }
 }
 
-/// WORKAROUND: system materials turn solid with Reduce Transparency on; the window server's own blur does not.
-/// SPEC: docs/spec.md — "Prompter", glass material.
-enum PrompterBackdropBlur {
-    private typealias ConnectionFn = @convention(c) () -> Int32
-    private typealias SetRadiusFn = @convention(c) (Int32, Int, Int32) -> Int32
-
-    private static let calls: (ConnectionFn, SetRadiusFn)? = {
-        guard let handle = dlopen(nil, RTLD_NOW),
-              let connection = dlsym(handle, "_CGSDefaultConnection"),
-              let set = dlsym(handle, "CGSSetWindowBackgroundBlurRadius") else { return nil }
-        return (unsafeBitCast(connection, to: ConnectionFn.self), unsafeBitCast(set, to: SetRadiusFn.self))
-    }()
-
-    @MainActor
-    static func set(_ window: NSWindow, radius: Int) {
-        guard let (connection, set) = calls, window.windowNumber > 0 else { return }
-        _ = set(connection(), window.windowNumber, Int32(radius))
-    }
-
-    static func radius(for look: PrompterAppearance, expanded: Bool) -> Int {
-        switch look.style {
-        case .island: 0
-        case .glass: look.material.blurRadius
-        case .haze, .readingLine: expanded ? look.material.blurRadius : 0
-        }
-    }
-}
-
 /// Never takes focus and never shows in screen sharing or recordings.
 final class PrompterPanel: NSPanel {
     override var canBecomeKey: Bool { false }
@@ -229,7 +201,6 @@ final class PrompterWindowController: NSObject, PrompterWindowing {
         }
         panel.ignoresMouseEvents = controller.state == .expanded && controller.clickThrough
         panel.orderFrontRegardless()
-        PrompterBackdropBlur.set(panel, radius: PrompterBackdropBlur.radius(for: look, expanded: controller.state == .expanded))
         panel.invalidateShadow()
     }
 

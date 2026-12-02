@@ -270,6 +270,11 @@ enum Snapshot {
             PrompterShots.run(into: args[i + 1])
         }
 
+        if let i = args.firstIndex(of: "--prompter-live-shots"), args.count > i + 1 {
+            active = true
+            PrompterShots.live(into: args[i + 1])
+        }
+
         if args.contains("--l10n-check") {
             let missing = L10n.missingKeys()
             let hanging = L10n.hangingWords()

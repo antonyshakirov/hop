@@ -162,25 +162,38 @@ final class FirstClickButton: NSButton {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
-/// A rounded plate: a colour, optionally a sheen and a hairline. The blur under it is the window's,
-/// see `PrompterBackdropBlur`, so it also works with Reduce Transparency on.
+/// A rounded plate: a blur of what is behind it, a colour, optionally a sheen and a hairline.
 final class PrompterPlate: NSView {
     private let tint = NSView()
     private let sheen = CAGradientLayer()
     private let feather: CGFloat
     private let tintMask = CALayer()
+    private let backdrop: CALayer?
+    private let backdropMask = CALayer()
 
-    /// `feather` softens the edge over that many points, for a pane with no visible border.
-    init(tint colour: NSColor, radius: CGFloat, hairline: CGFloat = 0, sheen sheenAlpha: CGFloat = 0, feather: CGFloat = 0) {
+    /// `blur` is the radius of the blur behind the plate; `feather` softens the edge over that many
+    /// points, for a pane with no visible border.
+    init(tint colour: NSColor, radius: CGFloat, blur: CGFloat = 0, hairline: CGFloat = 0, sheen sheenAlpha: CGFloat = 0,
+         feather: CGFloat = 0) {
         self.feather = feather
+        backdrop = blur > 0 ? PrompterBackdrop.make() : nil
         super.init(frame: .zero)
         wantsLayer = true
         if feather > 0 {
             let mask = Self.featheredMask(radius, feather: feather)
-            tintMask.contents = mask
             let side = mask.size.width, inset = (radius + feather * 2) / side
-            tintMask.contentsCenter = CGRect(x: inset, y: inset, width: 1 - inset * 2, height: 1 - inset * 2)
-            tintMask.contentsScale = 2
+            for layer in [tintMask, backdropMask] {
+                layer.contents = mask
+                layer.contentsCenter = CGRect(x: inset, y: inset, width: 1 - inset * 2, height: 1 - inset * 2)
+                layer.contentsScale = 2
+            }
+        }
+        if let backdrop {
+            PrompterBackdrop.blur(backdrop, radius: blur)
+            backdrop.cornerRadius = feather > 0 ? 0 : radius
+            backdrop.masksToBounds = true
+            if feather > 0 { backdrop.mask = backdropMask }
+            layer?.addSublayer(backdrop)
         }
         tint.wantsLayer = true
         tint.layer?.cornerRadius = feather > 0 ? 0 : radius
@@ -249,6 +262,7 @@ final class PrompterPlate: NSView {
     /// Only the corners an Island rounds, for a card that is flush with the top.
     func round(corners: CACornerMask) {
         tint.layer?.maskedCorners = corners
+        backdrop?.maskedCorners = corners
     }
 
     override func layout() {
@@ -258,7 +272,31 @@ final class PrompterPlate: NSView {
         CATransaction.setDisableActions(true)
         tintMask.frame = tint.bounds
         sheen.frame = tint.bounds
+        backdrop?.frame = bounds
+        backdropMask.frame = bounds
         CATransaction.commit()
+    }
+}
+
+/// WORKAROUND: NSVisualEffectView turns into a solid fill with Reduce Transparency on. The backdrop layer it is
+/// built on keeps blurring, and unlike a window-wide blur it takes a mask, so corners and feathered edges stay soft.
+/// Looked up at run time: without the private classes a plate is only its tint.
+enum PrompterBackdrop {
+    static func make() -> CALayer? {
+        guard let type = NSClassFromString("CABackdropLayer") as? CALayer.Type else { return nil }
+        let layer = type.init()
+        layer.setValue(true, forKey: "windowServerAware")
+        layer.setValue(UUID().uuidString, forKey: "groupName")
+        return layer
+    }
+
+    static func blur(_ layer: CALayer, radius: CGFloat) {
+        guard let type = NSClassFromString("CAFilter") as? NSObject.Type,
+              let filter = type.perform(NSSelectorFromString("filterWithType:"), with: "gaussianBlur")?
+                .takeUnretainedValue() as? NSObject else { return }
+        filter.setValue(radius, forKey: "inputRadius")
+        filter.setValue(true, forKey: "inputNormalizeEdges")
+        layer.filters = [filter]
     }
 }
 

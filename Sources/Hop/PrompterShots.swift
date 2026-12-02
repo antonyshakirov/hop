@@ -11,8 +11,8 @@ enum PrompterShots {
         let out = URL(fileURLWithPath: path, isDirectory: true)
         try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("prompter-shots-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let defaults = UserDefaults(suiteName: "prompter-shots-\(UUID().uuidString)")!
+        let suite = "prompter-shots-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
         let controller = PrompterController(library: PrompterLibrary(directory: folder), defaults: defaults,
                                             isModuleOn: { true }, holdKeys: { _ in })
         let lang = L10n.current
@@ -53,6 +53,63 @@ enum PrompterShots {
                                                                   prompter: controller, lang: lang)
             .frame(width: 720, height: 480))
         render(scripts, size: NSSize(width: 720, height: 480), to: out.appendingPathComponent("scripts.png"))
+        finish(removing: folder, suite: suite)
+    }
+
+    /// `--prompter-live-shots <dir>`: each glass look on the real screen for a moment, captured with the blur the
+    /// window server draws, which the offscreen shots cannot show.
+    static func live(into path: String) {
+        let out = URL(fileURLWithPath: path, isDirectory: true)
+        try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("prompter-live-\(UUID().uuidString)")
+        let suite = "prompter-live-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        let controller = PrompterController(library: PrompterLibrary(directory: folder), defaults: defaults,
+                                            isModuleOn: { true }, holdKeys: { _ in })
+        controller.expand()
+        guard let screen = NSScreen.screens.first else { exit(1) }
+        var looks: [(String, (inout PrompterAppearance) -> Void)] = [("island", { $0.style = .island })]
+        for material in PrompterMaterial.allCases {
+            for tone in PrompterTone.allCases {
+                looks.append(("glass-\(material.rawValue)-\(tone.rawValue)", { $0.style = .glass; $0.material = material; $0.tone = tone }))
+            }
+        }
+        looks += [("haze-dark", { $0.style = .haze; $0.material = .blur; $0.tone = .dark }), ("haze-light", { $0.style = .haze; $0.material = .blur; $0.tone = .light }),
+                  ("readingLine", { $0.style = .readingLine })]
+        for (name, change) in looks {
+            controller.updateAppearance(change)
+            let panel = PrompterPanelView(controller: controller)
+            let size = PrompterGeometry.expandedSize(controller.appearance)
+            let frame = NSRect(x: screen.frame.midX - size.width / 2, y: screen.frame.midY - size.height / 2,
+                               width: size.width, height: size.height)
+            let window = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+            window.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
+            window.isOpaque = false
+            window.backgroundColor = .clear
+            window.hasShadow = controller.appearance.style != .haze && controller.appearance.style != .readingLine
+            window.ignoresMouseEvents = true
+            window.contentView = panel
+            panel.apply(active: true, screen: screen)
+            window.orderFrontRegardless()
+            window.invalidateShadow()
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 1.0))
+            let shot = frame.insetBy(dx: -30, dy: -30)
+            let capture = Process()
+            capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+            capture.arguments = ["-x", "-R\(Int(shot.minX)),\(Int(screen.frame.maxY - shot.maxY)),\(Int(shot.width)),\(Int(shot.height))",
+                                 out.appendingPathComponent("\(name).png").path]
+            try? capture.run()
+            capture.waitUntilExit()
+            window.orderOut(nil)
+            panel.apply(active: false, screen: nil)
+        }
+        finish(removing: folder, suite: suite)
+    }
+
+    /// `exit` skips `defer`, so the scratch library and defaults are removed by hand.
+    private static func finish(removing folder: URL, suite: String) -> Never {
+        try? FileManager.default.removeItem(at: folder)
+        UserDefaults.standard.removePersistentDomain(forName: suite)
         exit(0)
     }
 

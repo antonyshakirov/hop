@@ -43,6 +43,13 @@ final class PrompterTextCanvas: NSView {
         didSet { if readingLine != oldValue { resetReadLines(); needsDisplay = true } }
     }
     var textShadow = false { didSet { if textShadow != oldValue { needsDisplay = true } } }
+    var ink = NSColor.white {
+        didSet {
+            guard ink != oldValue else { return }
+            storage.addAttribute(.foregroundColor, value: ink, range: NSRange(location: 0, length: storage.length))
+            needsDisplay = true
+        }
+    }
     /// The brightness setting; applied as the drawing alpha so a slider drag never lays the text out again.
     var textAlpha = 0.88 { didSet { if textAlpha != oldValue { needsDisplay = true } } }
     var animatesColour = true
@@ -83,7 +90,7 @@ final class PrompterTextCanvas: NSView {
         paragraph.baseWritingDirection = rightToLeft ? .rightToLeft : .leftToRight
         paragraph.alignment = .natural
         storage.setAttributedString(NSAttributedString(string: text, attributes: [
-            .font: font, .foregroundColor: NSColor.white, .paragraphStyle: paragraph,
+            .font: font, .foregroundColor: ink, .paragraphStyle: paragraph,
         ]))
         container.size = NSSize(width: max(1, width), height: .greatestFiniteMagnitude)
         layoutManager.ensureLayout(for: container)

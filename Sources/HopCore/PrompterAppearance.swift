@@ -12,9 +12,9 @@ public enum PrompterMaterial: String, CaseIterable, Sendable {
 
     public var blurRadius: Int {
         switch self {
-        case .blur: 64
-        case .frosted: 28
-        case .clear: 5
+        case .blur: 30
+        case .frosted: 14
+        case .clear: 4
         }
     }
 }

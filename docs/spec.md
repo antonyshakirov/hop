@@ -4566,14 +4566,17 @@ people who already have Hop get it hidden once, on the update that brings it.
 - **The reading level** is 47 % down the text area. The script ends when its
   last line's middle reaches that level, so the last words are read where every
   other line was, and playback stops there. Wheel and trackpad scroll the text
-  by hand at any time; a double click goes back to the start.
+  by hand at any time; a double click goes back to the start. Nothing is written
+  over the text at the end: an "end of text" badge read as a stray caption
+  (Anton, 2026-12-02).
 - **Sample script.** The first time the panel opens with no scripts at all, Hop
   writes one script in the interface language that explains the prompter (play,
   reading line, speed, scripts, hidden from screen sharing) and puts it up. It
   is an ordinary script: once deleted it never comes back.
 - **The soft edges** of the text area are the same at the top and the bottom:
-  an eased (smoothstep) fade 40 pt tall that starts at the card's very edge
-  (`PrompterPanelView.edgeFadeHeight`; on Island and Haze the top one starts
+  an eased (smoothstep) fade 40 pt tall that ends inside the card, 16 pt from
+  its edge on Glass and 12 pt on Reading Line, so no line is cut by the card's
+  border (`PrompterPanelView.edgeFadeHeight`; on Island and Haze the top one starts
   under the black, Haze keeps its bottom margin), at any panel height. The text starts just under the top
   band, so at the start of a script the first line is fully bright (Anton,
   2026-12-02: first the first line sat in the fade; then the bottom fade was
@@ -4585,9 +4588,9 @@ people who already have Hop get it hidden once, on the update that brings it.
   in the middle of the panel.
 - **Control buttons** are all one size, 30×30, with the glyph in the middle and
   the same rounded hover plate; the plate around them has the same margin on
-  every side (4 pt, 3 pt for Reading Line). The plate is a plain tinted shape
-  with no behind-window blur: the system starts the blur a beat after the plate
-  is drawn, so its outline showed empty before the buttons (Anton, 2026-12-02). The panel never becomes key, so the
+  every side (4 pt, 3 pt for Reading Line). The plate is drawn tinted at once and
+  blurs what is behind it (radius 20); a window blur started a beat after the
+  plate was drawn, so its outline showed empty before the buttons (Anton, 2026-12-02). The panel never becomes key, so the
   system tool tips stay silent there: after half a second over a button the
   panel shows its own hint above the plate (`PrompterTip`) (Anton, 2026-12-02).
 - **Click through.** A button in the controls lets the mouse through the open
@@ -4626,27 +4629,33 @@ people who already have Hop get it hidden once, on the update that brings it.
   its controls on their own plate below. Its shadow is the window's own, drawn
   by the system from the card's shape: a drawn shadow needed an empty margin
   around the card that showed as a grey square and caught the clicks meant for
-  the windows under it (Anton, 2026-12-02). Haze is a pane of clear glass, wider
-  than the text, its tint (45 % of the dimming) feathered over 14 pt; the blur
-  itself ends at the pane's edge, since the window server blurs every painted
-  pixel fully or not at all. Drawn gradients of dimming looked banded and showed
-  as a square, and a radial one showed hard-edged arcs (Anton, 2026-12-02).
-  Reading Line is a dark card under the menu bar with two
-  marks at the reading level: a line turns white as a whole half a line before
+  the windows under it (Anton, 2026-12-02). Haze is a cloud with no border, wider
+  than the text and kept under the black band when docked: the blur and the
+  full tint fade out together over 22 pt around a rounded shape (radius 24),
+  through one computed mask that still fits the lowest Haze. Drawn gradients of
+  dimming looked banded and showed as a square, a radial one showed hard-edged
+  arcs, and a tint at 45 % with the blur cut at the pane's edge looked like a
+  smudge (Anton, 2026-12-02).
+  Reading Line is a card under the menu bar with two
+  marks at the reading level: a line turns fully bright as a whole half a line before
   its middle reaches the marks (0.3 s), so it is lit by the time the eye gets
-  there (Anton, 2026-12-02), stays white, and goes grey again if the text is scrolled back; lines
+  there (Anton, 2026-12-02), stays bright, and dims again if the text is scrolled back; lines
   ahead are at 36 % of the text brightness (`PrompterReadingLine`). Switching
   style at any moment keeps the place in the text, the speed and the playing
   state.
 - **Glass material** (`PrompterMaterial`, `PrompterTone`) for Glass, Haze and
-  Reading Line: Blur (radius 64, default), Frosted (28, a hairline edge and a
-  faint top sheen) or Clear (5, half the tint), and a dark or light tint whose
-  strength is the background density. Text stays white on both tints; the light
-  one is capped at 42 % and gives the text a shadow. The blur is the window
-  server's (`PrompterBackdropBlur`, `CGSSetWindowBackgroundBlurRadius` looked up
-  at run time), not `NSVisualEffectView`: with Reduce Transparency on, which
-  Anton's Mac has, the system materials turn into a solid grey or black fill and
-  nothing behind shows through (Anton, 2026-12-02). Island has no material.
+  Reading Line: Blur (radius 30, default), Frosted (14, a hairline edge and a
+  faint top sheen) or Clear (4, 70 % of the tint), and a dark or light tint whose
+  strength is the background density. The light tint (20 % plus 60 % of the
+  density) takes near-black text with no shadow; white text on it washed out and
+  its shadow smeared the lines into each other (Anton, 2026-12-02). The blur is a
+  backdrop layer inside the window (`PrompterBackdrop`, `CABackdropLayer` with a
+  Gaussian filter, looked up at run time), clipped by the plate's own rounded or
+  feathered shape. Not `NSVisualEffectView`: with Reduce Transparency on, which
+  Anton's Mac has, the system materials turn into a solid grey or black fill.
+  Not the window-wide blur either: it blurs every painted pixel fully or not at
+  all, so corners came out jagged and a feathered edge impossible (Anton,
+  2026-12-02). Island has no material and stays pure black.
 - **Placement** (`PrompterAnchor`, default top). Island always stays at the
   notch. Any other style can be dragged by its card (4 pt before it moves); on
   release it settles at the nearest of nine points: the four corners, the middle

@@ -26,7 +26,6 @@ final class PrompterPanelView: NSView {
     private let progressFill = CALayer()
     private var plate: PrompterPlate
     private let controls = NSStackView()
-    private let endBadge = NSTextField(labelWithString: "")
     private let emptyLabel = NSTextField(labelWithString: "")
     private let emptyButton: FirstClickButton
     private let playButton: PrompterButton
@@ -129,10 +128,6 @@ final class PrompterPanelView: NSView {
         controls.isHidden = true
         addSubview(controls)
 
-        endBadge.font = .systemFont(ofSize: 12, weight: .medium)
-        endBadge.textColor = NSColor.white.withAlphaComponent(0.6)
-        endBadge.isHidden = true
-        addSubview(endBadge)
         plate.alphaValue = 0
         plate.isHidden = true
         applyLook()
@@ -180,7 +175,6 @@ final class PrompterPanelView: NSView {
         emptyButton.title = PrompterCopy.text(.openScripts, language)
         needsLayout = true
         updateLink()
-        refreshBadge()
     }
 
     private var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
@@ -200,25 +194,31 @@ final class PrompterPanelView: NSView {
         textMask.endPoint = CGPoint(x: 0.5, y: 0)
 
         canvas.readingLine = style == .readingLine
-        canvas.textShadow = style == .haze || (style != .island && look.tone == .light)
+        canvas.textShadow = style == .haze && look.tone == .dark
+        canvas.ink = Self.ink(look)
+        progressFill.backgroundColor = Self.ink(look).withAlphaComponent(Self.sideProgressAlpha).cgColor
+        emptyLabel.textColor = Self.ink(look).withAlphaComponent(0.75)
+        emptyButton.contentTintColor = Self.ink(look)
         canvas.textAlpha = look.textAlpha
         canvas.animatesColour = !reduceMotion
         canvas.aheadFactor = 0.36
         for mark in marks {
             mark.isHidden = style != .readingLine || look.marks == 0
-            mark.backgroundColor = NSColor.white.withAlphaComponent(look.marksAlpha).cgColor
+            mark.backgroundColor = Self.ink(look).withAlphaComponent(look.marksAlpha).cgColor
         }
         invalidateTrackingRect()
     }
 
-    /// The colour laid over the blurred screen. A light tone stays under white text, so it is capped
-    /// below the point where the text would wash out.
     static func glassTint(_ look: PrompterAppearance) -> NSColor {
-        let amount = CGFloat(look.dimAlpha) * (look.material == .clear ? 0.5 : 1)
+        let amount = CGFloat(look.dimAlpha) * (look.material == .clear ? 0.7 : 1)
         switch look.tone {
         case .dark: return NSColor(red: 16 / 255, green: 16 / 255, blue: 20 / 255, alpha: amount)
-        case .light: return NSColor(white: 0.92, alpha: amount * 0.42)
+        case .light: return NSColor(white: 0.97, alpha: 0.2 + amount * 0.6)
         }
+    }
+
+    static func ink(_ look: PrompterAppearance) -> NSColor {
+        look.style != .island && look.tone == .light ? NSColor(white: 0.07, alpha: 1) : .white
     }
 
     static func glassEdge(_ material: PrompterMaterial) -> (hairline: CGFloat, sheen: CGFloat) {
@@ -270,15 +270,16 @@ final class PrompterPanelView: NSView {
     private func remakeSurfaces() {
         let tint = Self.glassTint(look)
         let edge = Self.glassEdge(look.material)
+        let blur = CGFloat(look.material.blurRadius)
         card.removeFromSuperview()
         switch look.style {
         case .glass:
-            card = PrompterPlate(tint: tint, radius: 20, hairline: edge.hairline, sheen: edge.sheen)
+            card = PrompterPlate(tint: tint, radius: 20, blur: blur, hairline: edge.hairline, sheen: edge.sheen)
         case .readingLine:
-            card = PrompterPlate(tint: tint, radius: 16, hairline: edge.hairline, sheen: edge.sheen)
+            card = PrompterPlate(tint: tint, radius: 16, blur: blur, hairline: edge.hairline, sheen: edge.sheen)
         case .haze:
-            card = PrompterPlate(tint: tint.withAlphaComponent(tint.alphaComponent * Self.hazeTintShare), radius: 26,
-                                 feather: Self.hazeFeather)
+            card = PrompterPlate(tint: tint, radius: 24,
+                                 blur: blur, feather: Self.hazeFeather)
         case .island:
             card = PrompterPlate(tint: .clear, radius: 0)
             card.isHidden = true
@@ -290,10 +291,10 @@ final class PrompterPanelView: NSView {
         switch look.style {
         case .island: plate = PrompterPlate(tint: NSColor.black.withAlphaComponent(0.78), radius: 12)
         case .glass: plate = PrompterPlate(tint: NSColor(red: 22 / 255, green: 22 / 255, blue: 26 / 255, alpha: 0.72),
-                                           radius: 14, hairline: edge.hairline)
-        case .haze: plate = PrompterPlate(tint: NSColor.black.withAlphaComponent(0.55), radius: 12)
+                                           radius: 14, blur: 20, hairline: edge.hairline)
+        case .haze: plate = PrompterPlate(tint: NSColor.black.withAlphaComponent(0.55), radius: 12, blur: 20)
         case .readingLine: plate = PrompterPlate(tint: NSColor(red: 10 / 255, green: 10 / 255, blue: 12 / 255, alpha: 0.72),
-                                                 radius: 10)
+                                                 radius: 10, blur: 20)
         }
         plate.isHidden = wasHidden
         plate.alphaValue = alpha
@@ -308,7 +309,6 @@ final class PrompterPanelView: NSView {
             scroll.rewind()
             anchor = nil
             publishScroll()
-            refreshBadge()
         }
         guard let script = controller.current else { shownScriptKey = nil; return }
         let key = script.id + "\u{0}" + String(script.text.hashValue)
@@ -376,9 +376,9 @@ final class PrompterPanelView: NSView {
         // Fixed whatever the hover: the controls lie over the text, which must not move.
         switch look.style {
         case .island: return (topBlack, 0, 36)
-        case .glass: return (0, 0, 32)
+        case .glass: return (16, 16, 32)
         case .haze: return (hazeTop, 60, 100)
-        case .readingLine: return (0, 0, 40)
+        case .readingLine: return (12, 12, 40)
         }
     }
 
@@ -390,7 +390,7 @@ final class PrompterPanelView: NSView {
         notchShape.frame = bounds
         notchShape.path = PrompterGeometry.notchPath(in: bounds, bottomRadius: PrompterGeometry.cornerRadius)
         CATransaction.commit()
-        card.frame = cardRect
+        card.frame = look.style == .haze ? NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height - hazeTop) : cardRect
 
         let inset = viewportInsets
         viewport.frame = NSRect(x: rect.minX + inset.side, y: rect.minY + inset.bottom,
@@ -411,7 +411,6 @@ final class PrompterPanelView: NSView {
         layoutText()
         layoutEmpty()
         layoutControls(rect)
-        layoutBadge(rect)
         updateTrackingRect()
     }
 
@@ -423,14 +422,13 @@ final class PrompterPanelView: NSView {
         marks[1].frame = CGRect(x: rect.maxX - 16 - length, y: top - thickness / 2, width: length, height: thickness)
     }
 
-    static let hazeTintShare: CGFloat = 0.45
-    static let hazeFeather: CGFloat = 14
+    static let hazeFeather: CGFloat = 22
     static let barThickness: CGFloat = 2
     static let sideProgressAlpha: CGFloat = 0.75
     static let sideProgressInset: CGFloat = 24
 
     private func layoutSideProgress(_ rect: NSRect) {
-        let x = look.style == .haze ? cardRect.maxX - 10 - Self.hazeFeather : rect.maxX - 10
+        let x = look.style == .haze ? cardRect.maxX - 10 : rect.maxX - 10
         let span: NSRect
         switch look.style {
         case .island: span = NSRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height - topBlack)
@@ -518,21 +516,6 @@ final class PrompterPanelView: NSView {
         controls.alphaValue = plate.alphaValue
     }
 
-    private func layoutBadge(_ rect: NSRect) {
-        endBadge.sizeToFit()
-        let size = endBadge.frame.size
-        let (left, top): (CGFloat, CGFloat)
-        switch look.style {
-        case .island: (left, top) = (24 + PrompterGeometry.shoulder, 14)
-        case .glass: (left, top) = (rect.width - 18 - size.width + rect.minX, 12)
-        case .haze: (left, top) = (46, 54)
-        case .readingLine: (left, top) = (20, 14)
-        }
-        var x = left
-        if look.style != .glass, language.isRTL { x = bounds.width - left - size.width }
-        endBadge.frame.origin = NSPoint(x: x, y: rect.maxY - top - size.height)
-    }
-
     // MARK: Scrolling
 
     private func publishScroll() {
@@ -573,7 +556,6 @@ final class PrompterPanelView: NSView {
     func scroll(byPoints delta: Double) {
         scroll.scroll(by: delta)
         publishScroll()
-        refreshBadge()
     }
 
     var scrollOffset: Double { scroll.offset }
@@ -607,15 +589,6 @@ final class PrompterPanelView: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     @objc private func openScripts() { controller.openScriptsWindow?() }
-
-    private func refreshBadge() {
-        endBadge.stringValue = PrompterCopy.text(.endOfText, language)
-        let hidden = !(isHovering && controller.current != nil && scroll.atEnd && scroll.maxOffset > 0)
-        if endBadge.isHidden != hidden {
-            endBadge.isHidden = hidden
-            window?.invalidateShadow()
-        }
-    }
 
     // MARK: Hover
 
@@ -690,7 +663,6 @@ final class PrompterPanelView: NSView {
             })
         }
         updateLink()
-        refreshBadge()
         needsLayout = true
     }
 
