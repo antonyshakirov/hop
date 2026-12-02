@@ -4568,7 +4568,8 @@ people who already have Hop get it hidden once, on the update that brings it.
   reading line, speed, scripts, hidden from screen sharing) and puts it up. It
   is an ordinary script: once deleted it never comes back.
 - **The hover controls** lie over the text; the text does not move when they
-  appear. A speed change shows only in the controls' own label, nothing pops up
+  appear or go (Anton, 2026-12-01): the text area keeps its size, so the end of the
+  script, the reading level and the fade stay put. A speed change shows only in the controls' own label, nothing pops up
   in the middle of the panel.
 - **Scripts** are plain `.md` files in a `Prompter` folder inside Hop's
   Application Support folder (per bundle id, so Hop Dev keeps its own), one per script, named by their title (`PrompterLibrary`): they open in any

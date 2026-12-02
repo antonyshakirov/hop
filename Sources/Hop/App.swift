@@ -1318,6 +1318,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             window.contentMinSize = NSSize(width: 560, height: 320)
             window.center()
             prompterScriptsWindow = window
+            NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.prompterScriptsModel?.flush() }
+            }
         }
         guard let window = prompterScriptsWindow else { return }
         window.appearance = NSAppearance(named: Theme.isDark ? .darkAqua : .aqua)
@@ -1506,6 +1509,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        prompterScriptsModel?.flush()
         if appDidFinishLaunching { model.plugins.shutdown() }
         LaunchGuard.markStable()
         // Kill the torrent engine on a clean quit: rqbit is a child process that

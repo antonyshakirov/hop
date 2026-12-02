@@ -47,6 +47,23 @@ final class PrompterTests: XCTestCase {
         XCTAssertTrue(scroll.atEnd)
     }
 
+    func testPlayingToTheEndStopsExactlyOnIt() {
+        var scroll = PrompterScroll(offset: 0, contentHeight: 1000, viewportHeight: 200, lineHeight: 30)
+        scroll.offset = scroll.maxOffset - 0.2
+        XCTAssertTrue(scroll.advance(seconds: 0.0001, speed: 4))
+        XCTAssertEqual(scroll.offset, scroll.maxOffset)
+        XCTAssertEqual(scroll.progress, 1)
+    }
+
+    func testAShortTextReadsAsFinishedOnceItWasPlayed() {
+        var scroll = PrompterScroll(contentHeight: 60, viewportHeight: 200, lineHeight: 34)
+        XCTAssertEqual(scroll.progress, 0)
+        scroll.advance(seconds: 0.1, speed: 14)
+        XCTAssertEqual(scroll.progress, 1)
+        scroll.rewind()
+        XCTAssertEqual(scroll.progress, 0)
+    }
+
     func testRelayoutKeepsThePlaceAndClampsToTheNewEnd() {
         var scroll = PrompterScroll(offset: 300, contentHeight: 1000, viewportHeight: 200, lineHeight: 34)
         scroll.relayout(contentHeight: 1200, viewportHeight: 200, lineHeight: 34)
@@ -141,6 +158,21 @@ final class PrompterLibraryTests: XCTestCase {
         XCTAssertEqual(PrompterLibrary.sanitized("   "), "Untitled")
         XCTAssertEqual(PrompterLibrary.sanitized("two\nlines"), "two lines")
         XCTAssertEqual(PrompterLibrary.sanitized(String(repeating: "x", count: 300)).count, 120)
+    }
+
+    func testLongTitlesFitTheFileNameLimitInBytes() throws {
+        for sample in ["日本語の題名", "👨‍👩‍👧‍👦", "é"] {
+            let name = PrompterLibrary.sanitized(String(repeating: sample, count: 200))
+            XCTAssertLessThanOrEqual(name.utf8.count + " 99.md".utf8.count, 255)
+            XCTAssertFalse(name.isEmpty)
+        }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("prompter-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = PrompterLibrary(directory: directory)
+        let title = String(repeating: "日", count: 300)
+        _ = try library.create(title: title)
+        _ = try library.create(title: title)
+        XCTAssertEqual(library.list().count, 2)
     }
 
     func testOtherFilesInTheFolderAreIgnored() throws {

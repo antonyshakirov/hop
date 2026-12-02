@@ -27,6 +27,8 @@ public struct PrompterScroll: Equatable, Sendable {
     public var contentHeight: Double
     public var viewportHeight: Double
     public var lineHeight: Double
+    /// Set once the text has been played or moved by hand; cleared by `rewind()`.
+    public private(set) var started = false
 
     public init(offset: Double = 0, contentHeight: Double, viewportHeight: Double, lineHeight: Double) {
         self.offset = offset
@@ -45,7 +47,7 @@ public struct PrompterScroll: Equatable, Sendable {
     /// 0 at the start, 1 at the end; a text that fits whole reads as finished
     /// only once it has been started, so a fresh short script shows 0.
     public var progress: Double {
-        maxOffset > 0 ? min(1, offset / maxOffset) : 0
+        maxOffset > 0 ? min(1, offset / maxOffset) : (started ? 1 : 0)
     }
 
     public static func pointsPerSecond(speed: Int, lineHeight: Double) -> Double {
@@ -55,8 +57,16 @@ public struct PrompterScroll: Equatable, Sendable {
     @discardableResult
     public mutating func advance(seconds: Double, speed: Int) -> Bool {
         guard seconds > 0 else { return atEnd }
+        started = true
         offset = min(maxOffset, offset + Self.pointsPerSecond(speed: speed, lineHeight: lineHeight) * seconds)
+        // Stop exactly on the end so progress reads 1 and the next play restarts.
+        if atEnd { offset = maxOffset }
         return atEnd
+    }
+
+    public mutating func rewind() {
+        offset = 0
+        started = false
     }
 
     public mutating func scroll(by delta: Double) {

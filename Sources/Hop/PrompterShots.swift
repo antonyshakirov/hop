@@ -26,9 +26,10 @@ enum PrompterShots {
             controller.updateAppearance { $0.style = style }
             let name = style.rawValue
             panel.apply(active: false, screen: nil)
+            // both shots at the same offset: hovering must not move the text
+            panel.scroll(byPoints: -150)
             for hover in [false, true] {
                 panel.setHover(hover)
-                if hover { panel.scroll(byPoints: -150) }
                 screen(panel, style: style, to: out.appendingPathComponent(hover ? "\(name)-hover.png" : "\(name).png"))
             }
             panel.setHover(false)

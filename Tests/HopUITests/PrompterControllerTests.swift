@@ -108,17 +108,84 @@ final class PrompterControllerTests: XCTestCase {
         XCTAssertEqual(prompter.offset, 0)
     }
 
-    func testScriptsCreateRenameDelete() {
+    func testScriptsCreateRenameDelete() throws {
         let prompter = make()
         let script = prompter.createScript(title: "Intro", text: "hello")!
         XCTAssertEqual(prompter.scripts.map(\.id), [script.id])
         prompter.show(id: script.id)
-        let newID = prompter.rename(id: script.id, to: "Outro")
+        let newID = try prompter.rename(id: script.id, to: "Outro")
         XCTAssertEqual(prompter.current?.id, newID)
         XCTAssertEqual(prompter.currentTitle, "Outro")
-        prompter.delete(id: newID)
+        try prompter.delete(id: newID)
         XCTAssertNil(prompter.current)
         XCTAssertTrue(prompter.scripts.isEmpty)
+    }
+
+    func testRestartAsksTheWindowToRewindOnce() {
+        let prompter = make()
+        let script = prompter.createScript(title: "a", text: "text")
+        prompter.show(id: script!.id)
+        XCTAssertTrue(prompter.takeRewindRequest())
+        XCTAssertFalse(prompter.takeRewindRequest())
+        prompter.report(offset: 80, progress: 0.5)
+        prompter.restart()
+        XCTAssertTrue(prompter.takeRewindRequest())
+        XCTAssertEqual(prompter.offset, 0)
+    }
+
+    func testShowingTheCurrentScriptAgainRewindsIt() {
+        let prompter = make()
+        let script = prompter.createScript(title: "a", text: "text")
+        prompter.show(id: script!.id)
+        _ = prompter.takeRewindRequest()
+        prompter.report(offset: 80, progress: 0.5)
+        prompter.show(id: script!.id)
+        XCTAssertTrue(prompter.takeRewindRequest())
+    }
+
+    func testPlayAtTheEndRewindsAndStarts() {
+        let prompter = make()
+        let script = prompter.createScript(title: "a", text: "text")
+        prompter.show(id: script!.id)
+        _ = prompter.takeRewindRequest()
+        prompter.report(offset: 300, progress: 1)
+        prompter.togglePlay()
+        XCTAssertTrue(prompter.isPlaying)
+        XCTAssertTrue(prompter.takeRewindRequest())
+    }
+
+    func testAnUnchangedTextIsNotWrittenBack() throws {
+        let prompter = make()
+        let script = prompter.createScript(title: "a", text: "hello")!
+        let url = directory.appendingPathComponent(script.id + "." + PrompterLibrary.fileExtension)
+        let old = Date(timeIntervalSince1970: 1_000_000)
+        try FileManager.default.setAttributes([.modificationDate: old], ofItemAtPath: url.path)
+        let model = PrompterScriptsModel(prompter: prompter)
+        model.select(script.id)
+        model.textChanged()
+        model.flush()
+        XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date, old)
+        model.text = "hello there"
+        model.textChanged()
+        model.flush()
+        XCTAssertEqual(prompter.library.load(id: script.id)?.text, "hello there")
+    }
+
+    func testFailedDeleteAndRenameAreReported() throws {
+        let prompter = make()
+        let script = prompter.createScript(title: "a", text: "x")!
+        let model = PrompterScriptsModel(prompter: prompter)
+        model.select(script.id)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: directory.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path) }
+        model.delete(script.id)
+        XCTAssertTrue(model.actionFailed)
+        XCTAssertEqual(prompter.scripts.map(\.id), [script.id])
+        model.renaming = script.id
+        model.renameDraft = "b"
+        model.commitRename()
+        XCTAssertTrue(model.actionFailed)
+        XCTAssertEqual(model.renaming, script.id)
     }
 
     func testCurrentScriptDeletedOutsideShowsNothing() throws {
@@ -138,13 +205,13 @@ final class PrompterControllerTests: XCTestCase {
         XCTAssertNil(prompter.takeRestoredProgress())
     }
 
-    func testTheFirstOpenBringsASampleThatIsNotBroughtBackOnceDeleted() {
+    func testTheFirstOpenBringsASampleThatIsNotBroughtBackOnceDeleted() throws {
         defaults.removeObject(forKey: SettingsKey.prompterSampleSeeded)
         let prompter = make()
         prompter.expand()
         XCTAssertEqual(prompter.current?.id, PrompterCopy.text(.sampleTitle))
         XCTAssertEqual(prompter.current?.text, PrompterCopy.text(.sampleText))
-        prompter.delete(id: PrompterCopy.text(.sampleTitle))
+        try prompter.delete(id: PrompterCopy.text(.sampleTitle))
         prompter.close()
         prompter.expand()
         XCTAssertNil(prompter.current)

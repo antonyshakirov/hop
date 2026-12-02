@@ -266,6 +266,12 @@ final class PrompterPanelView: NSView {
 
     /// The text changed (another script, an edit) or its look did: set the font and lay it out again.
     private func loadScriptIfNeeded() {
+        if controller.takeRewindRequest() {
+            scroll.rewind()
+            anchor = nil
+            publishScroll()
+            refreshBadge()
+        }
         guard let script = controller.current else { shownScriptKey = nil; return }
         let key = script.id + "\u{0}" + String(script.text.hashValue)
         let textKey = TextKey(style: look.style, font: look.font, size: look.size, weight: look.weight,
@@ -310,11 +316,11 @@ final class PrompterPanelView: NSView {
     }
 
     private var viewportInsets: (top: CGFloat, bottom: CGFloat, side: CGFloat) {
-        let raise = isHovering
+        // Fixed whatever the hover: the controls lie over the text, which must not move.
         switch look.style {
-        case .island: return (topBlack + 7, raise ? 52 : 16, 36)
+        case .island: return (topBlack + 7, 16, 36)
         case .glass: return (18, 18, 32)
-        case .haze: return (topBlack + 7, raise ? 100 : 60, 100)
+        case .haze: return (topBlack + 7, 60, 100)
         case .readingLine: return (14, 22, 40)
         }
     }
@@ -322,7 +328,6 @@ final class PrompterPanelView: NSView {
     override func layout() {
         super.layout()
         let rect = cardRect
-        let cardTop = rect.maxY
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         gradient.frame = bounds

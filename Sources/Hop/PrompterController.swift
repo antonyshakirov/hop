@@ -33,6 +33,8 @@ final class PrompterController: ObservableObject {
     private(set) var remainingSeconds: Double = 0
     /// Place remembered from the last run, taken by the window when it first lays the text out.
     private var restoredProgress: Double?
+    /// Set by every rewind; the window applies it to its own scroll and clears it.
+    private var rewindRequested = false
 
     weak var windowing: PrompterWindowing?
     var openScriptsWindow: (() -> Void)?
@@ -184,7 +186,14 @@ final class PrompterController: ObservableObject {
         return restoredProgress
     }
 
+    /// True once per rewind, so the window sets its scroll back to the top.
+    func takeRewindRequest() -> Bool {
+        defer { rewindRequested = false }
+        return rewindRequested
+    }
+
     private func rewind() {
+        rewindRequested = true
         offset = 0
         progress = 0
         restoredProgress = nil
@@ -248,9 +257,10 @@ final class PrompterController: ObservableObject {
         }
     }
 
+    /// A failure is thrown so the editor can say so instead of keeping quiet.
     @discardableResult
-    func rename(id: String, to title: String) -> String {
-        guard let newID = try? library.rename(id: id, to: title) else { return id }
+    func rename(id: String, to title: String) throws -> String {
+        let newID = try library.rename(id: id, to: title)
         if current?.id == id {
             current = library.load(id: newID)
             defaults.set(newID, forKey: SettingsKey.prompterScript)
@@ -260,15 +270,19 @@ final class PrompterController: ObservableObject {
         return newID
     }
 
-    func delete(id: String) {
-        try? library.delete(id: id)
+    func delete(id: String) throws {
+        defer { reloadScripts() }
+        do {
+            try library.delete(id: id)
+        } catch let error as CocoaError where error.code == .fileNoSuchFile {
+            // already gone outside Hop: the list just needs refreshing
+        }
         if current?.id == id {
             current = nil
             isPlaying = false
             defaults.removeObject(forKey: SettingsKey.prompterScript)
             windowing?.render()
         }
-        reloadScripts()
     }
 
     var currentTitle: String? { current?.title }

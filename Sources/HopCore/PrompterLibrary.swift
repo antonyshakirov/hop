@@ -21,6 +21,8 @@ public struct PrompterScript: Equatable, Identifiable, Sendable {
 public struct PrompterLibrary: Sendable {
     public static let fileExtension = "md"
     static let maxTitleLength = 120
+    /// APFS allows 255 UTF-8 bytes per name; room is kept for " 99" and ".md".
+    static let maxTitleBytes = 255 - 3 - 3 - 4
 
     public let directory: URL
 
@@ -103,7 +105,16 @@ public struct PrompterLibrary: Sendable {
             .trimmingCharacters(in: .whitespacesAndNewlines)
         while name.hasPrefix(".") { name.removeFirst() }
         name = name.trimmingCharacters(in: .whitespaces)
-        if name.count > maxTitleLength { name = String(name.prefix(maxTitleLength)).trimmingCharacters(in: .whitespaces) }
+        if name.count > maxTitleLength { name = String(name.prefix(maxTitleLength)) }
+        if name.utf8.count > maxTitleBytes {
+            var cut = ""
+            for character in name {
+                if cut.utf8.count + String(character).utf8.count > maxTitleBytes { break }
+                cut.append(character)
+            }
+            name = cut
+        }
+        name = name.trimmingCharacters(in: .whitespaces)
         return name.isEmpty ? "Untitled" : name
     }
 

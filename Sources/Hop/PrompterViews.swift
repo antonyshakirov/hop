@@ -45,11 +45,15 @@ final class PrompterScriptsModel: ObservableObject {
     @Published var selectedID: String?
     @Published var text = ""
     @Published var saveFailed = false
+    /// A rename or delete that did not go through.
+    @Published var actionFailed = false
     @Published var renaming: String?
     @Published var renameDraft = ""
 
     let prompter: PrompterController
     private var loadedID: String?
+    /// What the file holds as far as this editor knows; an unchanged text is never written back.
+    private var savedText = ""
     private var autosave: DispatchWorkItem?
 
     init(prompter: PrompterController) {
@@ -62,13 +66,17 @@ final class PrompterScriptsModel: ObservableObject {
         selectedID = id
         loadedID = id
         text = id.flatMap { prompter.library.load(id: $0)?.text } ?? ""
+        savedText = text
         saveFailed = false
+        actionFailed = false
         renaming = nil
     }
 
     func textChanged() {
         guard let id = loadedID, selectedID == id else { return }
         autosave?.cancel()
+        autosave = nil
+        guard text != savedText else { return }
         let work = DispatchWorkItem { [weak self] in self?.write() }
         autosave = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: work)
@@ -83,9 +91,10 @@ final class PrompterScriptsModel: ObservableObject {
 
     func write() {
         autosave = nil
-        guard let id = loadedID else { return }
+        guard let id = loadedID, text != savedText || saveFailed else { return }
         do {
             try prompter.save(id: id, text: text)
+            savedText = text
             saveFailed = false
         } catch {
             saveFailed = true
@@ -103,14 +112,24 @@ final class PrompterScriptsModel: ObservableObject {
     func commitRename() {
         guard let id = renaming else { return }
         flush()
-        let newID = prompter.rename(id: id, to: renameDraft)
-        renaming = nil
-        if selectedID == id { selectedID = newID; loadedID = newID }
+        do {
+            let newID = try prompter.rename(id: id, to: renameDraft)
+            actionFailed = false
+            renaming = nil
+            if selectedID == id { selectedID = newID; loadedID = newID }
+        } catch {
+            actionFailed = true
+        }
     }
 
     func delete(_ id: String) {
+        do {
+            try prompter.delete(id: id)
+        } catch {
+            actionFailed = true
+            return
+        }
         if loadedID == id { autosave?.cancel(); autosave = nil }
-        prompter.delete(id: id)
         if selectedID == id { select(prompter.scripts.first?.id) }
     }
 
@@ -246,7 +265,11 @@ struct PrompterScriptsView: View {
                     .onChange(of: model.text) { _, _ in model.textChanged() }
                     .accessibilityIdentifier("prompter.editor")
                 HStack(spacing: 10) {
-                    if model.saveFailed {
+                    if model.actionFailed {
+                        Text(PrompterCopy.text(.actionFailed, lang))
+                            .font(Theme.mono(11))
+                            .foregroundStyle(Theme.accentRed)
+                    } else if model.saveFailed {
                         Text(PrompterCopy.text(.saveFailed, lang))
                             .font(Theme.mono(11))
                             .foregroundStyle(Theme.accentRed)
