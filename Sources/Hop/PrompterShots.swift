@@ -74,8 +74,12 @@ enum PrompterShots {
                 looks.append(("glass-\(material.rawValue)-\(tone.rawValue)", { $0.style = .glass; $0.material = material; $0.tone = tone }))
             }
         }
-        looks += [("haze-dark", { $0.style = .haze; $0.material = .blur; $0.tone = .dark }), ("haze-light", { $0.style = .haze; $0.material = .blur; $0.tone = .light }),
-                  ("readingLine", { $0.style = .readingLine })]
+        for dim in [20, 100] {
+            looks.append(("glass-blur-dim\(dim)", { $0.style = .glass; $0.material = .blur; $0.tone = .dark; $0.dim = dim }))
+            looks.append(("glass-clear-dim\(dim)", { $0.style = .glass; $0.material = .clear; $0.tone = .dark; $0.dim = dim }))
+        }
+        looks += [("island-readingLine", { $0 = PrompterAppearance(); $0.readingLine = true; $0.marks = 100 }),
+                  ("glass-readingLine", { $0 = PrompterAppearance(); $0.style = .glass; $0.readingLine = true; $0.marks = 100 })]
         for (name, change) in looks {
             controller.updateAppearance(change)
             let panel = PrompterPanelView(controller: controller)
@@ -86,7 +90,7 @@ enum PrompterShots {
             window.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
             window.isOpaque = false
             window.backgroundColor = .clear
-            window.hasShadow = controller.appearance.style != .haze && controller.appearance.style != .readingLine
+            window.hasShadow = true
             window.ignoresMouseEvents = true
             window.contentView = panel
             panel.apply(active: true, screen: screen)
@@ -114,7 +118,7 @@ enum PrompterShots {
     }
 
     /// A panel in front of a mock screen: menu bar, notch, a dark desktop and a light window below,
-    /// where Haze has the least to hold on to.
+    /// where a light glass has the least to hold on to.
     private static func screen(_ view: NSView, style: PrompterStyle, collapsed: Bool = false, to url: URL) {
         let look = PrompterAppearance()
         let size = NSSize(width: 800, height: 380)
@@ -126,12 +130,8 @@ enum PrompterShots {
             switch style {
             case .island:
                 frame = NSRect(x: (size.width - 324) / 2, y: size.height - notchHeight, width: 324, height: notchHeight)
-            case .haze:
-                frame = NSRect(x: (size.width - 196) / 2, y: size.height - notchHeight - 4 - 14, width: 196, height: 14)
             case .glass:
                 frame = NSRect(x: (size.width - pill) / 2, y: size.height - 45 - 30, width: pill, height: 30)
-            case .readingLine:
-                frame = NSRect(x: (size.width - pill) / 2, y: size.height - 45 - 28, width: pill, height: 28)
             }
         } else {
             let panel = PrompterGeometry.expandedSize({ var l = look; l.style = style; return l }())

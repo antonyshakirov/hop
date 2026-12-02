@@ -13,10 +13,6 @@ enum PrompterGeometry {
     static let menuBarGap: CGFloat = 8
     static let glassPlateGap: CGFloat = 10
     static let glassPlateHeight: CGFloat = 38
-    static let linePlateGap: CGFloat = 8
-    static let linePlateHeight: CGFloat = 36
-    static let hazeExtraWidth: CGFloat = 200
-    static let hazeExtraHeight: CGFloat = 60
 
     static func targetScreen() -> NSScreen? {
         let builtIn = NSScreen.screens.first { screen in
@@ -51,8 +47,6 @@ enum PrompterGeometry {
         switch look.style {
         case .island: return NSSize(width: width + shoulder * 2, height: height)
         case .glass: return NSSize(width: width, height: height + glassPlateGap + glassPlateHeight)
-        case .haze: return NSSize(width: width + hazeExtraWidth, height: height + hazeExtraHeight)
-        case .readingLine: return NSSize(width: width, height: height + linePlateGap + linePlateHeight)
         }
     }
 
@@ -102,22 +96,15 @@ enum PrompterGeometry {
     static func collapsedFrame(on screen: NSScreen, look: PrompterAppearance, pillWidth: CGFloat) -> NSRect {
         let black = topBlack(on: screen)
         if floats(look) {
-            let size = look.style == .haze ? NSSize(width: 196, height: 14)
-                : NSSize(width: pillWidth, height: look.style == .glass ? 30 : 28)
-            return anchoredFrame(look.anchor, size: size, on: screen)
+            return anchoredFrame(look.anchor, size: NSSize(width: pillWidth, height: 30), on: screen)
         }
         switch look.style {
         case .island:
             let width = (notch(on: screen)?.width ?? capsuleSize.width) + (pillSideExtra + shoulder) * 2
             return NSRect(x: screen.frame.midX - width / 2, y: screen.frame.maxY - black, width: width, height: black)
-        case .haze:
-            let size = NSSize(width: 196, height: 14)
-            return NSRect(x: screen.frame.midX - size.width / 2, y: screen.frame.maxY - black - 4 - size.height,
-                          width: size.width, height: size.height)
-        case .glass, .readingLine:
-            let height: CGFloat = look.style == .glass ? 30 : 28
-            return NSRect(x: screen.frame.midX - pillWidth / 2, y: underMenuBarTop(on: screen) - height,
-                          width: pillWidth, height: height)
+        case .glass:
+            return NSRect(x: screen.frame.midX - pillWidth / 2, y: underMenuBarTop(on: screen) - 30,
+                          width: pillWidth, height: 30)
         }
     }
 }

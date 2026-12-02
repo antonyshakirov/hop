@@ -2,8 +2,7 @@ import AppKit
 import HopCore
 
 /// The collapsed plate, one per style: a notch with a text icon and the percent
-/// read (Island), a glass plate with a progress bar, a thin light line (Haze),
-/// or a plate with a progress ring and the time left (Reading Line).
+/// read (Island), or a glass plate with the name and a progress bar.
 /// SPEC: docs/spec.md — "Prompter", collapsed.
 @MainActor
 final class PrompterPillView: NSView {
@@ -14,14 +13,11 @@ final class PrompterPillView: NSView {
     private let title = NSTextField(labelWithString: "")
     private let barTrack = CALayer()
     private let barFill = CALayer()
-    private let ring = CAShapeLayer()
-    private let ringTrack = CAShapeLayer()
-    private let hazeLine = CALayer()
     private let notchShape = CAShapeLayer()
     /// Holds the drawn parts, so they sit above the plate whichever was added last.
     private let decor = NSView()
-    private let remaining = NSTextField(labelWithString: "")
     private var style: PrompterStyle = .island
+    private var plateLook: PrompterAppearance?
     private var rightToLeft = false
 
     init(controller: PrompterController) {
@@ -35,31 +31,16 @@ final class PrompterPillView: NSView {
         percent.textColor = NSColor.white.withAlphaComponent(0.7)
         title.font = .systemFont(ofSize: 12, weight: .medium)
         title.textColor = NSColor.white.withAlphaComponent(0.85)
-        remaining.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
-        remaining.textColor = NSColor.white.withAlphaComponent(0.85)
         barTrack.backgroundColor = NSColor.white.withAlphaComponent(0.18).cgColor
         barTrack.cornerRadius = 2
         barFill.backgroundColor = NSColor.white.withAlphaComponent(0.7).cgColor
         barFill.cornerRadius = 2
-        hazeLine.backgroundColor = NSColor.white.withAlphaComponent(0.55).cgColor
-        hazeLine.cornerRadius = 1.5
-        hazeLine.shadowColor = NSColor.white.cgColor
-        hazeLine.shadowOpacity = 0.35
-        hazeLine.shadowRadius = 5
-        hazeLine.shadowOffset = .zero
-        for shape in [ringTrack, ring] {
-            shape.fillColor = nil
-            shape.lineWidth = 2
-            shape.lineCap = .round
-        }
-        ringTrack.strokeColor = NSColor.white.withAlphaComponent(0.18).cgColor
-        ring.strokeColor = NSColor.white.withAlphaComponent(0.7).cgColor
         notchShape.fillColor = NSColor.black.cgColor
         layer?.addSublayer(notchShape)
         decor.wantsLayer = true
         addSubview(decor)
-        [icon, percent, title, remaining].forEach(addSubview)
-        [barTrack, barFill, hazeLine, ringTrack, ring].forEach { decor.layer?.addSublayer($0) }
+        [icon, percent, title].forEach(addSubview)
+        [barTrack, barFill].forEach { decor.layer?.addSublayer($0) }
         setAccessibilityRole(.button)
     }
 
@@ -68,11 +49,7 @@ final class PrompterPillView: NSView {
     /// How wide the plate wants to be, for the styles that size to their content.
     var fittingWidth: CGFloat {
         refresh()
-        switch style {
-        case .glass: return 14 + title.frame.width + 8 + 46 + 14
-        case .readingLine: return 8 + 16 + 8 + remaining.frame.width + 12
-        case .island, .haze: return 0
-        }
+        return style == .glass ? 14 + title.frame.width + 8 + 46 + 14 : 0
     }
 
     func refresh() {
@@ -82,45 +59,33 @@ final class PrompterPillView: NSView {
         percent.stringValue = "\(Int((progress * 100).rounded())) %"
         let name = PrompterCopy.text(.title, L10n.current)
         title.stringValue = name.prefix(1).uppercased() + name.dropFirst()
-        remaining.stringValue = PrompterReadingLine.clock(seconds: controller.remainingSeconds)
         setAccessibilityLabel(name)
-        [title, remaining, percent].forEach { $0.sizeToFit() }
-        rebuildPlate()
+        [title, percent].forEach { $0.sizeToFit() }
+        if plateLook != controller.appearance { rebuildPlate() }
         icon.isHidden = style != .island
         percent.isHidden = style != .island
         title.isHidden = style != .glass
-        remaining.isHidden = style != .readingLine
         barTrack.isHidden = style != .glass
         barFill.isHidden = style != .glass
-        hazeLine.isHidden = style != .haze
-        ringTrack.isHidden = style != .readingLine
-        ring.isHidden = style != .readingLine
         notchShape.isHidden = style != .island
         needsLayout = true
     }
 
     private func rebuildPlate() {
+        let look = controller.appearance
+        plateLook = look
         plate?.removeFromSuperview()
         plate = nil
-        let made: PrompterPlate?
-        switch style {
-        case .glass:
-            let look = controller.appearance, edge = PrompterPanelView.glassEdge(look.material)
-            made = PrompterPlate(tint: PrompterPanelView.glassTint(look), radius: 15, blur: CGFloat(look.material.blurRadius),
-                                 hairline: max(0.16, edge.hairline), sheen: edge.sheen)
-            let ink = PrompterPanelView.ink(look)
-            title.textColor = ink.withAlphaComponent(0.85)
-            barTrack.backgroundColor = ink.withAlphaComponent(0.18).cgColor
-            barFill.backgroundColor = ink.withAlphaComponent(0.7).cgColor
-        case .readingLine:
-            made = PrompterPlate(tint: NSColor(red: 10 / 255, green: 10 / 255, blue: 12 / 255, alpha: 0.82), radius: 14, blur: 20)
-        case .island, .haze:
-            made = nil
-        }
-        if let made {
-            addSubview(made, positioned: .below, relativeTo: nil)
-            plate = made
-        }
+        guard style == .glass else { return }
+        let edge = PrompterPanelView.glassEdge(look)
+        let made = PrompterPlate(tint: PrompterPanelView.glassTint(look), radius: 15, blur: CGFloat(look.blurRadius),
+                                 hairline: edge.hairline, sheen: edge.sheen)
+        let ink = PrompterPanelView.ink(look)
+        title.textColor = ink.withAlphaComponent(0.85)
+        barTrack.backgroundColor = ink.withAlphaComponent(0.18).cgColor
+        barFill.backgroundColor = ink.withAlphaComponent(0.7).cgColor
+        addSubview(made, positioned: .below, relativeTo: nil)
+        plate = made
     }
 
     override func layout() {
@@ -146,18 +111,6 @@ final class PrompterPillView: NSView {
             let track = CGRect(x: bounds.width - 14 - 46, y: mid - 2, width: 46, height: 4)
             barTrack.frame = track
             barFill.frame = CGRect(x: track.minX, y: track.minY, width: track.width * CGFloat(controller.progress), height: 4)
-        case .haze:
-            hazeLine.frame = CGRect(x: (bounds.width - 120) / 2, y: mid - 1.5, width: 120, height: 3)
-        case .readingLine:
-            let center = CGPoint(x: 8 + 8, y: mid)
-            let path = CGMutablePath()
-            path.addArc(center: .zero, radius: 7, startAngle: .pi / 2, endAngle: .pi / 2 - 2 * .pi, clockwise: true)
-            for shape in [ringTrack, ring] {
-                shape.path = path
-                shape.frame = CGRect(x: center.x, y: center.y, width: 0, height: 0)
-            }
-            ring.strokeEnd = CGFloat(controller.progress)
-            remaining.frame.origin = NSPoint(x: 8 + 16 + 8, y: mid - remaining.frame.height / 2)
         }
         CATransaction.commit()
     }

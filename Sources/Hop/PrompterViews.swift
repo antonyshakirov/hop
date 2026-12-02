@@ -166,6 +166,7 @@ struct PrompterScriptsView: View {
     @ObservedObject var prompter: PrompterController
     var lang: AppLanguage
     @State private var pendingDelete: String?
+    @State private var hoveredRow: String?
     @FocusState private var renameFocused: Bool
 
     var body: some View {
@@ -225,12 +226,18 @@ struct PrompterScriptsView: View {
                     .lineLimit(1)
                     .truncationMode(.tail)
                 Spacer(minLength: 4)
+                if hoveredRow == script.id {
+                    HoverDeleteX(action: { pendingDelete = script.id }, help: PrompterCopy.text(.delete, lang), size: 20)
+                }
             }
         }
         .padding(.horizontal, 8)
         .frame(height: 28)
         .background(selected ? Theme.hoverBg : .clear, in: RoundedRectangle(cornerRadius: 6))
         .contentShape(Rectangle())
+        .onHover { inside in
+            if inside { hoveredRow = script.id } else if hoveredRow == script.id { hoveredRow = nil }
+        }
         .onTapGesture { model.select(script.id) }
         .contextMenu {
             Button(PrompterCopy.text(.rename, lang)) {
@@ -335,16 +342,7 @@ struct PrompterSettingsSection: View {
             PrompterLookRows(prompter: prompter, lang: lang)
             slider(.textBrightness, "\(look.brightness) %", range: PrompterAppearance.brightnessRange,
                    value: binding(\.brightness), id: "brightness")
-            if look.style == .readingLine {
-                slider(.readingMarks, "\(look.marks / 10 * 10) %", range: 0...10, value: binding(\.marks, scale: 10), id: "marks")
-            }
-            HStack {
-                Text(t(.sideProgress)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
-                Spacer(minLength: 8)
-                Theme.MiniSwitch(isOn: Binding(get: { look.sideProgress },
-                                               set: { on in prompter.updateAppearance { $0.sideProgress = on } }))
-            }
-            .accessibilityIdentifier("prompter.settings.sideProgress")
+            PrompterSwitchRow(title: t(.sideProgress), isOn: prompter.binding(\.sideProgress), id: "sideProgress")
             HStack {
                 Text(t(.font)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
                 Spacer()

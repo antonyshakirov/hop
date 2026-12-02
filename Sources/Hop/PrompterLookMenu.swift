@@ -26,6 +26,21 @@ struct PrompterChoices<Option: Hashable>: View {
     }
 }
 
+struct PrompterSwitchRow: View {
+    let title: String
+    let isOn: Binding<Bool>
+    let id: String
+
+    var body: some View {
+        HStack {
+            Text(title).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+            Spacer(minLength: 8)
+            Theme.MiniSwitch(isOn: isOn)
+        }
+        .accessibilityIdentifier("prompter.settings.\(id)")
+    }
+}
+
 struct PrompterSliderRow: View {
     let title: String
     let shown: String
@@ -55,6 +70,11 @@ extension PrompterController {
         Binding(get: { self.appearance[keyPath: keyPath] / scale },
                 set: { value in self.updateAppearance { $0[keyPath: keyPath] = value * scale } })
     }
+
+    func binding(_ keyPath: WritableKeyPath<PrompterAppearance, Bool>) -> Binding<Bool> {
+        Binding(get: { self.appearance[keyPath: keyPath] },
+                set: { value in self.updateAppearance { $0[keyPath: keyPath] = value } })
+    }
 }
 
 /// The look rows shared by the panel's "Aa" menu and the module page.
@@ -81,6 +101,9 @@ struct PrompterLookRows: View {
         }
         PrompterSliderRow(title: t(.dim), shown: "\(look.dim) %", range: PrompterAppearance.dimRange,
                           value: prompter.binding(\.dim), id: "dim", enabled: glass)
+        PrompterSwitchRow(title: t(.readingLine), isOn: prompter.binding(\.readingLine), id: "readingLine")
+        PrompterSliderRow(title: t(.readingMarks), shown: "\(look.marks / 10 * 10) %", range: 0...10,
+                          value: prompter.binding(\.marks, scale: 10), id: "marks", enabled: look.readingLine)
     }
 }
 
@@ -100,15 +123,7 @@ struct PrompterLookMenu: View {
             PrompterLookRows(prompter: prompter, lang: lang)
             PrompterSliderRow(title: t(.size), shown: "\(look.size) pt", range: PrompterAppearance.sizeRange,
                               value: prompter.binding(\.size), id: "size")
-            PrompterSliderRow(title: t(.readingMarks), shown: "\(look.marks / 10 * 10) %", range: 0...10,
-                              value: prompter.binding(\.marks, scale: 10), id: "marks", enabled: look.style == .readingLine)
-            HStack {
-                Text(t(.sideProgress)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
-                Spacer(minLength: 8)
-                Theme.MiniSwitch(isOn: Binding(get: { look.sideProgress },
-                                               set: { on in prompter.updateAppearance { $0.sideProgress = on } }))
-            }
-            .accessibilityIdentifier("prompter.settings.sideProgress")
+            PrompterSwitchRow(title: t(.sideProgress), isOn: prompter.binding(\.sideProgress), id: "sideProgress")
             Rectangle().fill(Theme.divider).frame(height: 1)
             Button(action: openAllSettings) {
                 HStack(spacing: 6) {

@@ -47,8 +47,6 @@ final class PrompterPanelView: NSView {
     private var menuOpen: Bool { lookMenu != nil }
     private var active = false
     private var topBlack: CGFloat = 37 { didSet { needsLayout = true } }
-    /// Haze keeps clear of the notch only when it hangs at the top.
-    private var hazeTop: CGFloat { PrompterGeometry.floats(look) ? 0 : topBlack }
     private var language = L10n.current
 
     private var rightToLeft = false
@@ -193,8 +191,7 @@ final class PrompterPanelView: NSView {
         textMask.startPoint = CGPoint(x: 0.5, y: 1)
         textMask.endPoint = CGPoint(x: 0.5, y: 0)
 
-        canvas.readingLine = style == .readingLine
-        canvas.textShadow = style == .haze && look.tone == .dark
+        canvas.readingLine = look.readingLine
         canvas.ink = Self.ink(look)
         progressFill.backgroundColor = Self.ink(look).withAlphaComponent(Self.sideProgressAlpha).cgColor
         emptyLabel.textColor = Self.ink(look).withAlphaComponent(0.75)
@@ -203,7 +200,7 @@ final class PrompterPanelView: NSView {
         canvas.animatesColour = !reduceMotion
         canvas.aheadFactor = 0.36
         for mark in marks {
-            mark.isHidden = style != .readingLine || look.marks == 0
+            mark.isHidden = !look.readingLine || look.marks == 0
             mark.backgroundColor = Self.ink(look).withAlphaComponent(look.marksAlpha).cgColor
         }
         invalidateTrackingRect()
@@ -221,21 +218,19 @@ final class PrompterPanelView: NSView {
         look.style != .island && look.tone == .light ? NSColor(white: 0.07, alpha: 1) : .white
     }
 
-    static func glassEdge(_ material: PrompterMaterial) -> (hairline: CGFloat, sheen: CGFloat) {
-        switch material {
+    /// The edge fades with the density, like the tint and the blur.
+    static func glassEdge(_ look: PrompterAppearance) -> (hairline: CGFloat, sheen: CGFloat) {
+        let (hairline, sheen): (CGFloat, CGFloat) = switch look.material {
         case .blur: (0, 0)
         case .frosted: (0.14, 0.10)
         case .clear: (0.3, 0.16)
         }
+        let density = CGFloat(look.dimAlpha)
+        return (hairline * density, sheen * density)
     }
 
     /// The same on every side, so a hovered button sits in the plate like in a frame.
-    private var platePadding: NSSize {
-        switch look.style {
-        case .readingLine: NSSize(width: 3, height: 3)
-        default: NSSize(width: 4, height: 4)
-        }
-    }
+    private let platePadding = NSSize(width: 4, height: 4)
 
     private func hoverTip(_ button: PrompterButton, _ inside: Bool) {
         tipTimer?.invalidate()
@@ -269,17 +264,11 @@ final class PrompterPanelView: NSView {
 
     private func remakeSurfaces() {
         let tint = Self.glassTint(look)
-        let edge = Self.glassEdge(look.material)
-        let blur = CGFloat(look.material.blurRadius)
+        let edge = Self.glassEdge(look)
         card.removeFromSuperview()
         switch look.style {
         case .glass:
-            card = PrompterPlate(tint: tint, radius: 20, blur: blur, hairline: edge.hairline, sheen: edge.sheen)
-        case .readingLine:
-            card = PrompterPlate(tint: tint, radius: 16, blur: blur, hairline: edge.hairline, sheen: edge.sheen)
-        case .haze:
-            card = PrompterPlate(tint: tint, radius: 24,
-                                 blur: blur, feather: Self.hazeFeather)
+            card = PrompterPlate(tint: tint, radius: 20, blur: CGFloat(look.blurRadius), hairline: edge.hairline, sheen: edge.sheen)
         case .island:
             card = PrompterPlate(tint: .clear, radius: 0)
             card.isHidden = true
@@ -292,9 +281,6 @@ final class PrompterPanelView: NSView {
         case .island: plate = PrompterPlate(tint: NSColor.black.withAlphaComponent(0.78), radius: 12)
         case .glass: plate = PrompterPlate(tint: NSColor(red: 22 / 255, green: 22 / 255, blue: 26 / 255, alpha: 0.72),
                                            radius: 14, blur: 20, hairline: edge.hairline)
-        case .haze: plate = PrompterPlate(tint: NSColor.black.withAlphaComponent(0.55), radius: 12, blur: 20)
-        case .readingLine: plate = PrompterPlate(tint: NSColor(red: 10 / 255, green: 10 / 255, blue: 12 / 255, alpha: 0.72),
-                                                 radius: 10, blur: 20)
         }
         plate.isHidden = wasHidden
         plate.alphaValue = alpha
@@ -343,16 +329,10 @@ final class PrompterPanelView: NSView {
     private var cardRect: NSRect {
         switch look.style {
         case .island: return bounds.insetBy(dx: PrompterGeometry.shoulder, dy: 0)
-        case .haze:
-            let side = PrompterGeometry.hazeExtraWidth / 2 - 36
-            return NSRect(x: side, y: 24, width: bounds.width - side * 2, height: bounds.height - hazeTop - 30)
         case .glass:
             let width = CGFloat(look.panelWidth)
             let height = CGFloat(look.panelHeight)
             return NSRect(x: (bounds.width - width) / 2, y: bounds.height - height, width: width, height: height)
-        case .readingLine:
-            let height = CGFloat(look.panelHeight)
-            return NSRect(x: 0, y: bounds.height - height, width: bounds.width, height: height)
         }
     }
 
@@ -377,20 +357,18 @@ final class PrompterPanelView: NSView {
         switch look.style {
         case .island: return (topBlack, 0, 36)
         case .glass: return (16, 16, 32)
-        case .haze: return (hazeTop, 60, 100)
-        case .readingLine: return (12, 12, 40)
         }
     }
 
     override func layout() {
         super.layout()
-        let rect = look.style == .haze ? bounds : cardRect
+        let rect = cardRect
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         notchShape.frame = bounds
         notchShape.path = PrompterGeometry.notchPath(in: bounds, bottomRadius: PrompterGeometry.cornerRadius)
         CATransaction.commit()
-        card.frame = look.style == .haze ? NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height - hazeTop) : cardRect
+        card.frame = rect
 
         let inset = viewportInsets
         viewport.frame = NSRect(x: rect.minX + inset.side, y: rect.minY + inset.bottom,
@@ -415,26 +393,20 @@ final class PrompterPanelView: NSView {
     }
 
     private func layoutReadingLineParts(_ rect: NSRect) {
-        guard look.style == .readingLine else { return }
+        guard look.readingLine else { return }
         let top = viewport.frame.maxY - viewport.bounds.height * PrompterScroll.readingLevel
         let length: CGFloat = 10, thickness = Self.barThickness
         marks[0].frame = CGRect(x: rect.minX + 16, y: top - thickness / 2, width: length, height: thickness)
         marks[1].frame = CGRect(x: rect.maxX - 16 - length, y: top - thickness / 2, width: length, height: thickness)
     }
 
-    static let hazeFeather: CGFloat = 22
     static let barThickness: CGFloat = 2
     static let sideProgressAlpha: CGFloat = 0.75
     static let sideProgressInset: CGFloat = 24
 
     private func layoutSideProgress(_ rect: NSRect) {
-        let x = look.style == .haze ? cardRect.maxX - 10 : rect.maxX - 10
-        let span: NSRect
-        switch look.style {
-        case .island: span = NSRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height - topBlack)
-        case .haze: span = cardRect
-        case .glass, .readingLine: span = rect
-        }
+        let x = rect.maxX - 10
+        let span = look.style == .island ? NSRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height - topBlack) : rect
         let inset = Self.sideProgressInset
         progressTrack = CGRect(x: x, y: span.minY + inset, width: Self.barThickness,
                                height: max(0, span.height - inset * 2))
@@ -508,8 +480,6 @@ final class PrompterPanelView: NSView {
         switch look.style {
         case .island: y = 10
         case .glass: y = rect.minY - PrompterGeometry.glassPlateGap - plateSize.height
-        case .haze: y = 66
-        case .readingLine: y = rect.minY - PrompterGeometry.linePlateGap - plateSize.height
         }
         plate.frame = NSRect(x: x, y: y, width: plateSize.width, height: plateSize.height)
         controls.frame = NSRect(x: x + padding.width, y: y + padding.height, width: fitting.width, height: fitting.height)
@@ -520,8 +490,7 @@ final class PrompterPanelView: NSView {
 
     private func publishScroll() {
         canvas.offset = scroll.offset
-        controller.report(offset: scroll.offset, progress: scroll.progress,
-                          remaining: scroll.remainingSeconds(speed: controller.speed))
+        controller.report(offset: scroll.offset, progress: scroll.progress)
         updateProgress()
     }
 
@@ -560,7 +529,7 @@ final class PrompterPanelView: NSView {
 
     var scrollOffset: Double { scroll.offset }
 
-    /// Glass, Haze and Reading Line move with the mouse and settle at the nearest of nine places on drop.
+    /// Glass moves with the mouse and settle at the nearest of nine places on drop.
     var onDrop: ((NSRect) -> Void)?
 
     override func mouseDown(with event: NSEvent) {
@@ -596,15 +565,10 @@ final class PrompterPanelView: NSView {
         let rect = cardRect
         switch look.style {
         case .island: return rect
-        case .haze: return bounds
         case .glass:
             return isHovering ? NSRect(x: rect.minX, y: 0, width: rect.width, height: rect.maxY)
                 : NSRect(x: rect.minX, y: rect.minY - PrompterGeometry.glassPlateGap, width: rect.width,
                          height: rect.height + PrompterGeometry.glassPlateGap)
-        case .readingLine:
-            return isHovering ? NSRect(x: 0, y: 0, width: bounds.width, height: rect.maxY)
-                : NSRect(x: 0, y: rect.minY - PrompterGeometry.linePlateGap, width: bounds.width,
-                         height: rect.height + PrompterGeometry.linePlateGap)
         }
     }
 

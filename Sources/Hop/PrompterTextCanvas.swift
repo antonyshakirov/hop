@@ -38,11 +38,10 @@ final class PrompterTextCanvas: NSView {
         }
     }
 
-    /// Reading Line: lines ahead are dimmer until their middle reaches the marks.
+    /// The reading line: lines ahead are dimmer until their middle reaches the marks.
     var readingLine = false {
         didSet { if readingLine != oldValue { resetReadLines(); needsDisplay = true } }
     }
-    var textShadow = false { didSet { if textShadow != oldValue { needsDisplay = true } } }
     var ink = NSColor.white {
         didSet {
             guard ink != oldValue else { return }
@@ -186,9 +185,6 @@ final class PrompterTextCanvas: NSView {
         let visible = NSRect(x: 0, y: offset - leadIn, width: bounds.width, height: bounds.height)
         let glyphs = layoutManager.glyphRange(forBoundingRect: visible, in: container)
         context.saveGState()
-        if textShadow {
-            context.setShadow(offset: CGSize(width: 0, height: -1), blur: 12, color: NSColor.black.withAlphaComponent(0.55).cgColor)
-        }
         let origin = NSPoint(x: 0, y: leadIn - offset)
         if readingLine {
             let now = CACurrentMediaTime()

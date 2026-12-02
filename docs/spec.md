@@ -4575,9 +4575,9 @@ people who already have Hop get it hidden once, on the update that brings it.
   is an ordinary script: once deleted it never comes back.
 - **The soft edges** of the text area are the same at the top and the bottom:
   an eased (smoothstep) fade 40 pt tall that ends inside the card, 16 pt from
-  its edge on Glass and 12 pt on Reading Line, so no line is cut by the card's
-  border (`PrompterPanelView.edgeFadeHeight`; on Island and Haze the top one starts
-  under the black, Haze keeps its bottom margin), at any panel height. The text starts just under the top
+  its edge on Glass, so no line is cut by the card's
+  border (`PrompterPanelView.edgeFadeHeight`; on Island the top one starts
+  under the black), at any panel height. The text starts just under the top
   band, so at the start of a script the first line is fully bright (Anton,
   2026-12-02: first the first line sat in the fade; then the bottom fade was
   abrupt and stopped short of the edge; then the top had to work like the
@@ -4588,7 +4588,7 @@ people who already have Hop get it hidden once, on the update that brings it.
   in the middle of the panel.
 - **Control buttons** are all one size, 30×30, with the glyph in the middle and
   the same rounded hover plate; the plate around them has the same margin on
-  every side (4 pt, 3 pt for Reading Line). The plate is drawn tinted at once and
+  every side (4 pt). The plate is drawn tinted at once and
   blurs what is behind it (radius 20); a window blur started a beat after the
   plate was drawn, so its outline showed empty before the buttons (Anton, 2026-12-02). The panel never becomes key, so the
   system tool tips stay silent there: after half a second over a button the
@@ -4604,7 +4604,10 @@ people who already have Hop get it hidden once, on the update that brings it.
   click-through, drawn pressed while it is on; they leave the menu bar when the
   panel collapses or closes. They are drawn inside Hop's own menu bar item
   (`StatusItemController.accessory`), not as items of their own: the system put
-  separate items far from the icon, one by the Control Centre (Anton, 2026-12-02). Collapsing or
+  separate items far from the icon, one by the Control Centre. Play/pause is a
+  button of its own beside the icon, not drawn over it: the status bar cell
+  centres its content, so the icon is drawn in a canvas as wide as the item,
+  pinned to the left, and the buttons start where that slot ends (Anton, 2026-12-02). Collapsing or
   closing the prompter turns click-through off, so it never comes back open in
   a mode that hides its own controls (Anton, 2026-12-02).
 - **Scripts** are plain `.md` files in a `Prompter` folder inside Hop's
@@ -4613,13 +4616,19 @@ people who already have Hop get it hidden once, on the update that brings it.
   script is "Untitled", numbered when the name is taken; a rename that meets a
   taken name gets a number too; characters a file name cannot hold become "-".
   The editor saves a second after the last keystroke and shows words and reading
-  time at the current speed.
+  time at the current speed. In the scripts window each row shows a small ✕ at
+  its trailing side while the pointer is over it (the same `HoverDeleteX` as the
+  Tracker list); it asks the same confirmation as the context menu's Delete
+  before the file goes. The window opens centred on the visible area of the
+  screen the prompter panel is on, and, if that would cover the panel, moves
+  down to sit below it, staying on screen (`PrompterScriptsPlacement`)
+  (Anton, 2026-12-02).
 - **Fonts.** "Auto" reads the script's language and picks the system font that
   carries it (`PrompterFont`): PingFang for Chinese, Hiragino Sans for Japanese,
   Apple SD Gothic Neo for Korean, Thonburi for Thai, Kohinoor Devanagari for
   Hindi, Noto Nastaliq Urdu with taller lines for Urdu; Arabic, Persian and
   Hebrew run right to left. The default size is 24 pt, line height 1.4× (both are look settings).
-- **Four styles** (`PrompterStyle`, default Island). Island hangs from the top
+- **Two styles** (`PrompterStyle`, default Island). Island hangs from the top
   edge as solid black, joined to it by concave shoulders of 12 pt at both top
   corners the way the notch itself meets the screen edge, with bottom corners
   of 26 and the window's own shadow (`PrompterGeometry.notchPath`; the window is
@@ -4629,29 +4638,29 @@ people who already have Hop get it hidden once, on the update that brings it.
   its controls on their own plate below. Its shadow is the window's own, drawn
   by the system from the card's shape: a drawn shadow needed an empty margin
   around the card that showed as a grey square and caught the clicks meant for
-  the windows under it (Anton, 2026-12-02). Haze is a cloud with no border, wider
-  than the text and kept under the black band when docked: the blur and the
-  full tint fade out together over 22 pt around a rounded shape (radius 24),
-  through one computed mask that still fits the lowest Haze. Drawn gradients of
-  dimming looked banded and showed as a square, a radial one showed hard-edged
-  arcs, and a tint at 45 % with the blur cut at the pane's edge looked like a
-  smudge (Anton, 2026-12-02).
-  Reading Line is a card under the menu bar with two
-  marks at the reading level: a line turns fully bright as a whole half a line before
+  the windows under it (Anton, 2026-12-02). Haze, a borderless cloud, and
+  Reading Line were styles too until 2026-12-02: Haze looked bad at every try
+  and went, Reading Line became a switch that works in either style; a saved
+  Haze opens as Glass, a saved Reading Line as Glass with the switch on
+  (`PrompterStyle.stored`, Anton, 2026-12-02).
+- **Reading line** (`readingLine`, off) shows two marks at the reading level at
+  the card's sides: a line turns fully bright as a whole half a line before
   its middle reaches the marks (0.3 s), so it is lit by the time the eye gets
   there (Anton, 2026-12-02), stays bright, and dims again if the text is scrolled back; lines
   ahead are at 36 % of the text brightness (`PrompterReadingLine`). Switching
-  style at any moment keeps the place in the text, the speed and the playing
+  style or the reading line at any moment keeps the place in the text, the speed and the playing
   state.
-- **Glass material** (`PrompterMaterial`, `PrompterTone`) for Glass, Haze and
-  Reading Line: Blur (radius 30, default), Frosted (14, a hairline edge and a
-  faint top sheen) or Clear (4, 70 % of the tint), and a dark or light tint whose
-  strength is the background density. The light tint (20 % plus 60 % of the
+- **Glass material** (`PrompterMaterial`, `PrompterTone`) for Glass: Blur
+  (radius 30, default), Frosted (14, a hairline edge and a faint top sheen) or
+  Clear (4, 70 % of the tint), and a dark or light tint. The background density
+  scales all of it: the tint, the blur radius and the edge's hairline and sheen,
+  so a thin background barely blurs and its border almost vanishes; changing
+  only the tint left the blur as strong at 20 % as at 100 % (Anton, 2026-12-02). The light tint (20 % plus 60 % of the
   density) takes near-black text with no shadow; white text on it washed out and
   its shadow smeared the lines into each other (Anton, 2026-12-02). The blur is a
   backdrop layer inside the window (`PrompterBackdrop`, `CABackdropLayer` with a
   Gaussian filter, looked up at run time), clipped by the plate's own rounded or
-  feathered shape. Not `NSVisualEffectView`: with Reduce Transparency on, which
+  shape. Not `NSVisualEffectView`: with Reduce Transparency on, which
   Anton's Mac has, the system materials turn into a solid grey or black fill.
   Not the window-wide blur either: it blurs every painted pixel fully or not at
   all, so corners came out jagged and a feathered edge impossible (Anton,
@@ -4665,19 +4674,18 @@ people who already have Hop get it hidden once, on the update that brings it.
   display returns to the nearest point on the panel's own. Top is the place
   under the menu bar (Anton, 2026-12-02).
 - **Collapsed** looks like the style: Island a black pill around the notch with
-  the same shoulders and the percentage; Glass a 30 pt plate with the name and a 46×4 bar; Haze a 120×3
-  glowing line; Reading Line a 28 pt plate with a progress ring and the time
-  left.
+  the same shoulders and the percentage; Glass a 30 pt plate with the name and a 46×4 bar, its blur
+  and edge following the density like the card's.
 - **Look settings** (`PrompterAppearance`, kept in UserDefaults, every value
   clamped on load): style; material (Blur); tint (dark); place (top); background
   density 20-100 % (62, greyed for Island); text brightness 50-100 % (88);
-  Reading Line marks 0-100 % opacity (50; 0 hides them), drawn like the
+  reading line, on or off (off); its marks 0-100 % opacity (50; 0 hides them), drawn like the
   scrollbar's thumb: 10×2 pt, rounded; a progress bar at the
   side, on or off (on): a 2 pt scrollbar thumb with no track, 75 % white, the
   same 24 pt from the top and the bottom of the card, whose length is the share
   of the script in view and which moves with the progress, hidden when the whole text
-  fits (`PrompterPanelView.sideProgressThumb`; it replaced Reading Line's bar
-  under the text, Anton, 2026-12-02);
+  fits (`PrompterPanelView.sideProgressThumb`; it replaced the old Reading Line
+  style's bar under the text, Anton, 2026-12-02);
   font: the presets (Auto, SF Pro, SF Pro Rounded, New York, Helvetica Neue, Avenir Next,
   SF Mono) or any family installed on the Mac (`fontFamily`, empty for a preset;
   a family that is gone falls back to the preset), picked in a dropdown with
@@ -4688,14 +4696,14 @@ people who already have Hop get it hidden once, on the update that brings it.
   line spacing 1.2-1.8 (1.4); panel width 480-900 pt (700; 480 holds the ten control
   buttons with the longest speed label of any language) and height 120-320 pt
   (200). On the settings page the style is a row of Hop's chips (`SettingChip`),
-  all four in sight (Anton, 2026-12-02). Changes show on the open panel at once. "Reset look" restores all of
+  both in sight (Anton, 2026-12-02). Changes show on the open panel at once. "Reset look" restores all of
   them and leaves the speed and the scripts alone.
 - **Where to change the look.** The text-size button ("Aa", `textformat.size`;
   sliders read as general settings, Anton, 2026-12-02) in the hover controls
   opens Hop's own menu under it (`PrompterLookMenu` in a non-activating panel,
   so the app being presented from keeps focus): style, material and tint as
-  rows of Hop's chips, background density, size, the marks (Reading Line) as
-  Hop's sliders, Hop's switch for the side progress bar, and "All settings…".
+  rows of Hop's chips, background density, Hop's switch for the reading line
+  and a slider for its marks, size, Hop's switch for the side progress bar, and "All settings…".
   A system menu with a segmented switcher did not look like Hop (Anton,
   2026-12-02). The settings page shares the same rows (`PrompterLookRows`). A
   click outside, Esc or the button again closes it. "All settings…"

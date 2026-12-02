@@ -1319,7 +1319,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             window.contentViewController = host
             window.contentMinSize = NSSize(width: 560, height: 320)
             // Assigning the controller shrinks the window to the view's zero fitting size.
-            window.setContentSize(NSSize(width: 760, height: 480))
+            window.setContentSize(PrompterScriptsPlacement.contentSize)
             window.center()
             prompterScriptsWindow = window
             NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
@@ -1327,6 +1327,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         guard let window = prompterScriptsWindow else { return }
+        if !window.isVisible { PrompterScriptsPlacement.place(window) }
         window.appearance = NSAppearance(named: Theme.isDark ? .darkAqua : .aqua)
         prompterScriptsModel?.select(prompterScriptsModel?.selectedID ?? model.prompter.scripts.first?.id)
         enterDockMode()

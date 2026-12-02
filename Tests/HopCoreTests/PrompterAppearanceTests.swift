@@ -40,7 +40,7 @@ final class PrompterAppearanceTests: XCTestCase {
     func testSavedLookComesBackAndStaleValuesAreClamped() {
         let defaults = suite()
         var look = PrompterAppearance()
-        look.style = .readingLine; look.font = .newYork; look.size = 36; look.weight = 700
+        look.style = .glass; look.readingLine = true; look.font = .newYork; look.size = 36; look.weight = 700
         look.sideProgress = false; look.marks = 30; look.fontFamily = "Georgia"
         look.material = .clear; look.tone = .light; look.anchor = .bottomTrailing
         look.save(to: defaults)
@@ -54,6 +54,25 @@ final class PrompterAppearanceTests: XCTestCase {
         XCTAssertEqual(loaded.marks, 100)
         XCTAssertFalse(loaded.sideProgress)
         XCTAssertEqual(loaded.style, .island, "an unknown style falls back to the default")
+    }
+
+    func testFormerHazeAndReadingLineStylesLoadAsGlass() {
+        let defaults = suite()
+        defaults.set("haze", forKey: PrompterAppearance.Key.style)
+        XCTAssertEqual(PrompterAppearance.load(from: defaults).style, .glass)
+        XCTAssertFalse(PrompterAppearance.load(from: defaults).readingLine)
+        defaults.set("readingLine", forKey: PrompterAppearance.Key.style)
+        XCTAssertEqual(PrompterAppearance.load(from: defaults).style, .glass)
+        XCTAssertTrue(PrompterAppearance.load(from: defaults).readingLine)
+    }
+
+    func testTheDensityScalesTheBlur() {
+        var look = PrompterAppearance()
+        look.material = .blur
+        look.dim = 100
+        XCTAssertEqual(look.blurRadius, Double(PrompterMaterial.blur.blurRadius))
+        look.dim = 20
+        XCTAssertEqual(look.blurRadius, Double(PrompterMaterial.blur.blurRadius) * 0.2, accuracy: 0.001)
     }
 
     func testAnchorsSpanTheFreeAreaInsideTheMargin() {
@@ -76,7 +95,7 @@ final class PrompterAppearanceTests: XCTestCase {
         let defaults = suite()
         defaults.set(30, forKey: "prompterSpeed")
         var look = PrompterAppearance()
-        look.style = .haze; look.size = 40; look.sideProgress = false; look.marks = 0
+        look.style = .glass; look.readingLine = true; look.size = 40; look.sideProgress = false; look.marks = 0
         look.save(to: defaults)
         PrompterAppearance.reset(in: defaults)
         XCTAssertEqual(PrompterAppearance.load(from: defaults), PrompterAppearance())
@@ -136,13 +155,5 @@ final class PrompterAppearanceTests: XCTestCase {
         let forward = PrompterReadingLine.readCount(middles: middles, offset: 60, viewportHeight: 200)
         let back = PrompterReadingLine.readCount(middles: middles, offset: 0, viewportHeight: 200)
         XCTAssertGreaterThan(forward, back)
-    }
-
-    func testClockShowsRemainingTime() {
-        XCTAssertEqual(PrompterReadingLine.clock(seconds: 0), "0:00")
-        XCTAssertEqual(PrompterReadingLine.clock(seconds: 53.2), "0:54")
-        XCTAssertEqual(PrompterReadingLine.clock(seconds: 600), "10:00")
-        XCTAssertEqual(PrompterReadingLine.clock(seconds: 3725), "1:02:05")
-        XCTAssertEqual(PrompterReadingLine.clock(seconds: -4), "0:00")
     }
 }

@@ -31,8 +31,6 @@ final class PrompterController: ObservableObject {
     /// Points scrolled, kept by the window's scroll; written every frame, so not published.
     var offset: Double = 0
     private(set) var progress: Double = 0
-    /// Seconds of reading left at the current speed, for the collapsed Reading Line plate.
-    private(set) var remainingSeconds: Double = 0
     /// Place remembered from the last run, taken by the window when it first lays the text out.
     private var restoredProgress: Double?
     /// Set by every rewind; the window applies it to its own scroll and clears it.
@@ -153,10 +151,9 @@ final class PrompterController: ObservableObject {
         windowing?.render()
     }
 
-    func report(offset: Double, progress: Double, remaining: Double = 0) {
+    func report(offset: Double, progress: Double) {
         self.offset = offset
         self.progress = progress
-        remainingSeconds = remaining
     }
 
     // MARK: Appearance

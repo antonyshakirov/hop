@@ -1163,19 +1163,24 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         // SPEC: docs/spec.md — "What a running clock costs": a tick changes the digits, not the icon.
         let iconChanged = button.image == nil || look.composition != lastLook?.composition
             || look.base != lastLook?.base || look.dark != lastLook?.dark || look.iconOnly != lastLook?.iconOnly
+            || look.title.isEmpty != lastLook?.title.isEmpty
         lastLook = look
         button.toolTip = look.tooltip.isEmpty ? "HOP" : look.tooltip
         button.setAccessibilityLabel(button.toolTip)
 
         if iconChanged {
-            button.image = look.iconOnly ? MenuBarIcon.plainDialTemplate : look.base.map {
+            let icon = look.iconOnly ? MenuBarIcon.plainDialTemplate : look.base.map {
                 MenuBarIcon.compose(look.composition, base: $0, dark: look.dark)
             } ?? MenuBarIcon.dialTemplate
+            // WORKAROUND: the status bar cell centres its content whatever `alignment` says, so with an
+            // accessory an icon alone would sit under it. A full-width image keeps the icon in the left part.
+            button.image = shownAccessory != nil && look.title.isEmpty
+                ? Self.leadingPadded(icon, slot: baseWidth, totalWidth: desiredWidth) : icon
             button.imagePosition = .imageLeft
+            button.imageScaling = .scaleNone
         }
 
         statusItem.length = desiredWidth
-        // Left-aligned while the accessory is in, or the cell would centre the icon over both.
         button.alignment = shownAccessory == nil ? .center : .left
         if let accessory = shownAccessory {
             accessory.frame.origin = NSPoint(x: baseWidth, y: ((button.bounds.height - accessory.frame.height) / 2).rounded())
@@ -1187,6 +1192,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             button.attributedTitle = Self.barLabel(
                 look.title, glyph: look.glyph, opacity: look.opacity,
                 appearance: button.effectiveAppearance, font: mono, leadingGap: leadingGap)
+            if shownAccessory != nil { padTitleTrailing(button, totalWidth: desiredWidth) }
         }
         #if DEBUG
         if PanelFrameLog.enabled {
@@ -1194,6 +1200,27 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         }
         #endif
 
+    }
+
+    /// The icon drawn in the left `slot` of a transparent canvas as wide as the item.
+    static func leadingPadded(_ icon: NSImage?, slot: CGFloat, totalWidth: CGFloat) -> NSImage? {
+        guard let icon else { return nil }
+        let padded = NSImage(size: NSSize(width: totalWidth, height: icon.size.height), flipped: false) { _ in
+            icon.draw(in: NSRect(x: ((slot - icon.size.width) / 2).rounded(), y: 0, width: icon.size.width, height: icon.size.height))
+            return true
+        }
+        padded.isTemplate = icon.isTemplate
+        return padded
+    }
+
+    /// Image and reading are centred as one group; trailing space as wide as the slack pushes the group to the left edge.
+    private func padTitleTrailing(_ button: NSStatusBarButton, totalWidth: CGFloat) {
+        guard let cell = button.cell, button.attributedTitle.length > 0 else { return }
+        let slack = cell.imageRect(forBounds: NSRect(x: 0, y: 0, width: totalWidth, height: 22)).minX * 2
+        guard slack > 0 else { return }
+        let title = NSMutableAttributedString(attributedString: button.attributedTitle)
+        title.addAttribute(.kern, value: slack, range: NSRange(location: title.length - 1, length: 1))
+        button.attributedTitle = title
     }
 
     private func contentWidth(for look: Look) -> CGFloat {

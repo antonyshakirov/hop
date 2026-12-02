@@ -1,9 +1,19 @@
 import Foundation
 
 public enum PrompterStyle: String, CaseIterable, Sendable {
-    case island, glass, haze, readingLine
+    case island, glass
 
-    public var sitsUnderMenuBar: Bool { self == .glass || self == .readingLine }
+    public var sitsUnderMenuBar: Bool { self == .glass }
+
+    /// Haze and Reading Line were styles until 2026-12-02; Haze became Glass, Reading Line the
+    /// `readingLine` switch. SPEC: docs/spec.md — "Prompter", styles.
+    static func stored(_ raw: String) -> (style: PrompterStyle, readingLine: Bool)? {
+        switch raw {
+        case "haze": (.glass, false)
+        case "readingLine": (.glass, true)
+        default: PrompterStyle(rawValue: raw).map { ($0, false) }
+        }
+    }
 }
 
 /// How strongly the screen behind a glass card is blurred. SPEC: docs/spec.md — "Prompter", materials.
@@ -88,11 +98,13 @@ public struct PrompterAppearance: Equatable, Sendable {
     public var panelHeight = 200 { didSet { panelHeight = Self.clamp(panelHeight, Self.panelHeightRange) } }
     /// A thin bar at the card's side: where the reading is and how much text is left.
     public var sideProgress = true
-    /// Reading Line: opacity of the marks at the reading level, 0 hides them.
+    /// Lights each line as it reaches the reading level and shows marks there, in any style.
+    public var readingLine = false
+    /// Opacity of the reading-line marks, 0 hides them.
     public var marks = 50 { didSet { marks = Self.clamp(marks, Self.marksRange) } }
     public var material: PrompterMaterial = .blur
     public var tone: PrompterTone = .dark
-    /// Glass, Haze and Reading Line only: the Island always hangs from the notch.
+    /// Glass only: the Island always hangs from the notch.
     public var anchor: PrompterAnchor = .top
 
     public init() {}
@@ -106,6 +118,8 @@ public struct PrompterAppearance: Equatable, Sendable {
     }
 
     public var dimAlpha: Double { Double(dim) / 100 }
+    /// The density drives the blur too: a thin background barely blurs, a dense one fully.
+    public var blurRadius: Double { Double(material.blurRadius) * dimAlpha }
     public var marksAlpha: Double { Double(marks) / 100 }
     public var textAlpha: Double { Double(brightness) / 100 }
     public var aheadAlpha: Double { textAlpha * 0.36 }
@@ -137,13 +151,18 @@ public struct PrompterAppearance: Equatable, Sendable {
         public static let material = "prompterMaterial"
         public static let tone = "prompterTone"
         public static let anchor = "prompterAnchor"
+        public static let readingLine = "prompterReadingLine"
         public static let all = [style, dim, brightness, font, fontFamily, size, weight, letterWidth, lineSpacing, panelWidth, panelHeight,
-                                 sideProgress, marks, material, tone, anchor]
+                                 sideProgress, marks, material, tone, anchor, readingLine]
     }
 
     public static func load(from defaults: UserDefaults) -> PrompterAppearance {
         var look = PrompterAppearance()
-        if let raw = defaults.string(forKey: Key.style), let style = PrompterStyle(rawValue: raw) { look.style = style }
+        if let raw = defaults.string(forKey: Key.style), let stored = PrompterStyle.stored(raw) {
+            look.style = stored.style
+            look.readingLine = stored.readingLine
+        }
+        if let value = defaults.object(forKey: Key.readingLine) as? Bool { look.readingLine = value }
         if let raw = defaults.string(forKey: Key.font), let font = PrompterFontChoice(rawValue: raw) { look.font = font }
         if let family = defaults.string(forKey: Key.fontFamily) { look.fontFamily = family }
         if let raw = defaults.string(forKey: Key.material), let value = PrompterMaterial(rawValue: raw) { look.material = value }
@@ -177,6 +196,7 @@ public struct PrompterAppearance: Equatable, Sendable {
         defaults.set(panelHeight, forKey: Key.panelHeight)
         defaults.set(sideProgress, forKey: Key.sideProgress)
         defaults.set(marks, forKey: Key.marks)
+        defaults.set(readingLine, forKey: Key.readingLine)
         defaults.set(material.rawValue, forKey: Key.material)
         defaults.set(tone.rawValue, forKey: Key.tone)
         defaults.set(anchor.rawValue, forKey: Key.anchor)
@@ -199,11 +219,5 @@ public enum PrompterReadingLine {
             if middles[mid] <= mark { low = mid + 1 } else { high = mid }
         }
         return low
-    }
-
-    public static func clock(seconds: Double) -> String {
-        let total = max(0, Int(seconds.rounded(.up)))
-        let (h, m, s) = (total / 3600, total % 3600 / 60, total % 60)
-        return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
     }
 }

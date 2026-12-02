@@ -163,6 +163,18 @@ final class PrompterControllerTests: XCTestCase {
         XCTAssertGreaterThan(PrompterMaterial.clear.blurRadius, 0)
     }
 
+    func testAThinnerBackgroundHasAFainterEdge() {
+        var look = PrompterAppearance()
+        look.style = .glass
+        look.material = .clear
+        look.dim = 100
+        let dense = PrompterPanelView.glassEdge(look)
+        look.dim = 20
+        let thin = PrompterPanelView.glassEdge(look)
+        XCTAssertLessThan(thin.hairline, dense.hairline)
+        XCTAssertLessThan(thin.sheen, dense.sheen)
+    }
+
     func testALightTintTakesDarkText() {
         var look = PrompterAppearance()
         look.style = .glass
@@ -323,6 +335,17 @@ final class PrompterControllerTests: XCTestCase {
         XCTAssertEqual(prompter.library.load(id: script.id)?.text, "hello there")
     }
 
+    func testScriptsModelDeleteRemovesTheScriptAndItsSelection() throws {
+        let prompter = make()
+        let first = prompter.createScript(title: "a", text: "x")!
+        let model = PrompterScriptsModel(prompter: prompter)
+        model.select(first.id)
+        model.delete(first.id)
+        XCTAssertFalse(model.actionFailed)
+        XCTAssertFalse(prompter.scripts.contains { $0.id == first.id })
+        XCTAssertNil(prompter.library.load(id: first.id))
+    }
+
     func testFailedDeleteAndRenameAreReported() throws {
         let prompter = make()
         let script = prompter.createScript(title: "a", text: "x")!
@@ -395,7 +418,7 @@ final class PrompterControllerTests: XCTestCase {
         _ = prompter.createScript(title: "A", text: "one two three")
         prompter.show(id: "A")
         prompter.faster()
-        prompter.report(offset: 120, progress: 0.4, remaining: 33)
+        prompter.report(offset: 120, progress: 0.4)
         let speed = prompter.speed
         for style in PrompterStyle.allCases {
             prompter.updateAppearance { $0.style = style }
@@ -422,7 +445,7 @@ final class PrompterControllerTests: XCTestCase {
         _ = prompter.createScript(title: "Keep", text: "text")
         prompter.faster()
         let speed = prompter.speed
-        prompter.updateAppearance { $0.style = .haze; $0.weight = 700; $0.panelWidth = 800 }
+        prompter.updateAppearance { $0.style = .glass; $0.readingLine = true; $0.weight = 700; $0.panelWidth = 800 }
         prompter.resetLook()
         XCTAssertEqual(prompter.appearance, PrompterAppearance())
         XCTAssertEqual(prompter.speed, speed)
