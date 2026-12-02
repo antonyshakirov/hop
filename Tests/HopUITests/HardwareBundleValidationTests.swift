@@ -37,4 +37,12 @@ final class HardwareBundleValidationTests: XCTestCase {
         try process.run(); process.waitUntilExit()
         guard process.terminationStatus == 0 else { throw CocoaError(.executableRuntimeMismatch) }
     }
+
+    // SPEC: docs/spec.md — Protected lid sessions (the service is never starved)
+    func testTheHardwareServiceIsNotLaunchedAsABackgroundProcess() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: repo.appendingPathComponent("scripts/com.antonshakirov.minimo.hardware.plist"))
+        let plist = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+        XCTAssertEqual(plist["ProcessType"] as? String, "Standard")
+    }
 }
