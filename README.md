@@ -213,11 +213,11 @@ See [docs/automation.md](docs/automation.md).
 
 Keeps the Mac awake from 15 minutes to ∞. “display stays on” also keeps the screen lit.
 
-The lid button toggles closed-lid mode independently of Awake. it does not select ∞ or change the timer. amber means active.
+The lid button turns on closed-lid mode. It does not select ∞ or change the timer. Amber means active.
 
-With the lid closed, the mode turns off after the system sleep timeout if no application keeps the Mac awake. macOS then decides when to sleep; manual fans keep their mode.
+Closed-lid mode lasts until the Mac would fall asleep on its own: when the Awake timer runs out or you turn Awake off, the mode turns off with it. Opening and closing the lid never turns it off. It also ends when you turn it off, quit Hop, or the Mac really sleeps or shuts down.
 
-Closed-lid mode runs through a background service approved once in System Settings. the service restores sleep and fan control on its own: at 10% battery on battery power, when macOS reports overheating, right after Hop quits or crashes, and after 90 seconds if Hop stops responding.
+Closed-lid mode runs through a background service approved once in System Settings. The service restores sleep and fan control on its own: at 10% battery on battery power, when macOS reports overheating, and right after Hop quits or crashes.
 
 Updates wait until closed-lid mode and manual fan control are off. use the Mac on a firm, ventilated surface.
 

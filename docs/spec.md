@@ -1283,9 +1283,11 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
 - Lid: the laptop button enables the protected lid session through the bundled
   hardware service. First use may need administrator approval in Login Items &
   Extensions; it never installs a new sudoers rule. Lid and Awake are independent:
-  enabling lid mode never starts Awake or chooses infinity. Turning Awake off,
-  expiring its timer, or changing its duration does not release or retime the lid
-  lease. The lid indicator shows the requested state immediately and returns to
+  enabling lid mode never starts Awake or chooses infinity. Changing Awake's
+  duration does not release or retime the lid lease; the end of a running Awake
+  session (its timer expires or Anton turns it off) ends lid mode too — see
+  "Lid mode ends with Awake". An Awake off while Awake is already off leaves a
+  lid-only session alone. The lid indicator shows the requested state immediately and returns to
   the confirmed state if the service refuses. Explicit lid-off and quitting release its override.
   Safety cutoffs remain independent of both UI controls: a cutoff or expiry of
   the lid lease leaves Awake and its deadline unchanged.
@@ -1299,6 +1301,15 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
   last heartbeat is 90 s old at wake (the first request after wake cannot renew
   it) or a shutdown, whose leftover override the service restores at
   its next launch. This replaces the ordinary idle release of 2026-11-17.
+- **Lid mode ends with Awake — Anton, 2026-12-02.** While lid mode holds
+  `disablesleep`, the Mac can never sleep, so "until the Mac really sleeps"
+  never came and the lid stayed on for days after Awake had ended. The moment
+  the Mac would fall asleep on its own is the end of Awake: when a running Awake
+  session expires or is turned off (panel, menu, hotkey, agent command), Hop
+  releases the lid lease in the same step. Switching to another duration keeps
+  it; an update relaunch is blocked by an active lid anyway. A lid session
+  started without Awake still ends only through lid-off, a cutoff, a real sleep
+  or quitting (`ProtectedLidIntentTests`).
 - **Keep awake survives an update** (Anton, 2026-10-01; revised 2026-10-25
   and protected-service agreement, 2026-11-15). Timed awake and all active or
   unresolved hardware overrides defer installation. Endless ordinary awake can
