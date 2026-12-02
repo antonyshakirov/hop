@@ -4571,12 +4571,14 @@ people who already have Hop get it hidden once, on the update that brings it.
   writes one script in the interface language that explains the prompter (play,
   reading line, speed, scripts, hidden from screen sharing) and puts it up. It
   is an ordinary script: once deleted it never comes back.
-- **The soft edges** of the text area are 18 pt bands at its very top and
-  bottom, the same in every style and at any panel height
-  (`PrompterPanelView.edgeFade`). The text starts 18 pt below the top, so at
-  the start of a script the first line is fully bright, never in the fade
-  (Anton, 2026-12-02: the first line sat in the fade and the bottom one began
-  too early).
+- **The soft edges** of the text area: 10 pt at the top
+  (`PrompterPanelView.topFade`), and at the bottom an eased (smoothstep) fade
+  44 pt tall that ends at the card's very edge (`bottomFadeHeight`; Haze keeps
+  its own margin, Reading Line keeps 18 pt for its progress bar), the same at any panel height. The text starts just under the
+  top band, 8 pt below the card's top (Island: 4 pt below the black), so at the
+  start of a script the first line is fully bright and close to the top
+  (Anton, 2026-12-02: first the first line sat in the fade; then the text began
+  too low and the bottom fade was abrupt and stopped well short of the edge).
 - **The hover controls** lie over the text; the text does not move when they
   appear or go (Anton, 2026-12-01): the text area keeps its size, so the end of the
   script, the reading level and the fade stay put. A speed change shows only in the controls' own label, nothing pops up
@@ -4615,7 +4617,10 @@ people who already have Hop get it hidden once, on the update that brings it.
   that ends at the card's bottom edge, with no flat band before it (Anton,
   2026-12-02: the 73 pt fade looked abrupt), bottom
   corners 26. Frosted Glass is a blurred card 8 pt under the menu bar (radius
-  20, hairline, shadow) with its controls on their own plate below. Haze has no
+  20, hairline) with its controls on their own plate below. Its shadow is the
+  window's own, drawn by the system from the card's shape: a drawn shadow
+  needed an empty margin around the card that showed as a grey square and
+  caught the clicks meant for the windows under it (Anton, 2026-12-02). Haze has no
   card: a radial dimming, 200 pt wider and 60 pt taller than the panel, that
   fades into the screen, with a soft shadow under the text. Reading Line is a
   dark card under the menu bar with two marks at the reading level and a 3 pt

@@ -103,6 +103,17 @@ final class PrompterControllerTests: XCTestCase {
         XCTAssertEqual(PrompterPanelView.islandFade.last ?? 0, 1, accuracy: 0.0001)
     }
 
+    func testTextFadeEndsAtTheBottomEdgeAndTheTopBandIsShort() {
+        let stops = PrompterPanelView.textMaskLocations(height: 200).map(\.doubleValue)
+        XCTAssertEqual(stops.count, 2 + PrompterPanelView.bottomFade.count)
+        XCTAssertEqual(stops[1], PrompterPanelView.topFade / 200, accuracy: 0.0001)
+        XCTAssertEqual(stops[2], 1 - PrompterPanelView.bottomFadeHeight / 200, accuracy: 0.0001)
+        XCTAssertEqual(stops.last ?? 0, 1, accuracy: 0.0001)
+        XCTAssertEqual(stops, stops.sorted())
+        let short = PrompterPanelView.textMaskLocations(height: 40).map(\.doubleValue)
+        XCTAssertEqual(short, short.sorted())
+    }
+
     func testModuleOffClosesAndReleasesKeys() {
         let prompter = make()
         prompter.expand()

@@ -12,8 +12,6 @@ enum PrompterGeometry {
     static let menuBarGap: CGFloat = 8
     static let glassPlateGap: CGFloat = 10
     static let glassPlateHeight: CGFloat = 38
-    /// Room beside a glass card for its shadow.
-    static let glassShadowMargin: CGFloat = 40
     static let linePlateGap: CGFloat = 8
     static let linePlateHeight: CGFloat = 36
     static let hazeExtraWidth: CGFloat = 200
@@ -51,7 +49,7 @@ enum PrompterGeometry {
         let width = CGFloat(look.panelWidth), height = CGFloat(look.panelHeight)
         switch look.style {
         case .island: return NSSize(width: width, height: height)
-        case .glass: return NSSize(width: width + glassShadowMargin * 2, height: height + glassPlateGap + glassPlateHeight)
+        case .glass: return NSSize(width: width, height: height + glassPlateGap + glassPlateHeight)
         case .haze: return NSSize(width: width + hazeExtraWidth, height: height + hazeExtraHeight)
         case .readingLine: return NSSize(width: width, height: height + linePlateGap + linePlateHeight)
         }
@@ -136,6 +134,9 @@ final class PrompterWindowController: NSObject, PrompterWindowing {
         self.panel = panel
         let look = controller.appearance
         let animate = panel.isVisible && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        // The window server draws the glass card's shadow from what is painted, so it never takes clicks
+        // the way a drawn one does in the empty window around the card. Set before the resize animates.
+        panel.hasShadow = controller.state == .expanded && look.style == .glass
         switch controller.state {
         case .expanded:
             expanded.apply(active: true, screen: screen)
@@ -152,6 +153,7 @@ final class PrompterWindowController: NSObject, PrompterWindowing {
         }
         panel.ignoresMouseEvents = controller.state == .expanded && controller.clickThrough
         panel.orderFrontRegardless()
+        panel.invalidateShadow()
     }
 
     private func place(_ panel: PrompterPanel, content: NSView, frame: NSRect, animate: Bool) {

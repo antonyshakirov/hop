@@ -148,12 +148,12 @@ final class FirstClickButton: NSButton {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
-/// A rounded plate: blurred background, a colour over it, optionally a hairline and a shadow.
+/// A rounded plate: blurred background, a colour over it, optionally a hairline.
 final class PrompterBlurPlate: NSView {
     private let blur = NSVisualEffectView()
     private let tint = NSView()
 
-    init(tint colour: NSColor, radius: CGFloat, blurred: Bool = true, hairline: Bool = false, shadow: Bool = false) {
+    init(tint colour: NSColor, radius: CGFloat, blurred: Bool = true, hairline: Bool = false) {
         super.init(frame: .zero)
         wantsLayer = true
         blur.material = .hudWindow
@@ -163,6 +163,9 @@ final class PrompterBlurPlate: NSView {
         blur.wantsLayer = true
         blur.layer?.cornerRadius = radius
         blur.layer?.masksToBounds = true
+        // The window server takes a behind-window material as a rectangle unless it has a mask image,
+        // and the window's shadow follows that shape.
+        if radius > 0 { blur.maskImage = Self.roundedMask(radius) }
         blur.isHidden = !blurred
         tint.wantsLayer = true
         tint.layer?.cornerRadius = radius
@@ -171,17 +174,23 @@ final class PrompterBlurPlate: NSView {
             tint.layer?.borderWidth = 0.5
             tint.layer?.borderColor = NSColor.white.withAlphaComponent(0.16).cgColor
         }
-        if shadow, let layer {
-            layer.shadowColor = NSColor.black.cgColor
-            layer.shadowOpacity = 0.35
-            layer.shadowRadius = 25
-            layer.shadowOffset = CGSize(width: 0, height: -18)
-        }
         addSubview(blur)
         addSubview(tint)
     }
 
     required init?(coder: NSCoder) { fatalError() }
+
+    private static func roundedMask(_ radius: CGFloat) -> NSImage {
+        let side = radius * 2 + 1
+        let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+            NSColor.black.setFill()
+            NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
+            return true
+        }
+        image.capInsets = NSEdgeInsets(top: radius, left: radius, bottom: radius, right: radius)
+        image.resizingMode = .stretch
+        return image
+    }
 
     func update(tint colour: NSColor) {
         tint.layer?.backgroundColor = colour.cgColor
@@ -197,10 +206,6 @@ final class PrompterBlurPlate: NSView {
         super.layout()
         blur.frame = bounds
         tint.frame = bounds
-        if layer?.shadowOpacity ?? 0 > 0 {
-            layer?.shadowPath = CGPath(roundedRect: bounds, cornerWidth: tint.layer?.cornerRadius ?? 0,
-                                       cornerHeight: tint.layer?.cornerRadius ?? 0, transform: nil)
-        }
     }
 }
 

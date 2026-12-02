@@ -213,7 +213,8 @@ final class PrompterPanelView: NSView {
         }
         remakeSurfaces()
 
-        textMask.colors = [NSColor.clear.cgColor, black.cgColor, black.cgColor, NSColor.clear.cgColor]
+        textMask.colors = [NSColor.clear.cgColor, black.cgColor, black.cgColor]
+            + Self.bottomFade.dropFirst().map { black.withAlphaComponent(1 - $0).cgColor }
         textMask.startPoint = CGPoint(x: 0.5, y: 1)
         textMask.endPoint = CGPoint(x: 0.5, y: 0)
 
@@ -238,7 +239,7 @@ final class PrompterPanelView: NSView {
 
     private func hoverTip(_ button: PrompterButton, _ inside: Bool) {
         tipTimer?.invalidate()
-        guard inside else { tip.isHidden = true; return }
+        guard inside else { tip.isHidden = true; window?.invalidateShadow(); return }
         tipTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: false) { [weak self, weak button] _ in
             MainActor.assumeIsolated {
                 guard let self, let button, self.isHovering, button.window != nil else { return }
@@ -263,6 +264,7 @@ final class PrompterPanelView: NSView {
         let above = plate.frame.maxY + 6
         let y = above + size.height <= bounds.height - 4 ? above : plate.frame.minY - 6 - size.height
         tip.frame.origin = NSPoint(x: x.rounded(), y: y.rounded())
+        window?.invalidateShadow()
     }
 
     private func remakeSurfaces() {
@@ -271,7 +273,7 @@ final class PrompterPanelView: NSView {
         switch look.style {
         case .glass:
             card = PrompterBlurPlate(tint: NSColor(red: 22 / 255, green: 22 / 255, blue: 26 / 255, alpha: dim),
-                                     radius: 20, hairline: true, shadow: true)
+                                     radius: 20, hairline: true)
         case .readingLine:
             card = PrompterBlurPlate(tint: NSColor(red: 10 / 255, green: 10 / 255, blue: 12 / 255, alpha: dim), radius: 16)
         case .island, .haze:
@@ -349,9 +351,25 @@ final class PrompterPanelView: NSView {
         }
     }
 
-    /// Height of the soft edge at the top and bottom of the text, in points.
-    /// The text starts below the top one, so the first line is never in it.
-    static let edgeFade: Double = 18
+    /// Height of the soft edge at the top of the text, in points.
+    /// The text starts below it, so the first line is never in it.
+    static let topFade: Double = 10
+    /// Height of the soft edge at the bottom; it ends at the card's very edge.
+    static let bottomFadeHeight: Double = 44
+    /// How far the text has faded at evenly spaced stops up from the bottom fade's start; smoothstep.
+    static let bottomFade: [CGFloat] = (0...6).map { step in
+        let t = CGFloat(step) / 6
+        return t * t * (3 - 2 * t)
+    }
+
+    /// Mask stops along the text area, top to bottom, matching `textMask.colors`.
+    static func textMaskLocations(height: Double) -> [NSNumber] {
+        let height = max(1, height)
+        let top = min(0.3, topFade / height)
+        let start = max(top, 1 - min(0.5, bottomFadeHeight / height))
+        let steps = Double(bottomFade.count - 1)
+        return [0, NSNumber(value: top)] + bottomFade.indices.map { NSNumber(value: start + (1 - start) * Double($0) / steps) }
+    }
 
     /// How far the Island's black has faded towards the chosen dim at evenly spaced stops; smoothstep, so it has no visible edge.
     static let islandFade: [CGFloat] = [0, 0] + (1...8).map { step in
@@ -369,10 +387,10 @@ final class PrompterPanelView: NSView {
     private var viewportInsets: (top: CGFloat, bottom: CGFloat, side: CGFloat) {
         // Fixed whatever the hover: the controls lie over the text, which must not move.
         switch look.style {
-        case .island: return (topBlack + 7, 16, 36)
-        case .glass: return (18, 18, 32)
-        case .haze: return (topBlack + 7, 60, 100)
-        case .readingLine: return (14, 22, 40)
+        case .island: return (topBlack + 4, 0, 36)
+        case .glass: return (8, 0, 32)
+        case .haze: return (topBlack + 4, 60, 100)
+        case .readingLine: return (8, 18, 40)
         }
     }
 
@@ -398,13 +416,12 @@ final class PrompterPanelView: NSView {
                                 width: rect.width - inset.side * 2,
                                 height: rect.height - inset.top - inset.bottom)
         canvas.frame = viewport.bounds
-        canvas.leadIn = Self.edgeFade
+        canvas.leadIn = Self.topFade
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         textMask.frame = viewport.bounds
         let height = max(1, Double(viewport.bounds.height))
-        textMask.locations = [0, NSNumber(value: min(0.5, Self.edgeFade / height)),
-                              NSNumber(value: max(0.5, 1 - Self.edgeFade / height)), 1]
+        textMask.locations = Self.textMaskLocations(height: height)
         decor.frame = bounds
         layoutReadingLineParts(rect)
         CATransaction.commit()
@@ -418,7 +435,7 @@ final class PrompterPanelView: NSView {
 
     private func layoutReadingLineParts(_ rect: NSRect) {
         guard look.style == .readingLine else { return }
-        let top = rect.maxY - 14 - (rect.height - 36) * PrompterScroll.readingLevel
+        let top = viewport.frame.maxY - viewport.bounds.height * PrompterScroll.readingLevel
         marks[0].frame = CGRect(x: rect.minX + 16, y: top - 1, width: 8, height: 2)
         marks[1].frame = CGRect(x: rect.maxX - 16 - 8, y: top - 1, width: 8, height: 2)
         progressTrack.frame = CGRect(x: rect.minX + 40, y: rect.minY + 10, width: rect.width - 80, height: 3)
@@ -558,7 +575,11 @@ final class PrompterPanelView: NSView {
 
     private func refreshBadge() {
         endBadge.stringValue = PrompterCopy.text(.endOfText, language)
-        endBadge.isHidden = !(isHovering && controller.current != nil && scroll.atEnd && scroll.maxOffset > 0)
+        let hidden = !(isHovering && controller.current != nil && scroll.atEnd && scroll.maxOffset > 0)
+        if endBadge.isHidden != hidden {
+            endBadge.isHidden = hidden
+            window?.invalidateShadow()
+        }
     }
 
     // MARK: Hover
@@ -615,6 +636,7 @@ final class PrompterPanelView: NSView {
             controls.alphaValue = target
             shown.isHidden = !value
             controls.isHidden = !value
+            window?.invalidateShadow()
         } else {
             NSAnimationContext.runAnimationGroup({ context in
                 context.duration = 0.16
@@ -622,9 +644,12 @@ final class PrompterPanelView: NSView {
                 controls.animator().alphaValue = target
             }, completionHandler: { [weak self] in
                 MainActor.assumeIsolated {
-                    guard let self, !self.isHovering else { return }
-                    self.plate.isHidden = true
-                    self.controls.isHidden = true
+                    guard let self else { return }
+                    if !self.isHovering {
+                        self.plate.isHidden = true
+                        self.controls.isHidden = true
+                    }
+                    self.window?.invalidateShadow()
                 }
             })
         }
