@@ -4122,6 +4122,7 @@ struct PanelView: View {
         case "annotate": annotateSettings
         case "ocr": ocrSettings
         case "network": networkSettings
+        case "prompter": PrompterSettingsSection(prompter: model.prompter, lang: lang)
         default: EmptyView()
         }
     }

@@ -417,6 +417,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let prompterWindow = PrompterWindowController(controller: model.prompter)
         self.prompterWindow = prompterWindow
         model.prompter.windowing = prompterWindow
+        model.prompter.openModuleSettings = { [weak self] in
+            self?.model.settingsSectionRequest = SettingsSelection.module(PrompterController.moduleID).id
+            self?.showSettingsWindow()
+        }
         model.prompter.openScriptsWindow = { [weak self] in
             self?.showPrompterScriptsWindow()
         }

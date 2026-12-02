@@ -159,4 +159,61 @@ final class PrompterControllerTests: XCTestCase {
         XCTAssertNil(prompter.current)
         XCTAssertEqual(prompter.scripts.map(\.id), ["Mine"])
     }
+
+    // MARK: Appearance
+
+    func testAppearanceIsKeptAndComesBackOnTheNextLaunch() {
+        let prompter = make()
+        prompter.updateAppearance { $0.style = .glass; $0.size = 30; $0.dim = 80 }
+        let again = make()
+        XCTAssertEqual(again.appearance.style, .glass)
+        XCTAssertEqual(again.appearance.size, 30)
+        XCTAssertEqual(again.appearance.dim, 80)
+    }
+
+    func testStyleSwitchKeepsPlaceSpeedAndState() {
+        let prompter = make()
+        _ = prompter.createScript(title: "A", text: "one two three")
+        prompter.show(id: "A")
+        prompter.faster()
+        prompter.report(offset: 120, progress: 0.4, remaining: 33)
+        let speed = prompter.speed
+        for style in PrompterStyle.allCases {
+            prompter.updateAppearance { $0.style = style }
+            XCTAssertEqual(prompter.state, .expanded)
+            XCTAssertEqual(prompter.speed, speed)
+            XCTAssertEqual(prompter.offset, 120)
+            XCTAssertEqual(prompter.progress, 0.4)
+            XCTAssertEqual(prompter.current?.id, "A")
+        }
+    }
+
+    func testAnOpenPanelIsRedrawnAtOnceOnAChange() {
+        let prompter = make()
+        let window = CountingWindow()
+        prompter.windowing = window
+        prompter.updateAppearance { $0.size = 40 }
+        XCTAssertEqual(window.renders, 1)
+        prompter.updateAppearance { $0.size = 40 }
+        XCTAssertEqual(window.renders, 1, "a change that changes nothing draws nothing")
+    }
+
+    func testResetLookLeavesSpeedAndScriptsAlone() {
+        let prompter = make()
+        _ = prompter.createScript(title: "Keep", text: "text")
+        prompter.faster()
+        let speed = prompter.speed
+        prompter.updateAppearance { $0.style = .haze; $0.weight = 700; $0.panelWidth = 800 }
+        prompter.resetLook()
+        XCTAssertEqual(prompter.appearance, PrompterAppearance())
+        XCTAssertEqual(prompter.speed, speed)
+        XCTAssertEqual(prompter.scripts.map(\.id), ["Keep"])
+        XCTAssertEqual(make().appearance, PrompterAppearance())
+    }
+}
+
+@MainActor
+private final class CountingWindow: PrompterWindowing {
+    var renders = 0
+    func render() { renders += 1 }
 }

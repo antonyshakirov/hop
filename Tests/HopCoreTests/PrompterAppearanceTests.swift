@@ -1,0 +1,119 @@
+import XCTest
+@testable import HopCore
+
+/// SPEC: docs/spec.md — "Prompter", appearance.
+final class PrompterAppearanceTests: XCTestCase {
+    private func suite() -> UserDefaults {
+        let defaults = UserDefaults(suiteName: "prompter-look-\(UUID().uuidString)")!
+        return defaults
+    }
+
+    func testDefaultsMatchTheSpec() {
+        let look = PrompterAppearance()
+        XCTAssertEqual(look.style, .island)
+        XCTAssertEqual(look.font, .auto)
+        XCTAssertEqual([look.dim, look.brightness, look.size, look.weight, look.letterWidth],
+                       [62, 88, 24, 500, 100])
+        XCTAssertEqual([look.lineSpacing, look.panelWidth, look.panelHeight], [14, 620, 200])
+        XCTAssertEqual(look.dimAlpha, 0.62, accuracy: 0.0001)
+        XCTAssertEqual(look.textAlpha, 0.88, accuracy: 0.0001)
+        XCTAssertEqual(look.lineSpacingFactor, 1.4, accuracy: 0.0001)
+    }
+
+    func testEveryValueIsClampedToItsRange() {
+        var look = PrompterAppearance()
+        look.dim = 5; look.brightness = 500; look.size = 3; look.weight = 1000
+        look.letterWidth = 10; look.lineSpacing = 40; look.panelWidth = 100; look.panelHeight = 9000
+        XCTAssertEqual(look.dim, 20)
+        XCTAssertEqual(look.brightness, 100)
+        XCTAssertEqual(look.size, 16)
+        XCTAssertEqual(look.weight, 800)
+        XCTAssertEqual(look.letterWidth, 75)
+        XCTAssertEqual(look.lineSpacing, 18)
+        XCTAssertEqual(look.panelWidth, 420)
+        XCTAssertEqual(look.panelHeight, 320)
+        look.dim = 99; look.size = 100; look.weight = 0
+        XCTAssertEqual([look.dim, look.size, look.weight], [95, 48, 300])
+    }
+
+    func testSavedLookComesBackAndStaleValuesAreClamped() {
+        let defaults = suite()
+        var look = PrompterAppearance()
+        look.style = .readingLine; look.font = .newYork; look.size = 36; look.weight = 700
+        look.save(to: defaults)
+        XCTAssertEqual(PrompterAppearance.load(from: defaults), look)
+
+        defaults.set(7, forKey: PrompterAppearance.Key.dim)
+        defaults.set("nonsense", forKey: PrompterAppearance.Key.style)
+        let loaded = PrompterAppearance.load(from: defaults)
+        XCTAssertEqual(loaded.dim, 20)
+        XCTAssertEqual(loaded.style, .island, "an unknown style falls back to the default")
+    }
+
+    func testResetClearsTheLookOnly() {
+        let defaults = suite()
+        defaults.set(30, forKey: "prompterSpeed")
+        var look = PrompterAppearance()
+        look.style = .haze; look.size = 40
+        look.save(to: defaults)
+        PrompterAppearance.reset(in: defaults)
+        XCTAssertEqual(PrompterAppearance.load(from: defaults), PrompterAppearance())
+        XCTAssertEqual(defaults.integer(forKey: "prompterSpeed"), 30)
+    }
+
+    func testWeightScaleRisesWithWeight() {
+        var look = PrompterAppearance()
+        var last = -2.0
+        for weight in stride(from: 300, through: 800, by: 50) {
+            look.weight = weight
+            XCTAssertGreaterThan(look.weightScale, last)
+            last = look.weightScale
+        }
+        look.weight = 400
+        XCTAssertEqual(look.weightScale, 0, accuracy: 0.0001)
+    }
+
+    func testOnlySFProHasTheWidthAxis() {
+        XCTAssertTrue(PrompterFontChoice.sfPro.hasWidthAxis(autoUsesSystemFont: false))
+        XCTAssertTrue(PrompterFontChoice.auto.hasWidthAxis(autoUsesSystemFont: true))
+        XCTAssertFalse(PrompterFontChoice.auto.hasWidthAxis(autoUsesSystemFont: false))
+        for font in [PrompterFontChoice.sfRounded, .newYork, .helveticaNeue, .avenirNext, .sfMono] {
+            XCTAssertFalse(font.hasWidthAxis(autoUsesSystemFont: true), "\(font)")
+        }
+    }
+
+    func testAheadLinesAreDimmerThanReadOnes() {
+        var look = PrompterAppearance()
+        look.brightness = 100
+        XCTAssertEqual(look.aheadAlpha, 0.36, accuracy: 0.0001)
+    }
+
+    func testALineIsReadOnceItsMiddleReachesTheMarks() {
+        let middles = [10.0, 44.0, 78.0, 112.0, 146.0]
+        let viewport = 200.0
+        let mark = viewport * PrompterScroll.readingLevel
+        XCTAssertEqual(PrompterReadingLine.readCount(middles: middles, offset: 0, viewportHeight: viewport),
+                       middles.filter { $0 <= mark }.count)
+        XCTAssertEqual(PrompterReadingLine.readCount(middles: middles, offset: 0, viewportHeight: viewport), 3)
+        XCTAssertEqual(PrompterReadingLine.readCount(middles: middles, offset: 40, viewportHeight: viewport), 4)
+        XCTAssertEqual(PrompterReadingLine.readCount(middles: middles, offset: 1000, viewportHeight: viewport), 5)
+        XCTAssertEqual(PrompterReadingLine.readCount(middles: [], offset: 0, viewportHeight: viewport), 0)
+    }
+
+    func testScrollingBackMakesLinesGreyAgain() {
+        let middles = [10.0, 44.0, 78.0, 112.0]
+        let forward = PrompterReadingLine.readCount(middles: middles, offset: 60, viewportHeight: 200)
+        let back = PrompterReadingLine.readCount(middles: middles, offset: 0, viewportHeight: 200)
+        XCTAssertGreaterThan(forward, back)
+        XCTAssertTrue(PrompterReadingLine.isRead(lineMiddle: 112, offset: 60, viewportHeight: 200))
+        XCTAssertFalse(PrompterReadingLine.isRead(lineMiddle: 112, offset: 0, viewportHeight: 200))
+    }
+
+    func testClockShowsRemainingTime() {
+        XCTAssertEqual(PrompterReadingLine.clock(seconds: 0), "0:00")
+        XCTAssertEqual(PrompterReadingLine.clock(seconds: 53.2), "0:54")
+        XCTAssertEqual(PrompterReadingLine.clock(seconds: 600), "10:00")
+        XCTAssertEqual(PrompterReadingLine.clock(seconds: 3725), "1:02:05")
+        XCTAssertEqual(PrompterReadingLine.clock(seconds: -4), "0:00")
+    }
+}

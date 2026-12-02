@@ -18,22 +18,68 @@ enum PrompterShots {
         let lang = L10n.current
         controller.expand()
 
-        let island = PrompterIslandView(controller: controller)
-        let size = PrompterGeometry.panelSize
-        island.apply(active: false, screen: NSScreen.main)
-        render(island, size: size, to: out.appendingPathComponent("island.png"))
-        island.setHover(true)
-        render(island, size: size, to: out.appendingPathComponent("island-hover.png"))
-
+        let panel = PrompterPanelView(controller: controller)
         let pill = PrompterPillView(controller: controller)
-        pill.refresh()
-        render(pill, size: NSSize(width: PrompterGeometry.capsuleSize.width + PrompterGeometry.pillSideExtra * 2, height: 37), to: out.appendingPathComponent("pill.png"))
+        let settings = NSHostingView(rootView: PrompterSettingsSection(prompter: controller, lang: lang)
+            .padding(16).frame(width: 460).background(Theme.background))
+        for style in PrompterStyle.allCases {
+            controller.updateAppearance { $0.style = style }
+            let name = style.rawValue
+            panel.apply(active: false, screen: nil)
+            for hover in [false, true] {
+                panel.setHover(hover)
+                if hover { panel.scroll(byPoints: -150) }
+                screen(panel, style: style, to: out.appendingPathComponent(hover ? "\(name)-hover.png" : "\(name).png"))
+            }
+            panel.setHover(false)
+            pill.refresh()
+            screen(pill, style: style, collapsed: true, to: out.appendingPathComponent("\(name)-collapsed.png"))
+            panel.scroll(byPoints: 150)
+        }
+        controller.updateAppearance { $0.letterWidth = 125; $0.font = .sfPro }
+        panel.apply(active: false, screen: nil)
+        controller.updateAppearance { $0.style = .island }
+        panel.apply(active: false, screen: nil)
+        screen(panel, style: .island, to: out.appendingPathComponent("island-wide-letters.png"))
+        controller.updateAppearance { $0.font = .newYork; $0.letterWidth = 100 }
+        render(settings, size: NSSize(width: 460, height: 380), to: out.appendingPathComponent("settings.png"))
 
         let scripts = NSHostingView(rootView: PrompterScriptsView(model: PrompterScriptsModel(prompter: controller),
                                                                   prompter: controller, lang: lang)
             .frame(width: 720, height: 480))
         render(scripts, size: NSSize(width: 720, height: 480), to: out.appendingPathComponent("scripts.png"))
         exit(0)
+    }
+
+    /// A panel in front of a mock screen: menu bar, notch, a dark desktop and a light window below,
+    /// where Haze has the least to hold on to.
+    private static func screen(_ view: NSView, style: PrompterStyle, collapsed: Bool = false, to url: URL) {
+        let look = PrompterAppearance()
+        let size = NSSize(width: 800, height: 380)
+        let backdrop = ShotBackdrop(frame: NSRect(origin: .zero, size: size))
+        let notchHeight: CGFloat = 37
+        let frame: NSRect
+        if collapsed {
+            let pill = (view as? PrompterPillView)?.fittingWidth ?? 0
+            switch style {
+            case .island:
+                frame = NSRect(x: (size.width - 324) / 2, y: size.height - notchHeight, width: 324, height: notchHeight)
+            case .haze:
+                frame = NSRect(x: (size.width - 196) / 2, y: size.height - notchHeight - 4 - 14, width: 196, height: 14)
+            case .glass:
+                frame = NSRect(x: (size.width - pill) / 2, y: size.height - 45 - 30, width: pill, height: 30)
+            case .readingLine:
+                frame = NSRect(x: (size.width - pill) / 2, y: size.height - 45 - 28, width: pill, height: 28)
+            }
+        } else {
+            let panel = PrompterGeometry.expandedSize({ var l = look; l.style = style; return l }())
+            let top = size.height - (style.sitsUnderMenuBar ? 45 : 0)
+            frame = NSRect(x: (size.width - panel.width) / 2, y: top - panel.height, width: panel.width, height: panel.height)
+        }
+        view.frame = frame
+        backdrop.addSubview(view)
+        render(backdrop, size: size, to: url)
+        view.removeFromSuperview()
     }
 
     private static func render(_ view: NSView, size: NSSize, to url: URL) {
@@ -43,6 +89,7 @@ enum PrompterShots {
         window.isReleasedWhenClosed = false
         view.frame = NSRect(origin: .zero, size: size)
         window.contentView = view
+        view.frame = NSRect(origin: .zero, size: size)
         window.orderFront(nil)
         view.layoutSubtreeIfNeeded()
         view.displayIfNeeded()
@@ -57,7 +104,7 @@ enum PrompterShots {
         cg.scaleBy(x: scale, y: scale)
         cg.setFillColor(NSColor(white: 0.5, alpha: 1).cgColor)
         cg.fill(CGRect(origin: .zero, size: size))
-        if view is PrompterIslandView || view is PrompterPillView, let layer = view.layer {
+        if view is ShotBackdrop, let layer = view.layer {
             layer.render(in: cg)
         } else {
             NSGraphicsContext.saveGraphicsState()
@@ -69,4 +116,36 @@ enum PrompterShots {
         window.orderOut(nil)
     }
 
+}
+
+/// The desktop behind a shot: menu bar and notch on a dark wallpaper, a light window below.
+private final class ShotBackdrop: NSView {
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        let wallpaper = CAGradientLayer()
+        wallpaper.frame = bounds
+        wallpaper.colors = [NSColor(red: 0.17, green: 0.21, blue: 0.26, alpha: 1).cgColor,
+                            NSColor(red: 0.11, green: 0.13, blue: 0.16, alpha: 1).cgColor]
+        wallpaper.startPoint = CGPoint(x: 0, y: 1)
+        wallpaper.endPoint = CGPoint(x: 1, y: 0)
+        layer?.addSublayer(wallpaper)
+        let window = CALayer()
+        window.frame = CGRect(x: 60, y: 0, width: bounds.width - 120, height: bounds.height - 150)
+        window.backgroundColor = NSColor(white: 0.96, alpha: 1).cgColor
+        window.cornerRadius = 12
+        layer?.addSublayer(window)
+        let bar = CALayer()
+        bar.frame = CGRect(x: 0, y: bounds.height - 37, width: bounds.width, height: 37)
+        bar.backgroundColor = NSColor(white: 0.12, alpha: 0.85).cgColor
+        layer?.addSublayer(bar)
+        let notch = CALayer()
+        notch.frame = CGRect(x: (bounds.width - 196) / 2, y: bounds.height - 37, width: 196, height: 37)
+        notch.backgroundColor = NSColor.black.cgColor
+        notch.cornerRadius = 14
+        notch.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+        layer?.addSublayer(notch)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
 }

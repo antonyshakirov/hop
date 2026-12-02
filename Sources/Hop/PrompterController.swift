@@ -24,15 +24,19 @@ final class PrompterController: ObservableObject {
     @Published private(set) var speed: Int
     @Published private(set) var scripts: [PrompterScript] = []
     @Published private(set) var current: PrompterScript?
+    @Published private(set) var appearance: PrompterAppearance
 
     /// Points scrolled, kept by the window's scroll; written every frame, so not published.
     var offset: Double = 0
     private(set) var progress: Double = 0
+    /// Seconds of reading left at the current speed, for the collapsed Reading Line plate.
+    private(set) var remainingSeconds: Double = 0
     /// Place remembered from the last run, taken by the window when it first lays the text out.
     private var restoredProgress: Double?
 
     weak var windowing: PrompterWindowing?
     var openScriptsWindow: (() -> Void)?
+    var openModuleSettings: (() -> Void)?
 
     let library: PrompterLibrary
     private let defaults: UserDefaults
@@ -49,6 +53,7 @@ final class PrompterController: ObservableObject {
         self.holdKeys = holdKeys ?? { HotkeyManager.shared.setPrompterExpanded($0) }
         let saved = defaults.object(forKey: SettingsKey.prompterSpeed) as? Int
         speed = PrompterSpeed.clamped(saved ?? PrompterSpeed.standard)
+        appearance = PrompterAppearance.load(from: defaults)
         restoredProgress = defaults.object(forKey: SettingsKey.prompterProgress) as? Double
         reloadScripts()
         if let id = defaults.string(forKey: SettingsKey.prompterScript) {
@@ -136,9 +141,35 @@ final class PrompterController: ObservableObject {
         windowing?.render()
     }
 
-    func report(offset: Double, progress: Double) {
+    func report(offset: Double, progress: Double, remaining: Double = 0) {
         self.offset = offset
         self.progress = progress
+        remainingSeconds = remaining
+    }
+
+    // MARK: Appearance
+
+    /// Applies a change to the look, keeps it, and shows it on an open panel at once.
+    /// Place in the text, speed and playing state are not touched.
+    func updateAppearance(_ change: (inout PrompterAppearance) -> Void) {
+        var look = appearance
+        change(&look)
+        guard look != appearance else { return }
+        appearance = look
+        look.save(to: defaults)
+        windowing?.render()
+    }
+
+    /// Auto sets the text in SF Pro unless its language needs another face; only SF Pro has a width axis.
+    var autoUsesSystemFont: Bool {
+        guard let text = current?.text else { return true }
+        return PrompterFont.autoFamily(languageCode: PrompterLanguage.code(of: text).code) == nil
+    }
+
+    func resetLook() {
+        PrompterAppearance.reset(in: defaults)
+        appearance = PrompterAppearance()
+        windowing?.render()
     }
 
     func reachedEnd() {

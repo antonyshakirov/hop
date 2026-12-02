@@ -276,3 +276,93 @@ struct PrompterScriptsView: View {
         }
     }
 }
+
+/// The module page's own settings: how the panel looks. Every change is saved
+/// and shown on an open panel at once.
+/// SPEC: docs/spec.md — "Prompter", appearance.
+struct PrompterSettingsSection: View {
+    @ObservedObject var prompter: PrompterController
+    var lang: AppLanguage
+
+    private func t(_ key: PrompterText) -> String { PrompterCopy.text(key, lang) }
+
+    private func binding(_ keyPath: WritableKeyPath<PrompterAppearance, Int>, scale: Int = 1) -> Binding<Int> {
+        Binding(get: { prompter.appearance[keyPath: keyPath] / scale },
+                set: { value in prompter.updateAppearance { $0[keyPath: keyPath] = value * scale } })
+    }
+
+    private func slider(_ title: PrompterText, _ shown: String, range: ClosedRange<Int>, value: Binding<Int>,
+                        id: String) -> some View {
+        HStack(spacing: 8) {
+            Text(t(title)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+            Spacer(minLength: 8)
+            MiniSlider(value: value, range: range, width: 120, showsNumber: false, accessibilityName: t(title))
+            Text(shown)
+                .font(Theme.mono(10, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+                .frame(width: 48, alignment: .trailing)
+        }
+        .accessibilityIdentifier("prompter.settings.\(id)")
+    }
+
+    var body: some View {
+        let look = prompter.appearance
+        let widthWorks = look.font.hasWidthAxis(autoUsesSystemFont: prompter.autoUsesSystemFont)
+        VStack(spacing: 14) {
+            HStack {
+                Text(t(.style)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+                Spacer()
+                Picker("", selection: Binding(get: { look.style },
+                                              set: { style in prompter.updateAppearance { $0.style = style } })) {
+                    ForEach(PrompterStyle.allCases, id: \.self) { Text(PrompterCopy.styleName($0, lang)).tag($0) }
+                }
+                .labelsHidden()
+                .frame(width: 170)
+            }
+            .accessibilityIdentifier("prompter.settings.style")
+            slider(.dim, "\(look.dim) %", range: PrompterAppearance.dimRange, value: binding(\.dim), id: "dim")
+            slider(.textBrightness, "\(look.brightness) %", range: PrompterAppearance.brightnessRange,
+                   value: binding(\.brightness), id: "brightness")
+            HStack {
+                Text(t(.font)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+                Spacer()
+                Picker("", selection: Binding(get: { look.font },
+                                              set: { font in prompter.updateAppearance { $0.font = font } })) {
+                    ForEach(PrompterFontChoice.allCases, id: \.self) { Text(PrompterCopy.fontName($0, lang)).tag($0) }
+                }
+                .labelsHidden()
+                .frame(width: 170)
+            }
+            .accessibilityIdentifier("prompter.settings.font")
+            slider(.size, "\(look.size) pt", range: PrompterAppearance.sizeRange, value: binding(\.size), id: "size")
+            slider(.weight, "\(look.weight / 100 * 100)", range: 3...8, value: binding(\.weight, scale: 100), id: "weight")
+            VStack(alignment: .leading, spacing: 4) {
+                slider(.letterWidth, "\(look.letterWidth / 5 * 5) %", range: 15...25,
+                       value: binding(\.letterWidth, scale: 5), id: "letterWidth")
+                    .disabled(!widthWorks)
+                    .opacity(widthWorks ? 1 : 0.5)
+                if !widthWorks {
+                    Text(t(.letterWidthFixed))
+                        .font(Theme.mono(10))
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            slider(.lineSpacing, String(format: "%.1f", look.lineSpacingFactor), range: PrompterAppearance.spacingRange,
+                   value: binding(\.lineSpacing), id: "lineSpacing")
+            slider(.panelWidth, "\(look.panelWidth / 10 * 10) pt", range: 42...90,
+                   value: binding(\.panelWidth, scale: 10), id: "panelWidth")
+            slider(.panelHeight, "\(look.panelHeight / 10 * 10) pt", range: 12...32,
+                   value: binding(\.panelHeight, scale: 10), id: "panelHeight")
+            HStack {
+                Button { prompter.resetLook() } label: {
+                    Label(t(.resetLook), systemImage: "arrow.counterclockwise")
+                        .font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+                }
+                .buttonStyle(.plain).hoverDim()
+                .accessibilityIdentifier("prompter.settings.reset")
+                Spacer()
+            }
+        }
+    }
+}

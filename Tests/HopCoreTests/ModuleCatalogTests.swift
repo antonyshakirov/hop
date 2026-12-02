@@ -182,6 +182,7 @@ final class ModuleCatalogTests: XCTestCase {
         }
         XCTAssertTrue(ModuleCatalog.hasSettings("timer"))
         XCTAssertTrue(ModuleCatalog.hasSettings("ocr"), "the window after a reading is a setting")
+        XCTAssertTrue(ModuleCatalog.hasSettings("prompter"), "the look of the panel is a setting")
         for bare in ["speedtest", "keyboard", "uninstall"] {
             XCTAssertFalse(ModuleCatalog.hasSettings(bare), "\(bare) carries the switch alone")
         }

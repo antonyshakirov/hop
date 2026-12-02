@@ -4581,7 +4581,36 @@ people who already have Hop get it hidden once, on the update that brings it.
   carries it (`PrompterFont`): PingFang for Chinese, Hiragino Sans for Japanese,
   Apple SD Gothic Neo for Korean, Thonburi for Thai, Kohinoor Devanagari for
   Hindi, Noto Nastaliq Urdu with taller lines for Urdu; Arabic, Persian and
-  Hebrew run right to left. The default size is 24 pt, line height 1.4×.
+  Hebrew run right to left. The default size is 24 pt, line height 1.4× (both are look settings).
+- **Four styles** (`PrompterStyle`, default Island). Island hangs from the top
+  edge: black down to the notch, then fading to the dimming over 73 pt, bottom
+  corners 26. Frosted Glass is a blurred card 8 pt under the menu bar (radius
+  20, hairline, shadow) with its controls on their own plate below. Haze has no
+  card: a radial dimming, 200 pt wider and 60 pt taller than the panel, that
+  fades into the screen, with a soft shadow under the text. Reading Line is a
+  dark card under the menu bar with two marks at the reading level and a 3 pt
+  progress bar: a line turns white as a whole once its middle crosses the marks
+  (0.3 s), stays white, and goes grey again if the text is scrolled back; lines
+  ahead are at 36 % of the text brightness (`PrompterReadingLine`). Switching
+  style at any moment keeps the place in the text, the speed and the playing
+  state.
+- **Collapsed** looks like the style: Island a black pill beside the notch with
+  the percentage; Glass a 30 pt plate with the name and a 46×4 bar; Haze a 120×3
+  glowing line; Reading Line a 28 pt plate with a progress ring and the time
+  left.
+- **Look settings** (`PrompterAppearance`, kept in UserDefaults, every value
+  clamped on load): style; dimming 20-95 % (62); text brightness 50-100 % (88);
+  font (Auto, SF Pro, SF Pro Rounded, New York, Helvetica Neue, Avenir Next,
+  SF Mono); size 16-48 pt (24); weight 300-800 (500); letter width 75-125 %
+  (100, the `wdth` axis of SF Pro, greyed with a caption for fonts without it);
+  line spacing 1.2-1.8 (1.4); panel width 420-900 pt (620) and height 120-320 pt
+  (200). Changes show on the open panel at once. "Reset look" restores all of
+  them and leaves the speed and the scripts alone.
+- **Where to change the look.** The gear in the hover controls opens a menu
+  with the style, dimming and size, and "All settings…", which opens the
+  module's page in Hop's settings with every value above. The controls run
+  play, speed, restart, gear, scripts, collapse, close, mirrored for right-to-left
+  languages.
 - **Switching the module off** closes the panel and releases all four keys.
 
 ### Archive (drag & drop)
