@@ -4539,7 +4539,7 @@ people who already have Hop get it hidden once, on the update that brings it.
   `sharingType = .none`: Zoom, Meet, QuickTime and the system's own capture see
   the desktop where the panel is. It is not a setting — a prompter that the
   audience can see has failed at its one job.
-- **Three states.** Closed, expanded (the island, 620×200 by default) and
+- **Three states.** Closed, expanded (the island, 700×200 by default) and
   collapsed (a pill under the notch showing how much has been read). ⌃⌥Q opens
   a closed or collapsed prompter and collapses an expanded one. The panel never
   takes the keyboard or focus (`nonactivatingPanel`, `canBecomeKey` false), sits
@@ -4617,32 +4617,51 @@ people who already have Hop get it hidden once, on the update that brings it.
   Hindi, Noto Nastaliq Urdu with taller lines for Urdu; Arabic, Persian and
   Hebrew run right to left. The default size is 24 pt, line height 1.4× (both are look settings).
 - **Four styles** (`PrompterStyle`, default Island). Island hangs from the top
-  edge: black down to the notch, an eased step to the dimming, which then holds
-  behind the text, and an eased fade to clear over the last 56 pt at the bottom
-  edge (`PrompterPanelView.islandBackdropStops`). A fade over the whole height left
-  the lower lines white on an almost clear panel (Anton, 2026-12-02). Bottom
-  corners 26. Frosted Glass is a blurred card 8 pt under the menu bar (radius
-  20, hairline) with its controls on their own plate below. Its shadow is the
-  window's own, drawn by the system from the card's shape: a drawn shadow
-  needed an empty margin around the card that showed as a grey square and
-  caught the clicks meant for the windows under it (Anton, 2026-12-02). Haze is a
-  pane of clear glass: the behind-window blur with a light tint (45 % of the
-  dimming), wider than the text, its rounded edges feathered over 14 pt so it
-  has no hard outline. The screen under it stays visible and the text reads.
-  Drawn gradients of dimming looked banded and showed as a square, and a radial
-  one showed hard-edged arcs (Anton, 2026-12-02). Reading Line is a dark card under the menu bar with two
+  edge as solid black, joined to it by concave shoulders of 12 pt at both top
+  corners the way the notch itself meets the screen edge, with bottom corners
+  of 26 and the window's own shadow (`PrompterGeometry.notchPath`; the window is
+  24 pt wider than the text area to hold the shoulders). It replaced a fade from
+  black to the dimming, which read as a grey cloud instead of part of the notch
+  (Anton, 2026-12-02). Glass is a card 8 pt under the menu bar (radius 20) with
+  its controls on their own plate below. Its shadow is the window's own, drawn
+  by the system from the card's shape: a drawn shadow needed an empty margin
+  around the card that showed as a grey square and caught the clicks meant for
+  the windows under it (Anton, 2026-12-02). Haze is a pane of clear glass, wider
+  than the text, its tint (45 % of the dimming) feathered over 14 pt; the blur
+  itself ends at the pane's edge, since the window server blurs every painted
+  pixel fully or not at all. Drawn gradients of dimming looked banded and showed
+  as a square, and a radial one showed hard-edged arcs (Anton, 2026-12-02).
+  Reading Line is a dark card under the menu bar with two
   marks at the reading level: a line turns white as a whole half a line before
   its middle reaches the marks (0.3 s), so it is lit by the time the eye gets
   there (Anton, 2026-12-02), stays white, and goes grey again if the text is scrolled back; lines
   ahead are at 36 % of the text brightness (`PrompterReadingLine`). Switching
   style at any moment keeps the place in the text, the speed and the playing
   state.
-- **Collapsed** looks like the style: Island a black pill beside the notch with
-  the percentage; Glass a 30 pt plate with the name and a 46×4 bar; Haze a 120×3
+- **Glass material** (`PrompterMaterial`, `PrompterTone`) for Glass, Haze and
+  Reading Line: Blur (radius 64, default), Frosted (28, a hairline edge and a
+  faint top sheen) or Clear (5, half the tint), and a dark or light tint whose
+  strength is the background density. Text stays white on both tints; the light
+  one is capped at 42 % and gives the text a shadow. The blur is the window
+  server's (`PrompterBackdropBlur`, `CGSSetWindowBackgroundBlurRadius` looked up
+  at run time), not `NSVisualEffectView`: with Reduce Transparency on, which
+  Anton's Mac has, the system materials turn into a solid grey or black fill and
+  nothing behind shows through (Anton, 2026-12-02). Island has no material.
+- **Placement** (`PrompterAnchor`, default top). Island always stays at the
+  notch. Any other style can be dragged by its card (4 pt before it moves); on
+  release it settles at the nearest of nine points: the four corners, the middle
+  of each edge, or the centre of the screen's free area, 16 pt from its edges
+  (`PrompterGeometry.anchoredFrame`). The collapsed plate stands at the same
+  point, and an open "Aa" menu moves with the card. A card let go on another
+  display returns to the nearest point on the panel's own. Top is the place
+  under the menu bar (Anton, 2026-12-02).
+- **Collapsed** looks like the style: Island a black pill around the notch with
+  the same shoulders and the percentage; Glass a 30 pt plate with the name and a 46×4 bar; Haze a 120×3
   glowing line; Reading Line a 28 pt plate with a progress ring and the time
   left.
 - **Look settings** (`PrompterAppearance`, kept in UserDefaults, every value
-  clamped on load): style; dimming 20-100 % (62); text brightness 50-100 % (88);
+  clamped on load): style; material (Blur); tint (dark); place (top); background
+  density 20-100 % (62, greyed for Island); text brightness 50-100 % (88);
   Reading Line marks 0-100 % opacity (50; 0 hides them), drawn like the
   scrollbar's thumb: 10×2 pt, rounded; a progress bar at the
   side, on or off (on): a 2 pt scrollbar thumb with no track, 75 % white, the
@@ -4657,19 +4676,20 @@ people who already have Hop get it hidden once, on the update that brings it.
   (`PrompterFontPicker`, Anton, 2026-12-02); size 16-48 pt (24); weight 300-800 (500); letter width 75-125 %
   (100, the `wdth` axis of SF Pro, greyed with a caption for fonts without it,
   installed families among them);
-  line spacing 1.2-1.8 (1.4); panel width 480-900 pt (620; 480 holds the ten control
+  line spacing 1.2-1.8 (1.4); panel width 480-900 pt (700; 480 holds the ten control
   buttons with the longest speed label of any language) and height 120-320 pt
   (200). On the settings page the style is a row of Hop's chips (`SettingChip`),
   all four in sight (Anton, 2026-12-02). Changes show on the open panel at once. "Reset look" restores all of
   them and leaves the speed and the scripts alone.
 - **Where to change the look.** The text-size button ("Aa", `textformat.size`;
   sliders read as general settings, Anton, 2026-12-02) in the hover controls
-  opens a menu with the style as a segmented switcher at the top, dimming, size,
-  the marks (Reading Line), a switch for the side progress bar, and
-  "All settings…". Every row is a view of its own with the same 14 pt edge on
-  both sides (`PrompterMenuRow`): system items with a checkmark shifted the text
-  and the rows did not line up, and a style submenu hid the choice (Anton,
-  2026-12-02). "All settings…"
+  opens Hop's own menu under it (`PrompterLookMenu` in a non-activating panel,
+  so the app being presented from keeps focus): style, material and tint as
+  rows of Hop's chips, background density, size, the marks (Reading Line) as
+  Hop's sliders, Hop's switch for the side progress bar, and "All settings…".
+  A system menu with a segmented switcher did not look like Hop (Anton,
+  2026-12-02). The settings page shares the same rows (`PrompterLookRows`). A
+  click outside, Esc or the button again closes it. "All settings…"
   opens the module's page in Hop's settings with every value above. The
   controls run play, speed, restart, look, scripts (a page of text,
   `doc.plaintext`: a bulleted list read as settings, Anton, 2026-12-02),

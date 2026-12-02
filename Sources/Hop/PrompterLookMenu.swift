@@ -1,0 +1,209 @@
+import AppKit
+import HopCore
+import SwiftUI
+
+/// A titled row of chips, the way Hop's settings offer a choice.
+struct PrompterChoices<Option: Hashable>: View {
+    let title: String
+    let options: [Option]
+    let selected: Option
+    var enabled = true
+    let name: (Option) -> String
+    let id: (Option) -> String
+    let pick: (Option) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(Theme.mono(12)).foregroundStyle(enabled ? Theme.textPrimary : Theme.disabledForeground)
+            HStack(spacing: 6) {
+                ForEach(options, id: \.self) { option in
+                    SettingChip(name(option), active: option == selected, enabled: enabled) { pick(option) }
+                        .accessibilityIdentifier(id(option))
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct PrompterSliderRow: View {
+    let title: String
+    let shown: String
+    let range: ClosedRange<Int>
+    let value: Binding<Int>
+    let id: String
+    var enabled = true
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(title).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+            Spacer(minLength: 8)
+            MiniSlider(value: value, range: range, width: 120, showsNumber: false, accessibilityName: title)
+            Text(shown)
+                .font(Theme.mono(10, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+                .frame(width: 48, alignment: .trailing)
+        }
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.45)
+        .accessibilityIdentifier("prompter.settings.\(id)")
+    }
+}
+
+extension PrompterController {
+    func binding(_ keyPath: WritableKeyPath<PrompterAppearance, Int>, scale: Int = 1) -> Binding<Int> {
+        Binding(get: { self.appearance[keyPath: keyPath] / scale },
+                set: { value in self.updateAppearance { $0[keyPath: keyPath] = value * scale } })
+    }
+}
+
+/// The look rows shared by the panel's "Aa" menu and the module page.
+struct PrompterLookRows: View {
+    @ObservedObject var prompter: PrompterController
+    var lang: AppLanguage
+
+    private func t(_ key: PrompterText) -> String { PrompterCopy.text(key, lang) }
+
+    var body: some View {
+        let look = prompter.appearance
+        let glass = look.style != .island
+        PrompterChoices(title: t(.style), options: PrompterStyle.allCases, selected: look.style,
+                        name: { PrompterCopy.styleName($0, lang) }, id: { "prompter.settings.style.\($0.rawValue)" }) { style in
+            prompter.updateAppearance { $0.style = style }
+        }
+        PrompterChoices(title: t(.material), options: PrompterMaterial.allCases, selected: look.material, enabled: glass,
+                        name: { PrompterCopy.materialName($0, lang) }, id: { "prompter.settings.material.\($0.rawValue)" }) { material in
+            prompter.updateAppearance { $0.material = material }
+        }
+        PrompterChoices(title: t(.tone), options: PrompterTone.allCases, selected: look.tone, enabled: glass,
+                        name: { PrompterCopy.toneName($0, lang) }, id: { "prompter.settings.tone.\($0.rawValue)" }) { tone in
+            prompter.updateAppearance { $0.tone = tone }
+        }
+        PrompterSliderRow(title: t(.dim), shown: "\(look.dim) %", range: PrompterAppearance.dimRange,
+                          value: prompter.binding(\.dim), id: "dim", enabled: glass)
+    }
+}
+
+/// The panel's "Aa" menu: Hop's chips, sliders and switch on Hop's panel background.
+struct PrompterLookMenu: View {
+    @ObservedObject var prompter: PrompterController
+    var lang: AppLanguage
+    var openAllSettings: () -> Void
+
+    static let width: CGFloat = 410
+
+    private func t(_ key: PrompterText) -> String { PrompterCopy.text(key, lang) }
+
+    var body: some View {
+        let look = prompter.appearance
+        VStack(alignment: .leading, spacing: 14) {
+            PrompterLookRows(prompter: prompter, lang: lang)
+            PrompterSliderRow(title: t(.size), shown: "\(look.size) pt", range: PrompterAppearance.sizeRange,
+                              value: prompter.binding(\.size), id: "size")
+            PrompterSliderRow(title: t(.readingMarks), shown: "\(look.marks / 10 * 10) %", range: 0...10,
+                              value: prompter.binding(\.marks, scale: 10), id: "marks", enabled: look.style == .readingLine)
+            HStack {
+                Text(t(.sideProgress)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+                Spacer(minLength: 8)
+                Theme.MiniSwitch(isOn: Binding(get: { look.sideProgress },
+                                               set: { on in prompter.updateAppearance { $0.sideProgress = on } }))
+            }
+            .accessibilityIdentifier("prompter.settings.sideProgress")
+            Rectangle().fill(Theme.divider).frame(height: 1)
+            Button(action: openAllSettings) {
+                HStack(spacing: 6) {
+                    Text(t(.allSettings))
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.forward").font(Theme.mono(9))
+                }
+                .font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).hoverDim()
+            .accessibilityIdentifier("prompter.settings.all")
+        }
+        .padding(16)
+        .frame(width: Self.width)
+        .fixedSize(horizontal: false, vertical: true)
+        .background(Theme.panelBackground)
+        .hopLayoutDirection()
+    }
+}
+
+/// Holds the "Aa" menu. A non-activating panel rather than a popover: a popover window takes focus
+/// when clicked, and the app the user is presenting from would lose it mid-call.
+@MainActor
+final class PrompterLookMenuWindow: NSPanel {
+    private var monitors: [Any] = []
+    /// The button that opened the menu: its own click toggles the menu, so it is not an outside click.
+    private var anchor: NSRect = .zero
+    var onClose: () -> Void = {}
+
+    init(content: some View) {
+        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 2)
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
+        hidesOnDeactivate = false
+        isReleasedWhenClosed = false
+        sharingType = .none
+        let host = NSHostingView(rootView: content.clipShape(RoundedRectangle(cornerRadius: 12)))
+        host.wantsLayer = true
+        contentView = host
+        setContentSize(host.fittingSize)
+    }
+
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+
+    override func cancelOperation(_ sender: Any?) { dismiss() }
+
+    /// Under `anchor` (screen coordinates), or above it when there is no room below.
+    func show(below anchor: NSRect, on screen: NSScreen) {
+        place(below: anchor, on: screen)
+        orderFrontRegardless()
+        // The menu never takes the keyboard, so Esc is watched rather than received.
+        let event: (NSEvent) -> Void = { [weak self] event in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if event.type == .keyDown {
+                    if event.keyCode == 53 { self.dismiss() }
+                    return
+                }
+                let point = NSEvent.mouseLocation
+                guard !NSMouseInRect(point, self.frame, false), !NSMouseInRect(point, self.anchor, false) else { return }
+                self.dismiss()
+            }
+        }
+        let kinds: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .keyDown]
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: kinds, handler: event) {
+            monitors.append(global)
+        }
+        if let local = NSEvent.addLocalMonitorForEvents(matching: kinds, handler: { [weak self] incoming in
+            if incoming.window !== self || incoming.type == .keyDown { event(incoming) }
+            return incoming
+        }) {
+            monitors.append(local)
+        }
+    }
+
+    /// Follows the button when the panel moves or changes size under an open menu.
+    func place(below anchor: NSRect, on screen: NSScreen) {
+        self.anchor = anchor
+        let size = frame.size, area = screen.visibleFrame
+        var origin = NSPoint(x: anchor.midX - size.width / 2, y: anchor.minY - 6 - size.height)
+        if origin.y < area.minY + 4 { origin.y = anchor.maxY + 6 }
+        origin.x = min(max(area.minX + 4, origin.x), area.maxX - size.width - 4)
+        setFrameOrigin(origin)
+    }
+
+    func dismiss() {
+        monitors.forEach(NSEvent.removeMonitor)
+        monitors = []
+        guard isVisible else { return }
+        orderOut(nil)
+        onClose()
+    }
+}

@@ -6,6 +6,52 @@ public enum PrompterStyle: String, CaseIterable, Sendable {
     public var sitsUnderMenuBar: Bool { self == .glass || self == .readingLine }
 }
 
+/// How strongly the screen behind a glass card is blurred. SPEC: docs/spec.md — "Prompter", materials.
+public enum PrompterMaterial: String, CaseIterable, Sendable {
+    case blur, frosted, clear
+
+    public var blurRadius: Int {
+        switch self {
+        case .blur: 64
+        case .frosted: 28
+        case .clear: 5
+        }
+    }
+}
+
+public enum PrompterTone: String, CaseIterable, Sendable {
+    case dark, light
+}
+
+/// Where a floating card rests: one of nine points of the screen's free area.
+public enum PrompterAnchor: String, CaseIterable, Sendable {
+    case topLeading, top, topTrailing, leading, center, trailing, bottomLeading, bottom, bottomTrailing
+
+    /// 0, 0.5 or 1 along each axis, with y going up from the bottom.
+    public var unit: (x: Double, y: Double) {
+        let index = Self.allCases.firstIndex(of: self)!
+        return (Double(index % 3) / 2, 1 - Double(index / 3) / 2)
+    }
+
+    /// The card's origin when it rests here; `area` is the screen without the menu bar and the Dock.
+    public func origin(size: (width: Double, height: Double), area: (x: Double, y: Double, width: Double, height: Double),
+                       margin: Double) -> (x: Double, y: Double) {
+        let (ux, uy) = unit
+        let x = area.x + margin + (area.width - margin * 2 - size.width) * ux
+        let y = area.y + margin + (area.height - margin * 2 - size.height) * uy
+        return (x.rounded(), y.rounded())
+    }
+
+    /// The anchor whose resting place is closest to where a dragged card was let go.
+    public static func nearest(origin: (x: Double, y: Double), size: (width: Double, height: Double),
+                               area: (x: Double, y: Double, width: Double, height: Double), margin: Double) -> PrompterAnchor {
+        allCases.min { a, b in
+            let pa = a.origin(size: size, area: area, margin: margin), pb = b.origin(size: size, area: area, margin: margin)
+            return hypot(pa.x - origin.x, pa.y - origin.y) < hypot(pb.x - origin.x, pb.y - origin.y)
+        }!
+    }
+}
+
 public enum PrompterFontChoice: String, CaseIterable, Sendable {
     case auto, sfPro, sfRounded, newYork, helveticaNeue, avenirNext, sfMono
 
@@ -38,12 +84,16 @@ public struct PrompterAppearance: Equatable, Sendable {
     public var weight = 500 { didSet { weight = Self.clamp(weight, Self.weightRange) } }
     public var letterWidth = 100 { didSet { letterWidth = Self.clamp(letterWidth, Self.widthRange) } }
     public var lineSpacing = 14 { didSet { lineSpacing = Self.clamp(lineSpacing, Self.spacingRange) } }
-    public var panelWidth = 620 { didSet { panelWidth = Self.clamp(panelWidth, Self.panelWidthRange) } }
+    public var panelWidth = 700 { didSet { panelWidth = Self.clamp(panelWidth, Self.panelWidthRange) } }
     public var panelHeight = 200 { didSet { panelHeight = Self.clamp(panelHeight, Self.panelHeightRange) } }
     /// A thin bar at the card's side: where the reading is and how much text is left.
     public var sideProgress = true
     /// Reading Line: opacity of the marks at the reading level, 0 hides them.
     public var marks = 50 { didSet { marks = Self.clamp(marks, Self.marksRange) } }
+    public var material: PrompterMaterial = .blur
+    public var tone: PrompterTone = .dark
+    /// Glass, Haze and Reading Line only: the Island always hangs from the notch.
+    public var anchor: PrompterAnchor = .top
 
     public init() {}
 
@@ -84,8 +134,11 @@ public struct PrompterAppearance: Equatable, Sendable {
         public static let sideProgress = "prompterSideProgress"
         public static let marks = "prompterMarks"
         public static let fontFamily = "prompterFontFamily"
+        public static let material = "prompterMaterial"
+        public static let tone = "prompterTone"
+        public static let anchor = "prompterAnchor"
         public static let all = [style, dim, brightness, font, fontFamily, size, weight, letterWidth, lineSpacing, panelWidth, panelHeight,
-                                 sideProgress, marks]
+                                 sideProgress, marks, material, tone, anchor]
     }
 
     public static func load(from defaults: UserDefaults) -> PrompterAppearance {
@@ -93,6 +146,9 @@ public struct PrompterAppearance: Equatable, Sendable {
         if let raw = defaults.string(forKey: Key.style), let style = PrompterStyle(rawValue: raw) { look.style = style }
         if let raw = defaults.string(forKey: Key.font), let font = PrompterFontChoice(rawValue: raw) { look.font = font }
         if let family = defaults.string(forKey: Key.fontFamily) { look.fontFamily = family }
+        if let raw = defaults.string(forKey: Key.material), let value = PrompterMaterial(rawValue: raw) { look.material = value }
+        if let raw = defaults.string(forKey: Key.tone), let value = PrompterTone(rawValue: raw) { look.tone = value }
+        if let raw = defaults.string(forKey: Key.anchor), let value = PrompterAnchor(rawValue: raw) { look.anchor = value }
         func number(_ key: String) -> Int? { defaults.object(forKey: key) as? Int }
         if let value = number(Key.dim) { look.dim = value }
         if let value = number(Key.brightness) { look.brightness = value }
@@ -121,6 +177,9 @@ public struct PrompterAppearance: Equatable, Sendable {
         defaults.set(panelHeight, forKey: Key.panelHeight)
         defaults.set(sideProgress, forKey: Key.sideProgress)
         defaults.set(marks, forKey: Key.marks)
+        defaults.set(material.rawValue, forKey: Key.material)
+        defaults.set(tone.rawValue, forKey: Key.tone)
+        defaults.set(anchor.rawValue, forKey: Key.anchor)
     }
 
     public static func reset(in defaults: UserDefaults) {

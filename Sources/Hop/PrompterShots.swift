@@ -45,6 +45,9 @@ enum PrompterShots {
         screen(panel, style: .island, to: out.appendingPathComponent("island-wide-letters.png"))
         controller.updateAppearance { $0.font = .newYork; $0.letterWidth = 100 }
         render(settings, size: NSSize(width: 460, height: 380), to: out.appendingPathComponent("settings.png"))
+        controller.updateAppearance { $0.style = .glass }
+        let menu = NSHostingView(rootView: PrompterLookMenu(prompter: controller, lang: lang) {})
+        render(menu, size: menu.fittingSize, to: out.appendingPathComponent("look-menu.png"))
 
         let scripts = NSHostingView(rootView: PrompterScriptsView(model: PrompterScriptsModel(prompter: controller),
                                                                   prompter: controller, lang: lang)

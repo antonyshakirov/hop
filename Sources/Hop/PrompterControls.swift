@@ -162,46 +162,41 @@ final class FirstClickButton: NSButton {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
-/// A rounded plate: blurred background, a colour over it, optionally a hairline.
-final class PrompterBlurPlate: NSView {
-    private let blur = NSVisualEffectView()
+/// A rounded plate: a colour, optionally a sheen and a hairline. The blur under it is the window's,
+/// see `PrompterBackdropBlur`, so it also works with Reduce Transparency on.
+final class PrompterPlate: NSView {
     private let tint = NSView()
+    private let sheen = CAGradientLayer()
     private let feather: CGFloat
     private let tintMask = CALayer()
 
     /// `feather` softens the edge over that many points, for a pane with no visible border.
-    init(tint colour: NSColor, radius: CGFloat, blurred: Bool = true, hairline: Bool = false, feather: CGFloat = 0) {
+    init(tint colour: NSColor, radius: CGFloat, hairline: CGFloat = 0, sheen sheenAlpha: CGFloat = 0, feather: CGFloat = 0) {
         self.feather = feather
         super.init(frame: .zero)
         wantsLayer = true
-        blur.material = .hudWindow
-        blur.blendingMode = .behindWindow
-        blur.state = .active
-        blur.appearance = NSAppearance(named: .darkAqua)
-        blur.wantsLayer = true
-        blur.layer?.cornerRadius = radius
-        blur.layer?.masksToBounds = true
-        // The window server takes a behind-window material as a rectangle unless it has a mask image,
-        // and the window's shadow follows that shape.
         if feather > 0 {
             let mask = Self.featheredMask(radius, feather: feather)
-            blur.maskImage = mask
-            blur.layer?.cornerRadius = 0
             tintMask.contents = mask
             let side = mask.size.width, inset = (radius + feather * 2) / side
             tintMask.contentsCenter = CGRect(x: inset, y: inset, width: 1 - inset * 2, height: 1 - inset * 2)
             tintMask.contentsScale = 2
-        } else if radius > 0 { blur.maskImage = Self.roundedMask(radius) }
-        blur.isHidden = !blurred
+        }
         tint.wantsLayer = true
         tint.layer?.cornerRadius = feather > 0 ? 0 : radius
+        tint.layer?.masksToBounds = true
         if feather > 0 { tint.layer?.mask = tintMask }
         update(tint: colour)
-        if hairline {
+        if hairline > 0 {
             tint.layer?.borderWidth = 0.5
-            tint.layer?.borderColor = NSColor.white.withAlphaComponent(0.16).cgColor
+            tint.layer?.borderColor = NSColor.white.withAlphaComponent(hairline).cgColor
         }
-        addSubview(blur)
+        if sheenAlpha > 0 {
+            sheen.colors = [NSColor.white.withAlphaComponent(sheenAlpha).cgColor, NSColor.white.withAlphaComponent(0).cgColor]
+            sheen.startPoint = CGPoint(x: 0, y: 1)
+            sheen.endPoint = CGPoint(x: 0.6, y: 0.2)
+            tint.layer?.addSublayer(sheen)
+        }
         addSubview(tint)
     }
 
@@ -253,186 +248,17 @@ final class PrompterBlurPlate: NSView {
 
     /// Only the corners an Island rounds, for a card that is flush with the top.
     func round(corners: CACornerMask) {
-        blur.layer?.maskedCorners = corners
         tint.layer?.maskedCorners = corners
     }
 
     override func layout() {
         super.layout()
-        blur.frame = bounds
         tint.frame = bounds
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         tintMask.frame = tint.bounds
+        sheen.frame = tint.bounds
         CATransaction.commit()
-    }
-}
-
-/// A menu row with a live slider: the label and its value on top, the track under.
-final class PrompterMenuSlider: NSView {
-    private let slider: NSSlider
-    private let value = NSTextField(labelWithString: "")
-    private let format: (Int) -> String
-    private let change: (Int) -> Void
-    var isEnabled = true {
-        didSet {
-            slider.isEnabled = isEnabled
-            alphaValue = isEnabled ? 1 : 0.45
-        }
-    }
-
-    init(title: String, range: ClosedRange<Int>, current: Int, format: @escaping (Int) -> String,
-         change: @escaping (Int) -> Void) {
-        slider = NSSlider(value: Double(current), minValue: Double(range.lowerBound), maxValue: Double(range.upperBound),
-                          target: nil, action: nil)
-        self.format = format
-        self.change = change
-        super.init(frame: NSRect(x: 0, y: 0, width: PrompterMenuRow.width, height: 46))
-        let label = NSTextField(labelWithString: title)
-        label.font = .menuFont(ofSize: 13)
-        value.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
-        value.textColor = .secondaryLabelColor
-        value.alignment = .right
-        value.stringValue = format(current)
-        slider.target = self
-        slider.action = #selector(moved)
-        slider.isContinuous = true
-        for view in [label, value, slider] as [NSView] {
-            view.translatesAutoresizingMaskIntoConstraints = false
-            addSubview(view)
-        }
-        NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: PrompterMenuRow.inset),
-            label.topAnchor.constraint(equalTo: topAnchor, constant: 5),
-            value.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -PrompterMenuRow.inset),
-            value.firstBaselineAnchor.constraint(equalTo: label.firstBaselineAnchor),
-            slider.leadingAnchor.constraint(equalTo: leadingAnchor, constant: PrompterMenuRow.inset),
-            slider.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -PrompterMenuRow.inset),
-            slider.topAnchor.constraint(equalTo: label.bottomAnchor, constant: 4),
-        ])
-    }
-
-    required init?(coder: NSCoder) { fatalError() }
-
-    @objc private func moved() {
-        let current = Int(slider.doubleValue.rounded())
-        value.stringValue = format(current)
-        change(current)
-    }
-}
-
-/// Every row of the look menu is one of these views, so all share one edge on both sides:
-/// a system item with a checkmark would shift its text and leave the rows misaligned.
-enum PrompterMenuRow {
-    static let width: CGFloat = 360
-    static let inset: CGFloat = 14
-}
-
-/// The four styles side by side, all in sight.
-final class PrompterMenuStylePicker: NSView {
-    let control: NSSegmentedControl
-    private let change: (Int) -> Void
-    var onPick: ((Int) -> Void)?
-
-    init(labels: [String], selected: Int, change: @escaping (Int) -> Void) {
-        control = NSSegmentedControl(labels: labels, trackingMode: .selectOne, target: nil, action: nil)
-        self.change = change
-        super.init(frame: NSRect(x: 0, y: 0, width: PrompterMenuRow.width, height: 36))
-        control.selectedSegment = selected
-        control.segmentDistribution = .fillProportionally
-        control.controlSize = .small
-        control.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-        control.target = self
-        control.action = #selector(picked)
-        control.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(control)
-        NSLayoutConstraint.activate([
-            control.leadingAnchor.constraint(equalTo: leadingAnchor, constant: PrompterMenuRow.inset),
-            control.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -PrompterMenuRow.inset),
-            control.centerYAnchor.constraint(equalTo: centerYAnchor),
-        ])
-    }
-
-    required init?(coder: NSCoder) { fatalError() }
-
-    @objc private func picked() {
-        change(control.selectedSegment)
-        onPick?(control.selectedSegment)
-    }
-}
-
-/// A label with a switch at the trailing edge.
-final class PrompterMenuToggle: NSView {
-    let toggle = NSSwitch()
-    private let change: (Bool) -> Void
-
-    init(title: String, isOn: Bool, change: @escaping (Bool) -> Void) {
-        self.change = change
-        super.init(frame: NSRect(x: 0, y: 0, width: PrompterMenuRow.width, height: 30))
-        let label = NSTextField(labelWithString: title)
-        label.font = .menuFont(ofSize: 13)
-        toggle.controlSize = .mini
-        toggle.state = isOn ? .on : .off
-        toggle.target = self
-        toggle.action = #selector(flipped)
-        toggle.setAccessibilityLabel(title)
-        for view in [label, toggle] as [NSView] {
-            view.translatesAutoresizingMaskIntoConstraints = false
-            addSubview(view)
-        }
-        NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: PrompterMenuRow.inset),
-            label.centerYAnchor.constraint(equalTo: centerYAnchor),
-            toggle.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -PrompterMenuRow.inset),
-            toggle.centerYAnchor.constraint(equalTo: centerYAnchor),
-            label.trailingAnchor.constraint(lessThanOrEqualTo: toggle.leadingAnchor, constant: -8),
-        ])
-    }
-
-    required init?(coder: NSCoder) { fatalError() }
-
-    @objc private func flipped() { change(toggle.state == .on) }
-}
-
-/// A plain command row that highlights like a menu item and closes the menu on click.
-final class PrompterMenuAction: NSView {
-    private let label: NSTextField
-    private let run: () -> Void
-
-    init(title: String, run: @escaping () -> Void) {
-        label = NSTextField(labelWithString: title)
-        self.run = run
-        super.init(frame: NSRect(x: 0, y: 0, width: PrompterMenuRow.width, height: 24))
-        label.font = .menuFont(ofSize: 13)
-        label.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(label)
-        NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: PrompterMenuRow.inset),
-            label.centerYAnchor.constraint(equalTo: centerYAnchor),
-        ])
-        setAccessibilityRole(.menuItem)
-        setAccessibilityLabel(title)
-    }
-
-    required init?(coder: NSCoder) { fatalError() }
-
-    override func draw(_ dirtyRect: NSRect) {
-        let lit = enclosingMenuItem?.isHighlighted == true
-        label.textColor = lit ? .selectedMenuItemTextColor : .labelColor
-        guard lit else { return }
-        NSColor.selectedContentBackgroundColor.setFill()
-        NSBezierPath(roundedRect: bounds.insetBy(dx: 5, dy: 0), xRadius: 4, yRadius: 4).fill()
-    }
-
-    override func mouseUp(with event: NSEvent) {
-        enclosingMenuItem?.menu?.cancelTracking()
-        run()
-    }
-
-    override func accessibilityPerformPress() -> Bool {
-        enclosingMenuItem?.menu?.cancelTracking()
-        run()
-        return true
     }
 }
 

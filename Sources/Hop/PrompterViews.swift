@@ -319,42 +319,20 @@ struct PrompterSettingsSection: View {
 
     private func t(_ key: PrompterText) -> String { PrompterCopy.text(key, lang) }
 
-    private func binding(_ keyPath: WritableKeyPath<PrompterAppearance, Int>, scale: Int = 1) -> Binding<Int> {
-        Binding(get: { prompter.appearance[keyPath: keyPath] / scale },
-                set: { value in prompter.updateAppearance { $0[keyPath: keyPath] = value * scale } })
-    }
-
     private func slider(_ title: PrompterText, _ shown: String, range: ClosedRange<Int>, value: Binding<Int>,
                         id: String) -> some View {
-        HStack(spacing: 8) {
-            Text(t(title)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
-            Spacer(minLength: 8)
-            MiniSlider(value: value, range: range, width: 120, showsNumber: false, accessibilityName: t(title))
-            Text(shown)
-                .font(Theme.mono(10, weight: .semibold))
-                .foregroundStyle(Theme.textPrimary)
-                .frame(width: 48, alignment: .trailing)
-        }
-        .accessibilityIdentifier("prompter.settings.\(id)")
+        PrompterSliderRow(title: t(title), shown: shown, range: range, value: value, id: id)
+    }
+
+    private func binding(_ keyPath: WritableKeyPath<PrompterAppearance, Int>, scale: Int = 1) -> Binding<Int> {
+        prompter.binding(keyPath, scale: scale)
     }
 
     var body: some View {
         let look = prompter.appearance
         let widthWorks = PrompterFontFactory.effective(look).widthAdjustable(autoUsesSystemFont: prompter.autoUsesSystemFont)
         VStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(t(.style)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
-                HStack(spacing: 6) {
-                    ForEach(PrompterStyle.allCases, id: \.self) { style in
-                        SettingChip(PrompterCopy.styleName(style, lang), active: look.style == style) {
-                            prompter.updateAppearance { $0.style = style }
-                        }
-                        .accessibilityIdentifier("prompter.settings.style.\(style.rawValue)")
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            slider(.dim, "\(look.dim) %", range: PrompterAppearance.dimRange, value: binding(\.dim), id: "dim")
+            PrompterLookRows(prompter: prompter, lang: lang)
             slider(.textBrightness, "\(look.brightness) %", range: PrompterAppearance.brightnessRange,
                    value: binding(\.brightness), id: "brightness")
             if look.style == .readingLine {

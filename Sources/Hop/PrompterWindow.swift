@@ -8,6 +8,7 @@ enum PrompterGeometry {
     static let capsuleSize = NSSize(width: 200, height: 32)
     static let pillSideExtra: CGFloat = 64
     static let cornerRadius: CGFloat = 26
+    static let shoulder: CGFloat = 12
     /// Gap between the menu bar and a card that hangs under it.
     static let menuBarGap: CGFloat = 8
     static let glassPlateGap: CGFloat = 10
@@ -48,24 +49,66 @@ enum PrompterGeometry {
     static func expandedSize(_ look: PrompterAppearance) -> NSSize {
         let width = CGFloat(look.panelWidth), height = CGFloat(look.panelHeight)
         switch look.style {
-        case .island: return NSSize(width: width, height: height)
+        case .island: return NSSize(width: width + shoulder * 2, height: height)
         case .glass: return NSSize(width: width, height: height + glassPlateGap + glassPlateHeight)
         case .haze: return NSSize(width: width + hazeExtraWidth, height: height + hazeExtraHeight)
         case .readingLine: return NSSize(width: width, height: height + linePlateGap + linePlateHeight)
         }
     }
 
+    static let floatMargin: CGFloat = 16
+
+    static func floats(_ look: PrompterAppearance) -> Bool { look.style != .island && look.anchor != .top }
+
+    private static func area(_ screen: NSScreen) -> (x: Double, y: Double, width: Double, height: Double) {
+        let free = screen.visibleFrame
+        return (free.minX, free.minY, free.width, free.height)
+    }
+
+    static func anchoredFrame(_ anchor: PrompterAnchor, size: NSSize, on screen: NSScreen) -> NSRect {
+        let origin = anchor.origin(size: (size.width, size.height), area: area(screen), margin: floatMargin)
+        return NSRect(x: origin.x, y: origin.y, width: size.width, height: size.height)
+    }
+
+    static func anchor(droppedAt frame: NSRect, on screen: NSScreen) -> PrompterAnchor {
+        PrompterAnchor.nearest(origin: (frame.minX, frame.minY), size: (frame.width, frame.height), area: area(screen),
+                               margin: floatMargin)
+    }
+
     static func expandedFrame(on screen: NSScreen, look: PrompterAppearance) -> NSRect {
         let size = expandedSize(look)
+        if floats(look) { return anchoredFrame(look.anchor, size: size, on: screen) }
         let top = look.style.sitsUnderMenuBar ? underMenuBarTop(on: screen) : screen.frame.maxY
         return NSRect(x: screen.frame.midX - size.width / 2, y: top - size.height, width: size.width, height: size.height)
     }
 
+    static func notchPath(in rect: CGRect, bottomRadius: CGFloat) -> CGPath {
+        let s = min(shoulder, rect.width / 4, rect.height / 2)
+        let r = min(bottomRadius, (rect.width - s * 2) / 2, rect.height - s)
+        let left = rect.minX + s, right = rect.maxX - s, top = rect.maxY, bottom = rect.minY
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: rect.minX, y: top))
+        path.addQuadCurve(to: CGPoint(x: left, y: top - s), control: CGPoint(x: left, y: top))
+        path.addLine(to: CGPoint(x: left, y: bottom + r))
+        path.addArc(tangent1End: CGPoint(x: left, y: bottom), tangent2End: CGPoint(x: left + r, y: bottom), radius: r)
+        path.addLine(to: CGPoint(x: right - r, y: bottom))
+        path.addArc(tangent1End: CGPoint(x: right, y: bottom), tangent2End: CGPoint(x: right, y: bottom + r), radius: r)
+        path.addLine(to: CGPoint(x: right, y: top - s))
+        path.addQuadCurve(to: CGPoint(x: rect.maxX, y: top), control: CGPoint(x: right, y: top))
+        path.closeSubpath()
+        return path
+    }
+
     static func collapsedFrame(on screen: NSScreen, look: PrompterAppearance, pillWidth: CGFloat) -> NSRect {
         let black = topBlack(on: screen)
+        if floats(look) {
+            let size = look.style == .haze ? NSSize(width: 196, height: 14)
+                : NSSize(width: pillWidth, height: look.style == .glass ? 30 : 28)
+            return anchoredFrame(look.anchor, size: size, on: screen)
+        }
         switch look.style {
         case .island:
-            let width = (notch(on: screen)?.width ?? capsuleSize.width) + pillSideExtra * 2
+            let width = (notch(on: screen)?.width ?? capsuleSize.width) + (pillSideExtra + shoulder) * 2
             return NSRect(x: screen.frame.midX - width / 2, y: screen.frame.maxY - black, width: width, height: black)
         case .haze:
             let size = NSSize(width: 196, height: 14)
@@ -75,6 +118,34 @@ enum PrompterGeometry {
             let height: CGFloat = look.style == .glass ? 30 : 28
             return NSRect(x: screen.frame.midX - pillWidth / 2, y: underMenuBarTop(on: screen) - height,
                           width: pillWidth, height: height)
+        }
+    }
+}
+
+/// WORKAROUND: system materials turn solid with Reduce Transparency on; the window server's own blur does not.
+/// SPEC: docs/spec.md — "Prompter", glass material.
+enum PrompterBackdropBlur {
+    private typealias ConnectionFn = @convention(c) () -> Int32
+    private typealias SetRadiusFn = @convention(c) (Int32, Int, Int32) -> Int32
+
+    private static let calls: (ConnectionFn, SetRadiusFn)? = {
+        guard let handle = dlopen(nil, RTLD_NOW),
+              let connection = dlsym(handle, "_CGSDefaultConnection"),
+              let set = dlsym(handle, "CGSSetWindowBackgroundBlurRadius") else { return nil }
+        return (unsafeBitCast(connection, to: ConnectionFn.self), unsafeBitCast(set, to: SetRadiusFn.self))
+    }()
+
+    @MainActor
+    static func set(_ window: NSWindow, radius: Int) {
+        guard let (connection, set) = calls, window.windowNumber > 0 else { return }
+        _ = set(connection(), window.windowNumber, Int32(radius))
+    }
+
+    static func radius(for look: PrompterAppearance, expanded: Bool) -> Int {
+        switch look.style {
+        case .island: 0
+        case .glass: look.material.blurRadius
+        case .haze, .readingLine: expanded ? look.material.blurRadius : 0
         }
     }
 }
@@ -127,6 +198,7 @@ final class PrompterWindowController: NSObject, PrompterWindowing {
         guard controller.state != .closed, let screen = PrompterGeometry.targetScreen() else {
             expanded.apply(active: false, screen: nil)
             expanded.setHover(false)
+            expanded.closeLookMenu()
             panel?.orderOut(nil)
             return
         }
@@ -134,15 +206,19 @@ final class PrompterWindowController: NSObject, PrompterWindowing {
         self.panel = panel
         let look = controller.appearance
         let animate = panel.isVisible && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        // The window server draws the glass card's shadow from what is painted, so it never takes clicks
-        // the way a drawn one does in the empty window around the card. Set before the resize animates.
-        panel.hasShadow = controller.state == .expanded && look.style == .glass
+        // The window server draws the shadow of the Island and the glass card from what is painted, so it never
+        // takes clicks the way a drawn one does in the empty window around the card. Set before the resize animates.
+        panel.hasShadow = look.style == .island || (controller.state == .expanded && look.style == .glass)
         switch controller.state {
         case .expanded:
             expanded.apply(active: true, screen: screen)
+            expanded.onDrop = { [weak self] frame in self?.settle(droppedAt: frame) }
             if controller.clickThrough { expanded.setHover(false) }
             place(panel, content: expanded, frame: PrompterGeometry.expandedFrame(on: screen, look: look), animate: animate)
+            expanded.layoutSubtreeIfNeeded()
+            expanded.followLookMenu()
         case .collapsed:
+            expanded.closeLookMenu()
             expanded.apply(active: false, screen: screen)
             expanded.setHover(false)
             pill.refresh()
@@ -153,7 +229,15 @@ final class PrompterWindowController: NSObject, PrompterWindowing {
         }
         panel.ignoresMouseEvents = controller.state == .expanded && controller.clickThrough
         panel.orderFrontRegardless()
+        PrompterBackdropBlur.set(panel, radius: PrompterBackdropBlur.radius(for: look, expanded: controller.state == .expanded))
         panel.invalidateShadow()
+    }
+
+    private func settle(droppedAt frame: NSRect) {
+        guard let screen = PrompterGeometry.targetScreen() else { return }
+        let anchor = PrompterGeometry.anchor(droppedAt: frame, on: screen)
+        controller.updateAppearance { $0.anchor = anchor }
+        render()
     }
 
     private func place(_ panel: PrompterPanel, content: NSView, frame: NSRect, animate: Bool) {

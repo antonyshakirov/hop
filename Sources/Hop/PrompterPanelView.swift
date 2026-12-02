@@ -15,8 +15,8 @@ final class PrompterPanelView: NSView {
 
     private let controller: PrompterController
     private var look: PrompterAppearance
-    private let gradient = CAGradientLayer()
-    private var card: PrompterBlurPlate
+    private let notchShape = CAShapeLayer()
+    private var card: PrompterPlate
     private let viewport = NSView()
     private let textMask = CAGradientLayer()
     private let canvas = PrompterTextCanvas()
@@ -24,7 +24,7 @@ final class PrompterPanelView: NSView {
     private let decor = PrompterDecorView()
     private var progressTrack = CGRect.zero
     private let progressFill = CALayer()
-    private var plate: PrompterBlurPlate
+    private var plate: PrompterPlate
     private let controls = NSStackView()
     private let endBadge = NSTextField(labelWithString: "")
     private let emptyLabel = NSTextField(labelWithString: "")
@@ -44,9 +44,12 @@ final class PrompterPanelView: NSView {
     private var shownTextKey: TextKey?
     private var laidOutWidth: CGFloat = 0
     private var isHovering = false
-    private var menuOpen = false
+    private var lookMenu: PrompterLookMenuWindow?
+    private var menuOpen: Bool { lookMenu != nil }
     private var active = false
     private var topBlack: CGFloat = 37 { didSet { needsLayout = true } }
+    /// Haze keeps clear of the notch only when it hangs at the top.
+    private var hazeTop: CGFloat { PrompterGeometry.floats(look) ? 0 : topBlack }
     private var language = L10n.current
 
     private var rightToLeft = false
@@ -63,15 +66,15 @@ final class PrompterPanelView: NSView {
         self.controller = controller
         look = controller.appearance
         let lang = L10n.current
-        card = PrompterBlurPlate(tint: .clear, radius: 0, blurred: false)
-        plate = PrompterBlurPlate(tint: .clear, radius: 12)
+        card = PrompterPlate(tint: .clear, radius: 0)
+        plate = PrompterPlate(tint: .clear, radius: 12)
         playButton = PrompterButton(symbol: "play.fill", label: PrompterCopy.text(.play, lang)) { [weak controller] in
             controller?.togglePlay()
         }
         emptyButton = FirstClickButton(title: PrompterCopy.text(.openScripts, lang), target: nil, action: nil)
         super.init(frame: .zero)
         wantsLayer = true
-        layer?.addSublayer(gradient)
+        layer?.addSublayer(notchShape)
         viewport.wantsLayer = true
         viewport.layer?.masksToBounds = true
         viewport.layer?.mask = textMask
@@ -186,18 +189,8 @@ final class PrompterPanelView: NSView {
     private func applyLook() {
         let style = look.style
         let black = NSColor.black
-        gradient.isHidden = style != .island
-        gradient.type = .axial
-        gradient.startPoint = CGPoint(x: 0.5, y: 1)
-        gradient.endPoint = CGPoint(x: 0.5, y: 0)
-        applyBackdropStops()
-        switch style {
-        case .island:
-            gradient.cornerRadius = PrompterGeometry.cornerRadius
-            gradient.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
-        case .glass, .readingLine, .haze:
-            break
-        }
+        notchShape.isHidden = style != .island
+        notchShape.fillColor = black.cgColor
         remakeSurfaces()
         needsLayout = true
 
@@ -207,7 +200,7 @@ final class PrompterPanelView: NSView {
         textMask.endPoint = CGPoint(x: 0.5, y: 0)
 
         canvas.readingLine = style == .readingLine
-        canvas.textShadow = style == .haze
+        canvas.textShadow = style == .haze || (style != .island && look.tone == .light)
         canvas.textAlpha = look.textAlpha
         canvas.animatesColour = !reduceMotion
         canvas.aheadFactor = 0.36
@@ -216,6 +209,24 @@ final class PrompterPanelView: NSView {
             mark.backgroundColor = NSColor.white.withAlphaComponent(look.marksAlpha).cgColor
         }
         invalidateTrackingRect()
+    }
+
+    /// The colour laid over the blurred screen. A light tone stays under white text, so it is capped
+    /// below the point where the text would wash out.
+    static func glassTint(_ look: PrompterAppearance) -> NSColor {
+        let amount = CGFloat(look.dimAlpha) * (look.material == .clear ? 0.5 : 1)
+        switch look.tone {
+        case .dark: return NSColor(red: 16 / 255, green: 16 / 255, blue: 20 / 255, alpha: amount)
+        case .light: return NSColor(white: 0.92, alpha: amount * 0.42)
+        }
+    }
+
+    static func glassEdge(_ material: PrompterMaterial) -> (hairline: CGFloat, sheen: CGFloat) {
+        switch material {
+        case .blur: (0, 0)
+        case .frosted: (0.14, 0.10)
+        case .clear: (0.3, 0.16)
+        }
     }
 
     /// The same on every side, so a hovered button sits in the plate like in a frame.
@@ -257,35 +268,32 @@ final class PrompterPanelView: NSView {
     }
 
     private func remakeSurfaces() {
-        let dim = CGFloat(look.dimAlpha)
+        let tint = Self.glassTint(look)
+        let edge = Self.glassEdge(look.material)
         card.removeFromSuperview()
         switch look.style {
         case .glass:
-            card = PrompterBlurPlate(tint: NSColor(red: 22 / 255, green: 22 / 255, blue: 26 / 255, alpha: dim),
-                                     radius: 20, hairline: true)
+            card = PrompterPlate(tint: tint, radius: 20, hairline: edge.hairline, sheen: edge.sheen)
         case .readingLine:
-            card = PrompterBlurPlate(tint: NSColor(red: 10 / 255, green: 10 / 255, blue: 12 / 255, alpha: dim), radius: 16)
+            card = PrompterPlate(tint: tint, radius: 16, hairline: edge.hairline, sheen: edge.sheen)
         case .haze:
-            card = PrompterBlurPlate(tint: NSColor.black.withAlphaComponent(dim * Self.hazeTintShare), radius: 26,
-                                     feather: Self.hazeFeather)
+            card = PrompterPlate(tint: tint.withAlphaComponent(tint.alphaComponent * Self.hazeTintShare), radius: 26,
+                                 feather: Self.hazeFeather)
         case .island:
-            card = PrompterBlurPlate(tint: .clear, radius: 0, blurred: false)
+            card = PrompterPlate(tint: .clear, radius: 0)
             card.isHidden = true
         }
         addSubview(card, positioned: .below, relativeTo: viewport)
 
-        let hairline = look.style == .glass
         let wasHidden = plate.isHidden, alpha = plate.alphaValue
         plate.removeFromSuperview()
-        // WORKAROUND: no behind-window blur on the hover plate: the system starts it a beat after the plate is drawn,
-        // so the hairline showed as an empty frame before the fill.
         switch look.style {
-        case .island: plate = PrompterBlurPlate(tint: NSColor.black.withAlphaComponent(0.78), radius: 12, blurred: false)
-        case .glass: plate = PrompterBlurPlate(tint: NSColor(red: 22 / 255, green: 22 / 255, blue: 26 / 255, alpha: 0.92),
-                                               radius: 14, blurred: false, hairline: hairline)
-        case .haze: plate = PrompterBlurPlate(tint: NSColor.black.withAlphaComponent(0.6), radius: 12, blurred: false)
-        case .readingLine: plate = PrompterBlurPlate(tint: NSColor(red: 10 / 255, green: 10 / 255, blue: 12 / 255, alpha: 0.82),
-                                                    radius: 10, blurred: false)
+        case .island: plate = PrompterPlate(tint: NSColor.black.withAlphaComponent(0.78), radius: 12)
+        case .glass: plate = PrompterPlate(tint: NSColor(red: 22 / 255, green: 22 / 255, blue: 26 / 255, alpha: 0.72),
+                                           radius: 14, hairline: edge.hairline)
+        case .haze: plate = PrompterPlate(tint: NSColor.black.withAlphaComponent(0.55), radius: 12)
+        case .readingLine: plate = PrompterPlate(tint: NSColor(red: 10 / 255, green: 10 / 255, blue: 12 / 255, alpha: 0.72),
+                                                 radius: 10)
         }
         plate.isHidden = wasHidden
         plate.alphaValue = alpha
@@ -334,10 +342,10 @@ final class PrompterPanelView: NSView {
 
     private var cardRect: NSRect {
         switch look.style {
-        case .island: return bounds
+        case .island: return bounds.insetBy(dx: PrompterGeometry.shoulder, dy: 0)
         case .haze:
             let side = PrompterGeometry.hazeExtraWidth / 2 - 36
-            return NSRect(x: side, y: 24, width: bounds.width - side * 2, height: bounds.height - topBlack - 30)
+            return NSRect(x: side, y: 24, width: bounds.width - side * 2, height: bounds.height - hazeTop - 30)
         case .glass:
             let width = CGFloat(look.panelWidth)
             let height = CGFloat(look.panelHeight)
@@ -364,43 +372,12 @@ final class PrompterPanelView: NSView {
         return (top + bottom).map { NSNumber(value: $0) }
     }
 
-    static let smoothFade: [CGFloat] = (0...6).map { step in
-        let t = CGFloat(step) / 6
-        return t * t * (3 - 2 * t)
-    }
-    static let backdropFadeHeight: Double = 56
-
-    static func islandBackdropStops(dim: Double, topBlack: Double, height: Double)
-        -> (alphas: [CGFloat], locations: [NSNumber]) {
-        let h = max(1, height)
-        let band = min(0.5, backdropFadeHeight / h)
-        let steps = Double(smoothFade.count - 1)
-        let bottomAlphas = smoothFade.map { CGFloat(dim) * (1 - $0) }
-        let bottomStops = smoothFade.indices.map { 1 - band + band * Double($0) / steps }
-        let notch = min(1 - band, topBlack / h)
-        let ease = min(1 - band - notch, backdropFadeHeight / h)
-        let topAlphas = smoothFade.map { 1 - (1 - CGFloat(dim)) * $0 }
-        let topStops = smoothFade.indices.map { notch + ease * Double($0) / steps }
-        return ([1] + topAlphas + bottomAlphas, ([0] + topStops + bottomStops).map { NSNumber(value: $0) })
-    }
-
-    private func applyBackdropStops() {
-        guard look.style == .island else { return }
-        let stops = Self.islandBackdropStops(dim: look.dimAlpha, topBlack: Double(topBlack),
-                                       height: Double(bounds.height))
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        gradient.colors = stops.alphas.map { NSColor.black.withAlphaComponent($0).cgColor }
-        gradient.locations = stops.locations
-        CATransaction.commit()
-    }
-
     private var viewportInsets: (top: CGFloat, bottom: CGFloat, side: CGFloat) {
         // Fixed whatever the hover: the controls lie over the text, which must not move.
         switch look.style {
         case .island: return (topBlack, 0, 36)
         case .glass: return (0, 0, 32)
-        case .haze: return (topBlack, 60, 100)
+        case .haze: return (hazeTop, 60, 100)
         case .readingLine: return (0, 0, 40)
         }
     }
@@ -410,9 +387,9 @@ final class PrompterPanelView: NSView {
         let rect = look.style == .haze ? bounds : cardRect
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        gradient.frame = bounds
+        notchShape.frame = bounds
+        notchShape.path = PrompterGeometry.notchPath(in: bounds, bottomRadius: PrompterGeometry.cornerRadius)
         CATransaction.commit()
-        applyBackdropStops()
         card.frame = cardRect
 
         let inset = viewportInsets
@@ -546,7 +523,7 @@ final class PrompterPanelView: NSView {
         let size = endBadge.frame.size
         let (left, top): (CGFloat, CGFloat)
         switch look.style {
-        case .island: (left, top) = (24, 14)
+        case .island: (left, top) = (24 + PrompterGeometry.shoulder, 14)
         case .glass: (left, top) = (rect.width - 18 - size.width + rect.minX, 12)
         case .haze: (left, top) = (46, 54)
         case .readingLine: (left, top) = (20, 14)
@@ -601,8 +578,30 @@ final class PrompterPanelView: NSView {
 
     var scrollOffset: Double { scroll.offset }
 
+    /// Glass, Haze and Reading Line move with the mouse and settle at the nearest of nine places on drop.
+    var onDrop: ((NSRect) -> Void)?
+
     override func mouseDown(with event: NSEvent) {
+        if look.style != .island, let window, dragged(window) {
+            onDrop?(window.frame)
+            followLookMenu()
+            return
+        }
         if event.clickCount == 2, controller.current != nil { controller.restart() }
+    }
+
+    /// Follows the mouse until it is released; false for a click that did not move.
+    private func dragged(_ window: NSWindow) -> Bool {
+        let start = NSEvent.mouseLocation, origin = window.frame.origin
+        var moved = false
+        while let next = window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]), next.type == .leftMouseDragged {
+            let point = NSEvent.mouseLocation
+            let shift = NSPoint(x: point.x - start.x, y: point.y - start.y)
+            if !moved, hypot(shift.x, shift.y) < 4 { continue }
+            moved = true
+            window.setFrameOrigin(NSPoint(x: origin.x + shift.x, y: origin.y + shift.y))
+        }
+        return moved
     }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -623,7 +622,8 @@ final class PrompterPanelView: NSView {
     private func hoverRect() -> NSRect {
         let rect = cardRect
         switch look.style {
-        case .island, .haze: return bounds
+        case .island: return rect
+        case .haze: return bounds
         case .glass:
             return isHovering ? NSRect(x: rect.minX, y: 0, width: rect.width, height: rect.maxY)
                 : NSRect(x: rect.minX, y: rect.minY - PrompterGeometry.glassPlateGap, width: rect.width,
@@ -701,68 +701,37 @@ final class PrompterPanelView: NSView {
 
     // MARK: Gear menu
 
+    private weak var gearButton: NSView?
+
     private func showGearMenu(from button: NSView) {
-        let menu = NSMenu()
-        menu.autoenablesItems = false
-        let styles = PrompterStyle.allCases
-        let picker = NSMenuItem()
-        picker.view = PrompterMenuStylePicker(labels: styles.map { PrompterCopy.styleName($0, language) },
-                                              selected: styles.firstIndex(of: look.style) ?? 0) { [weak controller] index in
-            controller?.updateAppearance { $0.style = styles[index] }
-        }
-        menu.addItem(picker)
-        let marks = sliderItem(title: .readingMarks, range: PrompterAppearance.marksRange, current: look.marks,
-                               format: { "\($0) %" }) { $0.marks = $1 }
-        let marksRow = marks.view as? PrompterMenuSlider
-        marksRow?.isEnabled = look.style == .readingLine
-        (picker.view as? PrompterMenuStylePicker)?.onPick = { index in marksRow?.isEnabled = styles[index] == .readingLine }
-        menu.addItem(.separator())
-        menu.addItem(sliderItem(title: .dim, range: PrompterAppearance.dimRange, current: look.dim, format: { "\($0) %" }) {
-            $0.dim = $1
-        })
-        menu.addItem(sliderItem(title: .size, range: PrompterAppearance.sizeRange, current: look.size, format: { "\($0) pt" }) {
-            $0.size = $1
-        })
-        menu.addItem(marks)
-        let side = NSMenuItem()
-        side.view = PrompterMenuToggle(title: PrompterCopy.text(.sideProgress, language), isOn: look.sideProgress) {
-            [weak controller] on in controller?.updateAppearance { $0.sideProgress = on }
-        }
-        menu.addItem(side)
-        menu.addItem(.separator())
-        let all = NSMenuItem()
-        all.view = PrompterMenuAction(title: PrompterCopy.text(.allSettings, language)) { [weak self] in
+        if let lookMenu { lookMenu.dismiss(); return }
+        gearButton = button
+        guard let window, let screen = window.screen else { return }
+        let menu = PrompterLookMenuWindow(content: PrompterLookMenu(prompter: controller, lang: language) { [weak self] in
+            self?.lookMenu?.dismiss()
             self?.openAllSettings()
+        })
+        menu.onClose = { [weak self] in
+            guard let self else { return }
+            lookMenu = nil
+            if let window = self.window, !NSMouseInRect(window.mouseLocationOutsideOfEventStream, trackedRect, false) {
+                setHover(false)
+            }
         }
-        all.target = self
-        all.action = #selector(openAllSettingsItem)
-        menu.addItem(all)
-        let direction: NSUserInterfaceLayoutDirection = language.isRTL ? .rightToLeft : .leftToRight
-        menu.userInterfaceLayoutDirection = direction
-        for item in menu.items {
-            item.view?.userInterfaceLayoutDirection = direction
-            item.view?.subviews.forEach { $0.userInterfaceLayoutDirection = direction }
-        }
-        menuOpen = true
-        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 4), in: button)
-        menuOpen = false
-        if let window, !NSMouseInRect(window.mouseLocationOutsideOfEventStream, trackedRect, false) { setHover(false) }
+        lookMenu = menu
+        menu.show(below: window.convertToScreen(button.convert(button.bounds, to: nil)), on: screen)
     }
 
-    private func sliderItem(title: PrompterText, range: ClosedRange<Int>, current: Int,
-                            format: @escaping (Int) -> String,
-                            apply: @escaping (inout PrompterAppearance, Int) -> Void) -> NSMenuItem {
-        let item = NSMenuItem()
-        item.view = PrompterMenuSlider(title: PrompterCopy.text(title, language), range: range, current: current,
-                                       format: format) { [weak controller] value in
-            controller?.updateAppearance { apply(&$0, value) }
-        }
-        return item
+    /// Closes the "Aa" menu when the panel it belongs to goes away.
+    func closeLookMenu() { lookMenu?.dismiss() }
+
+    func followLookMenu() {
+        guard let lookMenu, let button = gearButton, let window, let screen = window.screen else { return }
+        lookMenu.place(below: window.convertToScreen(button.convert(button.bounds, to: nil)), on: screen)
     }
 
     private func openAllSettings() { controller.openModuleSettings?() }
 
-    @objc private func openAllSettingsItem() { openAllSettings() }
 }
 
 /// A transparent overlay that lets every click through.

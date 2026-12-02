@@ -8,7 +8,7 @@ import HopCore
 @MainActor
 final class PrompterPillView: NSView {
     private let controller: PrompterController
-    private var plate: PrompterBlurPlate?
+    private var plate: PrompterPlate?
     private let percent = NSTextField(labelWithString: "0 %")
     private let icon = NSImageView()
     private let title = NSTextField(labelWithString: "")
@@ -17,6 +17,7 @@ final class PrompterPillView: NSView {
     private let ring = CAShapeLayer()
     private let ringTrack = CAShapeLayer()
     private let hazeLine = CALayer()
+    private let notchShape = CAShapeLayer()
     /// Holds the drawn parts, so they sit above the plate whichever was added last.
     private let decor = NSView()
     private let remaining = NSTextField(labelWithString: "")
@@ -53,6 +54,8 @@ final class PrompterPillView: NSView {
         }
         ringTrack.strokeColor = NSColor.white.withAlphaComponent(0.18).cgColor
         ring.strokeColor = NSColor.white.withAlphaComponent(0.7).cgColor
+        notchShape.fillColor = NSColor.black.cgColor
+        layer?.addSublayer(notchShape)
         decor.wantsLayer = true
         addSubview(decor)
         [icon, percent, title, remaining].forEach(addSubview)
@@ -92,21 +95,21 @@ final class PrompterPillView: NSView {
         hazeLine.isHidden = style != .haze
         ringTrack.isHidden = style != .readingLine
         ring.isHidden = style != .readingLine
-        layer?.backgroundColor = style == .island ? NSColor.black.cgColor : nil
-        layer?.cornerRadius = style == .island ? 16 : 0
-        layer?.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+        notchShape.isHidden = style != .island
         needsLayout = true
     }
 
     private func rebuildPlate() {
         plate?.removeFromSuperview()
         plate = nil
-        let made: PrompterBlurPlate?
+        let made: PrompterPlate?
         switch style {
         case .glass:
-            made = PrompterBlurPlate(tint: NSColor(red: 22 / 255, green: 22 / 255, blue: 26 / 255, alpha: 0.7), radius: 15, hairline: true)
+            let look = controller.appearance, edge = PrompterPanelView.glassEdge(look.material)
+            made = PrompterPlate(tint: PrompterPanelView.glassTint(look), radius: 15, hairline: max(0.16, edge.hairline),
+                                 sheen: edge.sheen)
         case .readingLine:
-            made = PrompterBlurPlate(tint: NSColor(red: 10 / 255, green: 10 / 255, blue: 12 / 255, alpha: 0.82), radius: 14, blurred: false)
+            made = PrompterPlate(tint: NSColor(red: 10 / 255, green: 10 / 255, blue: 12 / 255, alpha: 0.82), radius: 14)
         case .island, .haze:
             made = nil
         }
@@ -125,12 +128,15 @@ final class PrompterPillView: NSView {
         let mid = bounds.height / 2
         switch style {
         case .island:
-            let iconX: CGFloat = 18
-            let iconFrame = NSRect(x: iconX, y: mid - 7, width: 14, height: 14)
-            let percentFrame = NSRect(x: bounds.width - 18 - percent.frame.width, y: mid - percent.frame.height / 2,
+            notchShape.frame = bounds
+            notchShape.path = PrompterGeometry.notchPath(in: bounds, bottomRadius: 16)
+            let inset = PrompterGeometry.shoulder + 18
+            let iconFrame = NSRect(x: inset, y: mid - 7, width: 14, height: 14)
+            let percentFrame = NSRect(x: bounds.width - inset - percent.frame.width, y: mid - percent.frame.height / 2,
                                       width: percent.frame.width, height: percent.frame.height)
-            icon.frame = rightToLeft ? iconFrame.offsetBy(dx: bounds.width - 36 - 14, dy: 0) : iconFrame
-            percent.frame = rightToLeft ? percentFrame.offsetBy(dx: -(bounds.width - 36 - percent.frame.width), dy: 0) : percentFrame
+            icon.frame = rightToLeft ? iconFrame.offsetBy(dx: bounds.width - inset * 2 - 14, dy: 0) : iconFrame
+            percent.frame = rightToLeft
+                ? percentFrame.offsetBy(dx: -(bounds.width - inset * 2 - percent.frame.width), dy: 0) : percentFrame
         case .glass:
             title.frame.origin = NSPoint(x: 14, y: mid - title.frame.height / 2)
             let track = CGRect(x: bounds.width - 14 - 46, y: mid - 2, width: 46, height: 4)

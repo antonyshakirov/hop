@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import XCTest
 import HopCore
 @testable import Hop
@@ -99,21 +100,19 @@ final class PrompterControllerTests: XCTestCase {
         XCTAssertNotEqual(off?.tiffRepresentation, on?.tiffRepresentation)
     }
 
-    func testIslandHoldsTheDimBehindTheTextAndFadesOnlyAtTheBottomEdge() {
-        let island = PrompterPanelView.islandBackdropStops(dim: 0.8, topBlack: 37, height: 400)
-        let stops = island.locations.map(\.doubleValue)
-        XCTAssertEqual(stops.count, island.alphas.count)
-        XCTAssertEqual(stops, stops.sorted())
-        XCTAssertEqual(island.alphas.first ?? 0, 1)
-        XCTAssertEqual(stops[1], 37.0 / 400, accuracy: 0.0001)
-        XCTAssertEqual(island.alphas.last ?? 1, 0)
-        XCTAssertEqual(stops.last ?? 0, 1, accuracy: 0.0001)
-        // Between the eased top and the bottom band the dim holds, so the text sits on it.
-        let fade = PrompterPanelView.backdropFadeHeight / 400
-        let middle = zip(stops, island.alphas).filter { $0.0 > 37.0 / 400 + fade && $0.0 < 1 - fade }
-        XCTAssertTrue(middle.isEmpty)
-        let held = zip(stops, island.alphas).filter { abs($0.0 - (1 - fade)) < 0.0001 }.map(\.1)
-        XCTAssertEqual(held.first ?? 0, 0.8, accuracy: 0.0001)
+    func testIslandFlaresIntoTheTopEdgeAndRoundsOnlyAtTheBottom() {
+        let rect = CGRect(x: 0, y: 0, width: 700, height: 300)
+        let path = PrompterGeometry.notchPath(in: rect, bottomRadius: 26)
+        let s = PrompterGeometry.shoulder
+        XCTAssertEqual(path.boundingBoxOfPath.width, rect.width, accuracy: 0.5)
+        // The shoulders fill the top corners but leave the window's sides empty below them.
+        XCTAssertTrue(path.contains(CGPoint(x: s / 2, y: rect.maxY - 0.5)))
+        XCTAssertFalse(path.contains(CGPoint(x: 1, y: rect.maxY - s - 2)))
+        XCTAssertFalse(path.contains(CGPoint(x: rect.maxX - 1, y: rect.midY)))
+        XCTAssertTrue(path.contains(CGPoint(x: s + 1, y: rect.midY)))
+        // The bottom corners are rounded.
+        XCTAssertFalse(path.contains(CGPoint(x: s + 1, y: 1)))
+        XCTAssertTrue(path.contains(CGPoint(x: rect.midX, y: 1)))
     }
 
     func testSideProgressThumbIsTheShareInViewAndFollowsProgress() {
@@ -140,24 +139,44 @@ final class PrompterControllerTests: XCTestCase {
         XCTAssertEqual(PrompterFontFactory.effective(look).fontFamily, "", "settings show what is drawn")
     }
 
-    func testLookMenuRowsShareOneWidthAndReportChanges() {
-        var picked = -1, toggled: Bool?
-        let picker = PrompterMenuStylePicker(labels: ["a", "b", "c", "d"], selected: 0) { picked = $0 }
-        let toggle = PrompterMenuToggle(title: "side", isOn: true) { toggled = $0 }
-        let action = PrompterMenuAction(title: "all") {}
-        let slider = PrompterMenuSlider(title: "dim", range: 0...100, current: 50, format: { "\($0)" }) { _ in }
-        XCTAssertEqual(Set([picker, toggle, action, slider].map(\.frame.width)), [PrompterMenuRow.width])
-        picker.control.selectedSegment = 2
-        picker.control.sendAction(picker.control.action, to: picker.control.target)
-        XCTAssertEqual(picked, 2)
-        toggle.toggle.state = .off
-        toggle.toggle.sendAction(toggle.toggle.action, to: toggle.toggle.target)
-        XCTAssertEqual(toggled, false)
+    func testLookMenuChipsFitTheMenuInEveryLanguage() {
+        let room = PrompterLookMenu.width - 32
+        for language in AppLanguage.allCases {
+            let rows: [(String, AnyView)] = [
+                ("style", AnyView(PrompterChoices(title: "", options: PrompterStyle.allCases, selected: .island,
+                                                  name: { PrompterCopy.styleName($0, language) }, id: { _ in "" }) { _ in })),
+                ("material", AnyView(PrompterChoices(title: "", options: PrompterMaterial.allCases, selected: .blur,
+                                                     name: { PrompterCopy.materialName($0, language) }, id: { _ in "" }) { _ in })),
+                ("tone", AnyView(PrompterChoices(title: "", options: PrompterTone.allCases, selected: .dark,
+                                                 name: { PrompterCopy.toneName($0, language) }, id: { _ in "" }) { _ in })),
+            ]
+            for (name, row) in rows {
+                let width = NSHostingView(rootView: row.fixedSize()).fittingSize.width
+                XCTAssertLessThanOrEqual(width, room, "\(language.rawValue) \(name)")
+            }
+        }
+    }
 
-        let mirrored = PrompterMenuToggle(title: "side", isOn: true) { _ in }
-        mirrored.userInterfaceLayoutDirection = .rightToLeft
-        mirrored.layoutSubtreeIfNeeded()
-        XCTAssertLessThan(mirrored.toggle.frame.minX, PrompterMenuRow.width / 2, "right to left puts the switch on the left")
+    func testGlassBlursWithTheMaterialAndTheIslandNever() {
+        var look = PrompterAppearance()
+        look.style = .glass
+        look.material = .frosted
+        XCTAssertEqual(PrompterBackdropBlur.radius(for: look, expanded: true), PrompterMaterial.frosted.blurRadius)
+        look.style = .haze
+        XCTAssertEqual(PrompterBackdropBlur.radius(for: look, expanded: false), 0, "the collapsed Haze is a small plate")
+        look.style = .island
+        XCTAssertEqual(PrompterBackdropBlur.radius(for: look, expanded: true), 0)
+        XCTAssertGreaterThan(PrompterMaterial.blur.blurRadius, PrompterMaterial.frosted.blurRadius)
+        XCTAssertGreaterThan(PrompterMaterial.frosted.blurRadius, PrompterMaterial.clear.blurRadius)
+    }
+
+    func testALightTintStaysUnderWhiteText() {
+        var look = PrompterAppearance()
+        look.tone = .light
+        look.dim = PrompterAppearance.dimRange.upperBound
+        XCTAssertLessThan(PrompterPanelView.glassTint(look).alphaComponent, 0.5, "white text stays readable at full density")
+        look.tone = .dark
+        XCTAssertEqual(PrompterPanelView.glassTint(look).alphaComponent, 1, accuracy: 0.001)
     }
 
     func testTextFadesTheSameAtBothEdgesFromTheVeryEdge() {

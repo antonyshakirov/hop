@@ -14,7 +14,8 @@ final class PrompterAppearanceTests: XCTestCase {
         XCTAssertEqual(look.font, .auto)
         XCTAssertEqual([look.dim, look.brightness, look.size, look.weight, look.letterWidth],
                        [62, 88, 24, 500, 100])
-        XCTAssertEqual([look.lineSpacing, look.panelWidth, look.panelHeight], [14, 620, 200])
+        XCTAssertEqual([look.lineSpacing, look.panelWidth, look.panelHeight], [14, 700, 200])
+        XCTAssertEqual([look.material.rawValue, look.tone.rawValue, look.anchor.rawValue], ["blur", "dark", "top"])
         XCTAssertEqual(look.dimAlpha, 0.62, accuracy: 0.0001)
         XCTAssertEqual(look.textAlpha, 0.88, accuracy: 0.0001)
         XCTAssertEqual(look.lineSpacingFactor, 1.4, accuracy: 0.0001)
@@ -41,6 +42,7 @@ final class PrompterAppearanceTests: XCTestCase {
         var look = PrompterAppearance()
         look.style = .readingLine; look.font = .newYork; look.size = 36; look.weight = 700
         look.sideProgress = false; look.marks = 30; look.fontFamily = "Georgia"
+        look.material = .clear; look.tone = .light; look.anchor = .bottomTrailing
         look.save(to: defaults)
         XCTAssertEqual(PrompterAppearance.load(from: defaults), look)
 
@@ -52,6 +54,22 @@ final class PrompterAppearanceTests: XCTestCase {
         XCTAssertEqual(loaded.marks, 100)
         XCTAssertFalse(loaded.sideProgress)
         XCTAssertEqual(loaded.style, .island, "an unknown style falls back to the default")
+    }
+
+    func testAnchorsSpanTheFreeAreaInsideTheMargin() {
+        let area = (x: 0.0, y: 0.0, width: 1000.0, height: 600.0), size = (width: 200.0, height: 100.0)
+        XCTAssertTrue(PrompterAnchor.topLeading.origin(size: size, area: area, margin: 20) == (20, 480))
+        XCTAssertTrue(PrompterAnchor.center.origin(size: size, area: area, margin: 20) == (400, 250))
+        XCTAssertTrue(PrompterAnchor.bottomTrailing.origin(size: size, area: area, margin: 20) == (780, 20))
+        XCTAssertTrue(PrompterAnchor.top.origin(size: size, area: area, margin: 20) == (400, 480))
+    }
+
+    func testADroppedCardSnapsToTheClosestAnchor() {
+        let area = (x: 0.0, y: 0.0, width: 1000.0, height: 600.0), size = (width: 200.0, height: 100.0)
+        XCTAssertEqual(PrompterAnchor.nearest(origin: (60, 60), size: size, area: area, margin: 20), .bottomLeading)
+        XCTAssertEqual(PrompterAnchor.nearest(origin: (430, 230), size: size, area: area, margin: 20), .center)
+        XCTAssertEqual(PrompterAnchor.nearest(origin: (900, 300), size: size, area: area, margin: 20), .trailing)
+        XCTAssertEqual(PrompterAnchor.nearest(origin: (380, 520), size: size, area: area, margin: 20), .top)
     }
 
     func testResetClearsTheLookOnly() {
