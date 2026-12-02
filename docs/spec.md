@@ -1226,7 +1226,10 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
   until the user turns it off, a cutoff fires, or Hop exits. A status or renewal that fails
   on a connection left over from a helper restart is sent once more on a fresh
   connection before Hop shows that the service does not answer; a request that
-  changes the helper's state is never sent twice (`CoolingControllerTests`). An exited Hop
+  changes the helper's state is never sent twice (`CoolingControllerTests`). The service runs
+  as a standard launchd process, not a background one: under a loaded Mac a background
+  daemon was not scheduled for over a minute, every request timed out and Hop
+  reported the service as not answering (Anton, 2026-12-03; `HardwareBundleValidationTests`). An exited Hop
   releases the lease within one 3-second service tick; another Hop process
   stays busy. Only the newest connection of a process may act, so a request
   queued on a closed or replaced connection is refused rather than applied
