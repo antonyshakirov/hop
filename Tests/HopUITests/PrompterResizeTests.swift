@@ -53,7 +53,7 @@ final class PrompterResizeTests: XCTestCase {
         XCTAssertEqual(big.minX, card.minX)
         XCTAssertEqual(big.maxY, card.maxY)
         let small = PrompterResize.resized(card: card, handle: .topLeft, delta: CGSize(width: 1000, height: -1000), pinned: opposite(.topLeft))
-        XCTAssertEqual(small.width, 480)
+        XCTAssertEqual(small.width, 600)
         XCTAssertEqual(small.height, 120)
         XCTAssertEqual(small.maxX, card.maxX)
         XCTAssertEqual(small.minY, card.minY)

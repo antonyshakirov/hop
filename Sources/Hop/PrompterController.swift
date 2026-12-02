@@ -139,6 +139,8 @@ final class PrompterController: ObservableObject {
     }
 
     func faster() { setSpeed(PrompterSpeed.faster(speed)) }
+    func largerText() { updateAppearance { $0.size += 2 } }
+    func smallerText() { updateAppearance { $0.size -= 2 } }
     func slower() { setSpeed(PrompterSpeed.slower(speed)) }
 
     func playKey() { togglePlay() }

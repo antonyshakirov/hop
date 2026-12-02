@@ -124,8 +124,6 @@ struct PrompterLookMenu: View {
         VStack(alignment: .leading, spacing: 14) {
             PrompterLookRows(prompter: prompter, lang: lang)
             PrompterFontPicker(prompter: prompter, lang: lang, inline: true)
-            PrompterSliderRow(title: t(.size), shown: "\(look.size) pt", range: PrompterAppearance.sizeRange,
-                              value: prompter.binding(\.size), id: "size")
             PrompterSwitchRow(title: t(.sideProgress), isOn: prompter.binding(\.sideProgress), id: "sideProgress")
             Rectangle().fill(Theme.divider).frame(height: 1)
             Button(action: openAllSettings) {
@@ -155,6 +153,7 @@ final class PrompterLookMenuWindow: NSPanel {
     private var monitors: [Any] = []
     /// The button that opened the menu: its own click toggles the menu, so it is not an outside click.
     private var anchor: NSRect = .zero
+    private var content = CGSize(width: PrompterLookMenu.width, height: 1)
     var onClose: () -> Void = {}
 
     init(content: some View) {
@@ -167,21 +166,27 @@ final class PrompterLookMenuWindow: NSPanel {
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         sharingType = .none
-        let host = NSHostingView(rootView: AnyView(content.clipShape(RoundedRectangle(cornerRadius: 12))
-            .background(GeometryReader { Color.clear.preference(key: PrompterMenuSize.self, value: $0.size) })
-            .onPreferenceChange(PrompterMenuSize.self) { [weak self] size in
-                MainActor.assumeIsolated { self?.fit(size) }
-            }))
+        // The rows scroll when the space under the panel is shorter than the menu.
+        let host = NSHostingView(rootView: AnyView(ScrollView(.vertical) {
+            content.background(GeometryReader { Color.clear.preference(key: PrompterMenuSize.self, value: $0.size) })
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .onPreferenceChange(PrompterMenuSize.self) { [weak self] size in
+            MainActor.assumeIsolated { self?.fit(size) }
+        }))
         host.wantsLayer = true
+        // The window's height is set by `frame(content:below:area:)`, not by the content's ideal size.
+        host.sizingOptions = []
         contentView = host
-        setContentSize(host.fittingSize)
+        setContentSize(NSSize(width: PrompterLookMenu.width, height: 1))
     }
 
     /// Rows come and go with the style, so the menu follows its content and stays by the button.
     private func fit(_ size: CGSize) {
         guard size.height > 0 else { return }
-        if size != frame.size { setContentSize(size) }
-        if let screen { place(below: anchor, on: screen) }
+        content = size
+        if anchor != .zero, let screen { place(below: anchor, on: screen) }
     }
 
     override var canBecomeKey: Bool { true }
@@ -191,6 +196,8 @@ final class PrompterLookMenuWindow: NSPanel {
 
     /// Under `anchor` (screen coordinates), or above it when there is no room below.
     func show(below anchor: NSRect, on screen: NSScreen) {
+        // Hop's theme, not the system's: system colours in the rows follow the window's appearance.
+        appearance = NSAppearance(named: Theme.isDark ? .darkAqua : .aqua)
         place(below: anchor, on: screen)
         orderFrontRegardless()
         // The menu never takes the keyboard, so Esc is watched rather than received.
@@ -221,11 +228,27 @@ final class PrompterLookMenuWindow: NSPanel {
     /// Follows the button when the panel moves or changes size under an open menu.
     func place(below anchor: NSRect, on screen: NSScreen) {
         self.anchor = anchor
-        let size = frame.size, area = screen.visibleFrame
-        var origin = NSPoint(x: anchor.midX - size.width / 2, y: anchor.minY - 6 - size.height)
-        if origin.y < area.minY + 4 { origin.y = anchor.maxY + 6 }
-        origin.x = min(max(area.minX + 4, origin.x), area.maxX - size.width - 4)
-        setFrameOrigin(origin)
+        setFrame(Self.frame(content: content, below: anchor, area: screen.visibleFrame), display: true)
+    }
+
+    static let minimumHeight: CGFloat = 240
+
+    /// Under the button, shortened to the room below; over it only when less than `minimumHeight` is left
+    /// below and there is more room above, so the menu does not cover the text it changes. `area` is the screen's visible frame.
+    static func frame(content: CGSize, below anchor: NSRect, area: NSRect) -> NSRect {
+        let gap: CGFloat = 6, margin: CGFloat = 4
+        let below = anchor.minY - gap - (area.minY + margin)
+        let above = area.maxY - margin - (anchor.maxY + gap)
+        let height: CGFloat, y: CGFloat
+        if below >= min(content.height, minimumHeight) || below >= above {
+            height = max(0, min(content.height, below))
+            y = anchor.minY - gap - height
+        } else {
+            height = max(0, min(content.height, above))
+            y = anchor.maxY + gap
+        }
+        let x = min(max(area.minX + margin, anchor.midX - content.width / 2), area.maxX - content.width - margin)
+        return NSRect(x: x, y: y, width: content.width, height: height)
     }
 
     func dismiss() {

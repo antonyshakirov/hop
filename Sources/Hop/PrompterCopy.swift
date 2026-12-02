@@ -9,7 +9,7 @@ enum PrompterText: CaseIterable {
     case speed, noScript, openScripts, play, pause, slower, faster, toStart, scripts, collapse, close, clickThrough
     case windowTitle, noScriptsYet, newScript, untitled, rename, delete, deleteAsk, cancel, showInPrompter, stats, saveFailed, actionFailed, retry, current, show, keyPlay, keyFaster, keySlower
     case settings, allSettings, style, styleIsland, styleGlass, readingLine, dim, blur, tone, toneDark, toneLight, textBrightness, sideProgress, readingMarks
-    case font, fontAuto, size, weight, letterWidth, letterWidthFixed, lineSpacing, panelWidth, panelHeight, resetLook
+    case font, fontAuto, size, smaller, larger, weight, letterWidth, letterWidthFixed, lineSpacing, panelWidth, panelHeight, resetLook
     case sampleTitle, sampleText
 }
 
@@ -81,6 +81,8 @@ enum PrompterCopy {
     }
 
     private static let enTable: [PrompterText: String] = [
+        .smaller: "Smaller text",
+        .larger: "Larger text",
         .title: "prompter",
         .purpose: "scrolls your script under the camera",
         .how: "a teleprompter under the camera: the text scrolls at your reading pace, so you look into the lens instead of at your notes. the panel grows out of the notch and does not show in screen sharing or recordings.\n\n• the open key shows the panel or collapses it\n• hover for the buttons, scroll the wheel to move by hand\n• while the panel is open, three more keys work: start and pause, faster, slower\n• scripts are plain text files, written in the scripts window",
@@ -141,6 +143,8 @@ enum PrompterCopy {
     ]
 
     private static let ruTable: [PrompterText: String] = [
+        .smaller: "Мельче",
+        .larger: "Крупнее",
         .title: "суфлёр",
         .purpose: "прокручивает сценарий под камерой",
         .how: "суфлёр под камерой: текст идёт в темпе вашего чтения, и вы смотрите в объектив, а не в заметки. панель вырастает из выреза и не попадает в показ экрана и запись.\n\n• клавиша открытия показывает панель или сворачивает её\n• наведите мышь — появятся кнопки, колесо прокручивает текст вручную\n• пока панель открыта, работают ещё три клавиши: старт и пауза, быстрее, медленнее\n• сценарии — обычные текстовые файлы, их пишут в окне сценариев",
@@ -201,6 +205,8 @@ enum PrompterCopy {
     ]
 
     private static let deTable: [PrompterText: String] = [
+        .smaller: "Kleinere Schrift",
+        .larger: "Größere Schrift",
         .title: "teleprompter",
         .purpose: "lässt dein Skript unter der Kamera laufen",
         .how: "ein Teleprompter unter der Kamera: der Text läuft in deinem Lesetempo, du schaust ins Objektiv statt auf Notizen. das Panel wächst aus der Notch und erscheint nicht in Bildschirmfreigabe und Aufnahme.\n\n• die Öffnen-Taste zeigt das Panel oder klappt es ein\n• Maus darüber zeigt die Tasten, das Mausrad scrollt von Hand\n• bei geöffnetem Panel gelten drei weitere Tasten: Start und Pause, schneller, langsamer\n• Skripte sind einfache Textdateien, geschrieben im Skriptfenster",
@@ -261,6 +267,8 @@ enum PrompterCopy {
     ]
 
     private static let esTable: [PrompterText: String] = [
+        .smaller: "Texto más pequeño",
+        .larger: "Texto más grande",
         .title: "teleprompter",
         .purpose: "desplaza tu guion bajo la cámara",
         .how: "un teleprompter bajo la cámara: el texto avanza a tu ritmo de lectura y miras al objetivo, no a las notas. el panel sale de la muesca y no aparece al compartir pantalla ni al grabar.\n\n• la tecla de abrir muestra el panel o lo contrae\n• al pasar el ratón salen los botones; la rueda desplaza el texto a mano\n• con el panel abierto funcionan tres teclas más: iniciar y pausar, más rápido, más lento\n• los guiones son archivos de texto simple, que se escriben en la ventana de guiones",
@@ -321,6 +329,8 @@ enum PrompterCopy {
     ]
 
     private static let ptTable: [PrompterText: String] = [
+        .smaller: "Texto menor",
+        .larger: "Texto maior",
         .title: "teleprompter",
         .purpose: "rola o teu roteiro sob a câmara",
         .how: "um teleprompter sob a câmara: o texto avança ao teu ritmo de leitura e olhas para a lente, não para as notas. o painel sai do notch e não aparece na partilha de ecrã nem nas gravações.\n\n• a tecla de abrir mostra o painel ou recolhe-o\n• passa o rato para ver os botões; a roda desloca o texto à mão\n• com o painel aberto funcionam mais três teclas: iniciar e pausar, mais rápido, mais lento\n• os roteiros são ficheiros de texto simples, escritos na janela de roteiros",
@@ -381,6 +391,8 @@ enum PrompterCopy {
     ]
 
     private static let frTable: [PrompterText: String] = [
+        .smaller: "Texte plus petit",
+        .larger: "Texte plus grand",
         .title: "prompteur",
         .purpose: "fait défiler votre texte sous la caméra",
         .how: "un prompteur sous la caméra\u{00A0}: le texte défile à votre rythme de lecture et vous regardez l’objectif, pas vos notes. le panneau sort de l’encoche et n’apparaît ni dans le partage d’écran ni dans les enregistrements.\n\n• la touche d’ouverture affiche le panneau ou le replie\n• survolez-le pour voir les boutons\u{00A0}; la molette fait défiler à la main\n• panneau ouvert, trois autres touches agissent\u{00A0}: démarrer et pause, plus vite, plus lent\n• les textes sont de simples fichiers texte, écrits dans la fenêtre des textes",
@@ -441,6 +453,8 @@ enum PrompterCopy {
     ]
 
     private static let itTable: [PrompterText: String] = [
+        .smaller: "Testo più piccolo",
+        .larger: "Testo più grande",
         .title: "teleprompter",
         .purpose: "scorre il tuo testo sotto la fotocamera",
         .how: "un teleprompter sotto la fotocamera: il testo scorre al ritmo della tua lettura e guardi l’obiettivo, non gli appunti. il pannello esce dal notch e non compare nella condivisione dello schermo né nelle registrazioni.\n\n• il tasto di apertura mostra il pannello o lo comprime\n• passa il mouse per vedere i pulsanti; la rotella scorre il testo a mano\n• con il pannello aperto funzionano altri tre tasti: avvia e pausa, più veloce, più lento\n• i copioni sono semplici file di testo, scritti nella finestra dei copioni",
@@ -501,6 +515,8 @@ enum PrompterCopy {
     ]
 
     private static let zhTable: [PrompterText: String] = [
+        .smaller: "缩小文字",
+        .larger: "放大文字",
         .title: "提词器",
         .purpose: "在摄像头下方滚动你的稿子",
         .how: "摄像头下方的提词器：文字按你的阅读速度滚动，你看着镜头而不是笔记。面板从刘海处展开，不会出现在屏幕共享和录制中。\n\n• 打开键用于显示面板或将其收起\n• 鼠标移上去会出现按钮，滚轮可手动滚动文字\n• 面板展开时，另有三个按键可用：开始和暂停、加快、减慢\n• 稿子是普通文本文件，在稿子窗口中编写",
@@ -561,6 +577,8 @@ enum PrompterCopy {
     ]
 
     private static let jaTable: [PrompterText: String] = [
+        .smaller: "文字を小さく",
+        .larger: "文字を大きく",
         .title: "プロンプター",
         .purpose: "カメラの下で原稿をスクロールします",
         .how: "カメラの下に出るプロンプター。文章が読む速さで流れるので、メモではなくレンズを見て話せます。パネルはノッチから伸び、画面共有や録画には映りません。\n\n• 開くキーでパネルを表示、または折りたたみます\n• マウスを重ねるとボタンが出て、ホイールで手動スクロールできます\n• パネルを開いている間は、開始と一時停止、速く、遅くの3つのキーも使えます\n• 原稿は普通のテキストファイルで、原稿ウインドウで書きます",
@@ -621,6 +639,8 @@ enum PrompterCopy {
     ]
 
     private static let nlTable: [PrompterText: String] = [
+        .smaller: "Kleinere tekst",
+        .larger: "Grotere tekst",
         .title: "prompter",
         .purpose: "laat je tekst onder de camera scrollen",
         .how: "een prompter onder de camera: de tekst loopt op jouw leestempo en je kijkt in de lens in plaats van naar notities. het paneel groeit uit de notch en verschijnt niet in schermdelen of opnames.\n\n• de openen-toets toont het paneel of klapt het in\n• houd de muis erboven voor de knoppen; het wiel scrolt met de hand\n• bij een open paneel werken nog drie toetsen: start en pauze, sneller, langzamer\n• scripts zijn gewone tekstbestanden, geschreven in het scriptvenster",
@@ -681,6 +701,8 @@ enum PrompterCopy {
     ]
 
     private static let koTable: [PrompterText: String] = [
+        .smaller: "글자 작게",
+        .larger: "글자 크게",
         .title: "프롬프터",
         .purpose: "카메라 아래에서 대본을 스크롤합니다",
         .how: "카메라 아래에 뜨는 프롬프터입니다. 글이 읽는 속도로 흘러가서 메모 대신 렌즈를 보며 말할 수 있습니다. 패널은 노치에서 펼쳐지고 화면 공유나 녹화에는 나타나지 않습니다.\n\n• 열기 키로 패널을 보이거나 접습니다\n• 마우스를 올리면 버튼이 나타나고, 휠로 직접 스크롤할 수 있습니다\n• 패널이 열려 있는 동안 시작과 일시정지, 빠르게, 느리게 키 세 개가 더 작동합니다\n• 대본은 일반 텍스트 파일이며 대본 창에서 작성합니다",
@@ -741,6 +763,8 @@ enum PrompterCopy {
     ]
 
     private static let thTable: [PrompterText: String] = [
+        .smaller: "ตัวอักษรเล็กลง",
+        .larger: "ตัวอักษรใหญ่ขึ้น",
         .title: "พรอมพ์เตอร์",
         .purpose: "เลื่อนสคริปต์ของคุณใต้กล้อง",
         .how: "พรอมพ์เตอร์ใต้กล้อง: ข้อความเลื่อนตามจังหวะการอ่านของคุณ จึงมองเลนส์ได้โดยไม่ต้องก้มดูโน้ต แผงจะยืดออกมาจากรอยบากและไม่ปรากฏในการแชร์หน้าจอหรือการบันทึก\n\n• ปุ่มเปิดใช้แสดงแผงหรือพับเก็บ\n• ชี้เมาส์เพื่อดูปุ่ม และใช้ล้อเลื่อนข้อความด้วยมือ\n• ขณะแผงเปิดอยู่ ยังใช้ปุ่มได้อีกสามปุ่ม: เริ่มและหยุดชั่วคราว เร็วขึ้น ช้าลง\n• สคริปต์เป็นไฟล์ข้อความธรรมดา เขียนในหน้าต่างสคริปต์",
@@ -801,6 +825,8 @@ enum PrompterCopy {
     ]
 
     private static let viTable: [PrompterText: String] = [
+        .smaller: "Chữ nhỏ hơn",
+        .larger: "Chữ lớn hơn",
         .title: "máy nhắc chữ",
         .purpose: "cuộn kịch bản dưới camera",
         .how: "máy nhắc chữ dưới camera: văn bản chạy theo tốc độ đọc của bạn, nên bạn nhìn vào ống kính thay vì ghi chú. bảng nhắc mọc ra từ phần tai thỏ và không hiện khi chia sẻ màn hình hay quay màn hình.\n\n• phím mở sẽ hiện bảng hoặc thu nhỏ bảng\n• rê chuột vào để thấy các nút; con lăn cuộn văn bản bằng tay\n• khi bảng đang mở, có thêm ba phím: bắt đầu và tạm dừng, nhanh hơn, chậm hơn\n• kịch bản là tệp văn bản thuần, được viết trong cửa sổ kịch bản",
@@ -861,6 +887,8 @@ enum PrompterCopy {
     ]
 
     private static let hiTable: [PrompterText: String] = [
+        .smaller: "छोटा टेक्स्ट",
+        .larger: "बड़ा टेक्स्ट",
         .title: "प्रॉम्प्टर",
         .purpose: "कैमरे के नीचे आपकी स्क्रिप्ट स्क्रोल करता है",
         .how: "कैमरे के नीचे प्रॉम्प्टर: टेक्स्ट आपकी पढ़ने की गति से चलता है, इसलिए आप नोट्स की जगह लेंस में देखते हैं। पैनल नॉच से निकलता है और स्क्रीन शेयर या रिकॉर्डिंग में नहीं दिखता।\n\n• खोलने की कुंजी पैनल दिखाती है या समेट देती है\n• माउस ले जाने पर बटन दिखते हैं; व्हील से टेक्स्ट हाथ से स्क्रोल होता है\n• पैनल खुला होने पर तीन और कुंजियाँ काम करती हैं: शुरू और रोकें, तेज़, धीमा\n• स्क्रिप्ट सादा टेक्स्ट फ़ाइलें हैं, जो स्क्रिप्ट विंडो में लिखी जाती हैं",
@@ -921,6 +949,8 @@ enum PrompterCopy {
     ]
 
     private static let idTable: [PrompterText: String] = [
+        .smaller: "Teks lebih kecil",
+        .larger: "Teks lebih besar",
         .title: "prompter",
         .purpose: "menggulir naskahmu di bawah kamera",
         .how: "prompter di bawah kamera: teks bergulir sesuai kecepatan bacamu, jadi kamu menatap lensa, bukan catatan. panel muncul dari notch dan tidak terlihat saat berbagi layar atau merekam.\n\n• tombol buka menampilkan panel atau melipatnya\n• arahkan kursor untuk melihat tombol; roda menggulir teks secara manual\n• saat panel terbuka, tiga tombol lain aktif: mulai dan jeda, lebih cepat, lebih lambat\n• naskah adalah berkas teks biasa, ditulis di jendela naskah",
@@ -981,6 +1011,8 @@ enum PrompterCopy {
     ]
 
     private static let trTable: [PrompterText: String] = [
+        .smaller: "Daha küçük metin",
+        .larger: "Daha büyük metin",
         .title: "prompter",
         .purpose: "metnini kameranın altında kaydırır",
         .how: "kameranın altında bir prompter: metin okuma hızınla akar, böylece notlara değil objektife bakarsın. panel çentikten çıkar ve ekran paylaşımında ya da kayıtta görünmez.\n\n• açma tuşu paneli gösterir ya da küçültür\n• fareyi üzerine getirince düğmeler çıkar; tekerlek metni elle kaydırır\n• panel açıkken üç tuş daha çalışır: başlat ve duraklat, daha hızlı, daha yavaş\n• metinler düz yazı dosyalarıdır, metin penceresinde yazılır",
@@ -1041,6 +1073,8 @@ enum PrompterCopy {
     ]
 
     private static let plTable: [PrompterText: String] = [
+        .smaller: "Mniejszy tekst",
+        .larger: "Większy tekst",
         .title: "prompter",
         .purpose: "przewija twój scenariusz pod kamerą",
         .how: "prompter pod kamerą: tekst przewija się w tempie twojego czytania, więc patrzysz w obiektyw, a nie w notatki. panel wyrasta z notcha i nie pojawia się w udostępnianiu ekranu ani w nagraniach.\n\n• klawisz otwierania pokazuje panel albo go zwija\n• najedź myszą, by zobaczyć przyciski; kółko przewija tekst ręcznie\n• przy otwartym panelu działają jeszcze trzy klawisze: start i pauza, szybciej, wolniej\n• scenariusze to zwykłe pliki tekstowe, pisane w oknie scenariuszy",
@@ -1101,6 +1135,8 @@ enum PrompterCopy {
     ]
 
     private static let srTable: [PrompterText: String] = [
+        .smaller: "Мањи текст",
+        .larger: "Већи текст",
         .title: "телепромптер",
         .purpose: "помера ваш текст испод камере",
         .how: "телепромптер испод камере: текст се креће вашим темпом читања, па гледате у објектив, а не у белешке. панел израста из изреза и не појављује се при дељењу екрана ни на снимцима.\n\n• тастер за отварање приказује панел или га скупља\n• пређите мишем да видите дугмад; точкић помера текст руком\n• док је панел отворен, раде још три тастера: старт и пауза, брже, спорије\n• сценарији су обични текстуални фајлови, пишу се у прозору сценарија",
@@ -1161,6 +1197,8 @@ enum PrompterCopy {
     ]
 
     private static let arTable: [PrompterText: String] = [
+        .smaller: "نص أصغر",
+        .larger: "نص أكبر",
         .title: "ملقّن",
         .purpose: "يمرّر نصّك أسفل الكاميرا",
         .how: "ملقّن أسفل الكاميرا: يتحرّك النص بسرعة قراءتك فتنظر إلى العدسة لا إلى الملاحظات. تنبثق اللوحة من الشق العلوي ولا تظهر في مشاركة الشاشة أو التسجيل.\n\n• مفتاح الفتح يُظهر اللوحة أو يطويها\n• مرّر المؤشر لتظهر الأزرار، وعجلة التمرير تحرّك النص يدويًا\n• أثناء فتح اللوحة تعمل ثلاثة مفاتيح أخرى: تشغيل وإيقاف مؤقت، أسرع، أبطأ\n• النصوص ملفات نصية عادية تُكتب في نافذة النصوص",
@@ -1221,6 +1259,8 @@ enum PrompterCopy {
     ]
 
     private static let heTable: [PrompterText: String] = [
+        .smaller: "טקסט קטן יותר",
+        .larger: "טקסט גדול יותר",
         .title: "טלפרומפטר",
         .purpose: "גולל את הטקסט שלך מתחת למצלמה",
         .how: "טלפרומפטר מתחת למצלמה: הטקסט נע בקצב הקריאה שלך, ואתה מסתכל בעדשה ולא בהערות. הלוח צומח מהחריץ ולא מופיע בשיתוף מסך או בהקלטה.\n\n• מקש הפתיחה מציג את הלוח או מכווץ אותו\n• העבר את העכבר כדי לראות את הכפתורים; הגלגלת גוללת את הטקסט ידנית\n• כשהלוח פתוח פועלים עוד שלושה מקשים: התחלה והשהיה, מהר יותר, לאט יותר\n• התסריטים הם קובצי טקסט רגילים, הנכתבים בחלון התסריטים",
@@ -1281,6 +1321,8 @@ enum PrompterCopy {
     ]
 
     private static let faTable: [PrompterText: String] = [
+        .smaller: "متن کوچک‌تر",
+        .larger: "متن بزرگ‌تر",
         .title: "تله‌پرامپتر",
         .purpose: "متن شما را زیر دوربین حرکت می‌دهد",
         .how: "تله‌پرامپتر زیر دوربین: متن با سرعت خواندن شما حرکت می‌کند و شما به‌جای یادداشت‌ها به لنز نگاه می‌کنید. پنل از شکاف بالای صفحه بیرون می‌آید و در اشتراک صفحه یا ضبط دیده نمی‌شود.\n\n• کلید باز کردن پنل را نشان می‌دهد یا جمع می‌کند\n• اشاره‌گر را روی پنل ببرید تا دکمه‌ها ظاهر شوند؛ چرخ ماوس متن را دستی حرکت می‌دهد\n• تا وقتی پنل باز است، سه کلید دیگر هم کار می‌کنند: شروع و توقف، سریع‌تر، آهسته‌تر\n• متن‌ها فایل‌های متنی ساده‌اند و در پنجرهٔ متن‌ها نوشته می‌شوند",
@@ -1341,6 +1383,8 @@ enum PrompterCopy {
     ]
 
     private static let urTable: [PrompterText: String] = [
+        .smaller: "چھوٹا متن",
+        .larger: "بڑا متن",
         .title: "پرامپٹر",
         .purpose: "آپ کا متن کیمرے کے نیچے اسکرول کرتا ہے",
         .how: "کیمرے کے نیچے پرامپٹر: متن آپ کی پڑھنے کی رفتار سے چلتا ہے، اس لیے آپ نوٹس کے بجائے لینز کو دیکھتے ہیں۔ پینل نوچ سے نکلتا ہے اور اسکرین شیئرنگ یا ریکارڈنگ میں نظر نہیں آتا۔\n\n• کھولنے کی کلید پینل دکھاتی ہے یا سمیٹ دیتی ہے\n• ماؤس لے جانے پر بٹن نظر آتے ہیں؛ وہیل سے متن ہاتھ سے اسکرول ہوتا ہے\n• پینل کھلا ہو تو تین مزید کلیدیں کام کرتی ہیں: شروع اور وقفہ، تیز، آہستہ\n• اسکرپٹس سادہ ٹیکسٹ فائلیں ہیں، جو اسکرپٹ ونڈو میں لکھی جاتی ہیں",

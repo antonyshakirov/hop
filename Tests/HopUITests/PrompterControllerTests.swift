@@ -32,6 +32,18 @@ final class PrompterControllerTests: XCTestCase {
                            holdKeys: { [unowned self] in heldKeys.append($0) })
     }
 
+    func testTextSizeStepsByTwoWithinItsRange() {
+        let prompter = make()
+        prompter.updateAppearance { $0.size = 46 }
+        prompter.largerText()
+        XCTAssertEqual(prompter.appearance.size, 48)
+        prompter.largerText()
+        XCTAssertEqual(prompter.appearance.size, 48)
+        prompter.updateAppearance { $0.size = 9 }
+        prompter.smallerText()
+        XCTAssertEqual(prompter.appearance.size, 8)
+    }
+
     func testOpenKeyExpandsThenCollapses() {
         let prompter = make()
         prompter.openKey()

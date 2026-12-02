@@ -4603,7 +4603,7 @@ people who already have Hop get it hidden once, on the update that brings it.
   dragging them would move the opposite side instead; the bottom corners and the
   bottom, left and right edges of the Island, and of glass hung under the menu bar, which grow down and equally to
   both sides. The panel follows the mouse; the size is kept in the same width
-  and height as the look settings (480–900 × 120–320). A corner or an edge never starts a drag of the
+  and height as the look settings (600–900 × 120–320). A corner or an edge never starts a drag of the
   card (`PrompterResize`) (Anton, 2026-12-02).
 - **Click through.** A button in the controls lets the mouse through the open
   panel to whatever is under it (`ignoresMouseEvents`); the text keeps running
@@ -4726,22 +4726,27 @@ people who already have Hop get it hidden once, on the update that brings it.
   presented (Anton, 2026-12-02); size 8-48 pt (24); weight 300-800 (500); letter width 75-125 %
   (100, the `wdth` axis of SF Pro, greyed with a caption for fonts without it,
   installed families among them);
-  line spacing 1.2-1.8 (1.4); panel width 480-900 pt (700; 480 holds the ten control
-  buttons with the longest speed label of any language) and height 120-320 pt
+  line spacing 1.2-1.8 (1.4); panel width 600-900 pt (700; 600 holds the twelve control
+  buttons with the longest speed label of any language and the size label) and height 120-320 pt
   (200). On the settings page the style is a row of Hop's chips (`SettingChip`),
   both in sight (Anton, 2026-12-02). Changes show on the open panel at once. "Reset look" restores all of
   them and leaves the speed and the scripts alone.
-- **Where to change the look.** The text-size button ("Aa", `textformat.size`;
+- **Where to change the look.** The look button ("Aa", `textformat.size`;
   sliders read as general settings, Anton, 2026-12-02) in the hover controls
   opens Hop's own menu under it (`PrompterLookMenu` in a non-activating panel,
   so the app being presented from keeps focus): style and tone as
   rows of Hop's chips, background fill and blur, Hop's switch for the reading focus
-  and a slider for its marker visibility, the font, size, Hop's switch for the side progress bar, and "All settings…".
+  and a slider for its marker visibility, the font, Hop's switch for the side progress bar, and "All settings…".
   A system menu with a segmented switcher did not look like Hop (Anton,
-  2026-12-02). The settings page shares the same rows (`PrompterLookRows`). A
+  2026-12-02). The menu stays under the button and scrolls when the room below is
+  short; it opens over the button only when less than 240 pt is left below and there is more room above, because a
+  menu over the card hides the text it changes (Anton, 2026-12-02). The settings page shares the same rows (`PrompterLookRows`). A
   click outside, Esc or the button again closes it. "All settings…"
   opens the module's page in Hop's settings with every value above. The
-  controls run play, speed, restart, scripts (a page of text,
+  controls run play, speed, text size (minus, the size in pt, plus; 2 pt a step
+  from 8 to 48 pt; the reflow keeps the line being read at the reading level, so
+  the text grows around it; the size left the "Aa" menu, which keeps the font,
+  Anton, 2026-12-02), restart, scripts (a page of text,
   `doc.plaintext`: a bulleted list read as settings, Anton, 2026-12-02), look
   (scripts first, Anton, 2026-12-02), click-through, collapse, close, mirrored for right-to-left languages.
 - **Switching the module off** closes the panel and releases all four keys.

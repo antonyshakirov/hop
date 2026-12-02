@@ -30,6 +30,7 @@ final class PrompterPanelView: NSView {
     private let emptyButton: FirstClickButton
     private let playButton: PrompterButton
     private let speedLabel = NSTextField(labelWithString: "")
+    private let sizeLabel = NSTextField(labelWithString: "")
     private let tip = PrompterTip()
     private var tipTimer: Timer?
     private var separators: [NSView] = []
@@ -104,11 +105,21 @@ final class PrompterPanelView: NSView {
         speedLabel.translatesAutoresizingMaskIntoConstraints = false
         speedLabel.widthAnchor.constraint(greaterThanOrEqualToConstant: 84).isActive = true
         speedLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        sizeLabel.font = speedLabel.font
+        sizeLabel.lineBreakMode = .byClipping
+        sizeLabel.alignment = .center
+        sizeLabel.translatesAutoresizingMaskIntoConstraints = false
+        sizeLabel.widthAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        sizeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         let items: [NSView] = [
             playButton, makeSeparator(),
             PrompterButton(symbol: "minus", label: PrompterCopy.text(.slower, lang)) { [weak controller] in controller?.slower() },
             speedLabel,
             PrompterButton(symbol: "plus", label: PrompterCopy.text(.faster, lang)) { [weak controller] in controller?.faster() },
+            makeSeparator(),
+            PrompterButton(symbol: "textformat.size.smaller", label: PrompterCopy.text(.smaller, lang)) { [weak controller] in controller?.smallerText() },
+            sizeLabel,
+            PrompterButton(symbol: "textformat.size.larger", label: PrompterCopy.text(.larger, lang)) { [weak controller] in controller?.largerText() },
             makeSeparator(),
             PrompterButton(symbol: "arrow.counterclockwise", label: PrompterCopy.text(.toStart, lang)) { [weak controller] in controller?.restart() },
             PrompterButton(symbol: "doc.plaintext", label: PrompterCopy.text(.scripts, lang)) { [weak controller] in controller?.openScriptsWindow?() },
@@ -157,6 +168,7 @@ final class PrompterPanelView: NSView {
         let direction: NSUserInterfaceLayoutDirection = language.isRTL ? .rightToLeft : .leftToRight
         controls.userInterfaceLayoutDirection = direction
         speedLabel.stringValue = "\u{2068}" + PrompterCopy.text(.speed, language).replacingOccurrences(of: "%@", with: String(controller.speed)) + "\u{2069}"
+        sizeLabel.stringValue = "\u{2068}\(controller.appearance.size) pt\u{2069}"
         let playing = controller.isPlaying
         playButton.setSymbol(playing ? "pause.fill" : "play.fill",
                              label: PrompterCopy.text(playing ? .pause : .play, language))
@@ -198,6 +210,7 @@ final class PrompterPanelView: NSView {
         emptyButton.contentTintColor = Self.ink(look)
         for case let button as PrompterButton in controls.arrangedSubviews { button.ink = Self.ink(look) }
         speedLabel.textColor = Self.ink(look).withAlphaComponent(0.75)
+        sizeLabel.textColor = speedLabel.textColor
         separators.forEach { $0.layer?.backgroundColor = Self.ink(look).withAlphaComponent(0.18).cgColor }
         canvas.textAlpha = look.textAlpha
         canvas.animatesColour = !reduceMotion
