@@ -87,7 +87,7 @@ final class ProtectedLidIntentTests: XCTestCase {
         for _ in 0..<100 where awake.lidChanging { await Task.yield() }
     }
 
-    func testTurningAwakeOffDoesNotDisableTheLidLease() async {
+    func testTurningAwakeOffEndsTheLidLease() async {
         let saved = Snapshot.active
         Snapshot.active = true
         defer { Snapshot.active = saved }
@@ -95,14 +95,70 @@ final class ProtectedLidIntentTests: XCTestCase {
         let awake = KeepAwakeController(demo: true, protectedLid: { on, _ in calls.append(on); return on })
         awake.setLidEnabled(true)
         for _ in 0..<100 where awake.lidChanging { await Task.yield() }
+        XCTAssertTrue(awake.lidApplied)
+        awake.deactivate()
+        XCTAssertFalse(awake.lidShown)
+        for _ in 0..<100 where awake.lidChanging { await Task.yield() }
+        XCTAssertFalse(awake.isActive)
+        XCTAssertFalse(awake.lidApplied)
+        XCTAssertEqual(calls, [true, false])
+        awake.releaseLidForShutdown()
+        for _ in 0..<30 { await Task.yield() }
+        XCTAssertEqual(calls, [true, false])
+    }
+
+    func testAwakeTimerExpiryEndsTheLidLease() async throws {
+        let saved = Snapshot.active
+        Snapshot.active = true
+        defer { Snapshot.active = saved }
+        var calls: [Bool] = []
+        let awake = KeepAwakeController(demo: true, protectedLid: { on, _ in calls.append(on); return on })
+        defer { awake.deactivate(silent: true) }
+        awake.activate(.init(label: "test", seconds: 1))
+        awake.setLidEnabled(true)
+        for _ in 0..<100 where awake.lidChanging { await Task.yield() }
+        XCTAssertTrue(awake.lidApplied)
+        let end = Date().addingTimeInterval(5)
+        while (awake.isActive || awake.lidChanging || awake.lidApplied) && Date() < end {
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        XCTAssertFalse(awake.isActive)
+        XCTAssertFalse(awake.lidApplied)
+        XCTAssertEqual(calls, [true, false])
+    }
+
+    func testSwitchingAwakeDurationKeepsTheLidLease() async {
+        let saved = Snapshot.active
+        Snapshot.active = true
+        defer { Snapshot.active = saved }
+        var calls: [Bool] = []
+        let awake = KeepAwakeController(demo: true, protectedLid: { on, _ in calls.append(on); return on })
+        defer { awake.deactivate(silent: true) }
+        awake.setLidEnabled(true)
+        for _ in 0..<100 where awake.lidChanging { await Task.yield() }
+        awake.toggle(KeepAwakeController.options[0])
+        awake.toggle(KeepAwakeController.options[3])
+        for _ in 0..<30 { await Task.yield() }
+        XCTAssertTrue(awake.isActive)
+        XCTAssertTrue(awake.lidApplied)
+        XCTAssertEqual(calls, [true])
+    }
+
+    func testLidAloneSurvivesAnAwakeOffWhileAwakeIsAlreadyOff() async {
+        let saved = Snapshot.active
+        Snapshot.active = true
+        defer { Snapshot.active = saved }
+        var calls: [Bool] = []
+        let awake = KeepAwakeController(demo: true, protectedLid: { on, _ in calls.append(on); return on })
+        awake.deactivate(silent: true)
+        awake.setLidEnabled(true)
+        for _ in 0..<100 where awake.lidChanging { await Task.yield() }
         awake.deactivate()
         for _ in 0..<30 { await Task.yield() }
-        XCTAssertFalse(awake.isActive)
         XCTAssertTrue(awake.lidApplied)
         XCTAssertEqual(calls, [true])
         awake.releaseLidForShutdown()
         for _ in 0..<100 where awake.lidChanging { await Task.yield() }
-        XCTAssertFalse(awake.lidApplied)
     }
 
     func testModuleOffReleasesActiveAndPendingLidWithoutLateRearm() async {

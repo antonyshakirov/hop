@@ -190,11 +190,15 @@ final class KeepAwakeController: ObservableObject {
         ticker = t
     }
 
+    /// `silent` is the internal path (switching option, relaunch): it keeps the lid.
     func deactivate(silent: Bool = false) {
         if !relaunching && !cancelRelaunch(releaseActiveHandoff: true) { return }
+        // SPEC: docs/spec.md — the end of Awake ends lid mode (Anton, 2026-12-02).
+        let endsLid = isActive && !silent && !relaunching
         if isActive && !silent {
             Sounds.awakeCue(on: false)
         }
+        defer { if endsLid { releaseLidWithAwake() } }
         if hasAssertion {
             IOPMAssertionRelease(assertionID)
             hasAssertion = false
@@ -266,9 +270,14 @@ final class KeepAwakeController: ObservableObject {
         options.first { $0.seconds == seconds } ?? options[options.count - 1]
     }
 
+    private func releaseLidWithAwake() {
+        guard (pendingLidTarget ?? lidApplied) else { return }
+        applyLidSleepDisabled(false, playCue: false)
+    }
+
     /// Ask immediately on exit; the service watchdog covers an interrupted exit.
     func releaseLidForShutdown() {
-        if lidApplied || lidChanging {
+        if (lidApplied || lidChanging) && pendingLidTarget != false {
             applyLidSleepDisabled(false, playCue: false)
         }
     }
