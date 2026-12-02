@@ -255,7 +255,7 @@ struct OnboardingView: View {
     /// Russian routes to the ru card, every other locale to the neutral one —
     /// the same rule the settings page and the localized READMEs follow.
     private var donateURL: String {
-        lang == .ru ? "https://web.tribute.tg/d/Nvp" : "https://web.tribute.tg/d/Nvk"
+        DonationBanner.pageURL(russian: lang == .ru)
     }
 
     /// Every card sits on the panel's own colour: `Theme.rowBg` is 4.5% ink, so
@@ -362,6 +362,8 @@ struct OnboardingView: View {
         switch key {
         case "sound":
             SoundOnboardingArt(lang: lang)
+        case "prompter":
+            PrompterOnboardingArt(lang: lang)
         case "convert":
             ConvertWindowView(preview: true).environmentObject(previewModel)
         case "archive":
@@ -660,6 +662,7 @@ struct OnboardingView: View {
             UserDefaults.standard.set("row", forKey: "windowsLayout")
         }
         UserDefaults.standard.set(true, forKey: "onboardingDone")
+        UserDefaults.standard.set(DonationBanner.dueDateAfterWizard(now: Date()), forKey: DonationBanner.dueAtKey)
         UserDefaults.standard.removeObject(forKey: SettingsKey.onboardingStep)
         // Apps is the one choice that has nothing to switch on: the module only
         // exists once a grid does, so saying yes here makes the first one.

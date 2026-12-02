@@ -4546,6 +4546,19 @@ under the notch, right next to the camera, so the eyes stay near the lens.
 Opt-in like the colour picker and text recognition (`hiddenOnFirstRun`);
 people who already have Hop get it hidden once, on the update that brings it.
 
+- **Its own onboarding screen** (Anton, 2026-12-03). Not a fourth card on the
+  screen page: the prompter gets a screen of its own right after Sound, titled
+  with the module's name, like Sound's single card. Every module in the wizard
+  comes with a picture and a short description, and starts switched on, like
+  every other module there. The picture (`PrompterOnboardingArt`) is the top of
+  a MacBook screen: the island hangs flush from the top edge with the camera
+  in it, the script's sample lines inside with the middle one bright, and the
+  playback strip (play, speed, text size) right under it. The device keeps its
+  dark colours in both themes. `onboardingSequenceVersion = 2`: a wizard left
+  on version 1 past Sound (index 9 and later) moves one step on, so network,
+  desktop, layout, permissions and completion stay the screen the person left
+  (`OnboardingSoundTests`).
+
 - **Hidden from screen sharing, always.** The panel's window has
   `sharingType = .none`: Zoom, Meet, QuickTime and the system's own capture see
   the desktop where the panel is. It is not a setting — a prompter that the
@@ -4776,6 +4789,40 @@ people who already have Hop get it hidden once, on the update that brings it.
   Every control on the plate takes its own click at its centre, in every style, and sits inside the
   panel's window (Anton reported only play answering, 2026-12-02; `PrompterPanelClickTests`).
 - **Switching the module off** closes the panel and releases all four keys.
+
+#### The 2.6 release card (Anton, 2026-12-03)
+
+- Card `"2.6"` (`enables: "prompter"`) tells three things: the prompter (text
+  under the camera that scrolls by itself, as glass or an island at the notch),
+  steadier closed-lid mode and cooling (the service reconnects by itself) and
+  small bug fixes. The English release notes open with "2.6.0 – 2026-12-03".
+- With the prompter off the card offers "not now" and "switch on"; "switch on"
+  turns the module on, closes the panel and opens the prompter, as the module
+  row's "show" does. With it already on the card has only "got it": nothing to
+  switch off from a card. The network card above keeps its own buttons.
+- A fresh install never sees it: finishing the wizard marks every card in
+  `releaseCardIDs` seen.
+
+#### The donation banner (Anton, 2026-12-03)
+
+- One card in the panel chrome right under the release card: a soft deep-red to
+  coral wash from the left, a red `heart.fill` with a glow, "support hop" and the
+  line from the settings donation card, a quiet × at the top right and a
+  gradient "support" pill at the bottom right. No side stripe, no coloured
+  outline, no promise of perks: a donation is a gift.
+- The pill opens the donation page in the default browser (ru to `/d/Nvp`,
+  every other language to `/d/Nvk`; one helper, `DonationBanner.pageURL`, serves
+  this card, the settings card and the wizard link). × and the pill both set
+  `donateBanner.1.done`, which hides the banner for good: it is shown once in
+  the life of an install, and an update never brings it back. Showing it again
+  is the owner's word and means a new key name, not clearing this one.
+- When: an install that finished its wizard before this release gets
+  `donateBanner.1.dueAt` = launch time on its first launch and sees the banner
+  at once; a fresh install gets dueAt = wizard finish + 14 days. A launch with
+  the wizard unfinished writes nothing, so the wizard's date wins. Once due it
+  stays until × or the pill: no auto-expiry. It waits while the wizard is not
+  done (`DonationBannerTests`) and while a feature announcement is pending.
+- Design review: `--donate-banner` forces it on under `--snapshot`.
 
 ### Archive (drag & drop)
 
@@ -6327,8 +6374,9 @@ converter (Anton, 2026-07-28).
   (https://t.me/HopSupportBot); both labels are proper nouns, not localized
   (like "GitHub"). Below the footer sits the donation block (see "Donation
   block").
-- Donation block: the ONLY donation surface in the whole product — the landing
-  and README deliberately have none, and nothing else in the app does either. It
+- Donation block: the settings donation surface — the landing and README
+  deliberately have none; the only other in-app ones are the one-time panel
+  banner (see "The donation banner") and the wizard link. It
   sits below the general-tab footer, set apart in its own faint card (chipBg,
   rounded). The WHOLE card is a single button that opens the donation link — one
   obvious place to click, with the house whole-row hover (a hoverBg lift plus the
@@ -7688,7 +7736,7 @@ Anton's primary install must always remain fully functional.
   notes now live (`model.settingsSectionRequest`, consumed once by the window,
   which otherwise remembers the page it was left on).
 - **The page answers "what is this and who do I write to"** (Anton, 2026-09-02):
-  the donation card (still the only donation surface in the product), then
+  the donation card (besides the one-time panel banner and the wizard link), then
   support — the mail address and the Telegram bot, in a card of their own rather
   than a line of footer nobody reads — then "how hop works" (`aboutHowTitle` /
   `aboutHowBody`, ×10): four short paragraphs saying where Hop lives, that the

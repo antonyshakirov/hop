@@ -608,6 +608,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             defaults.set("grid", forKey: "windowsLayout")
         }
 
+        // SPEC: docs/spec.md — "The donation banner": an updater's is due at once;
+        // a fresh install's date is written when its wizard finishes.
+        DonationBanner.stampForUpdater(defaults, onboardingDone: defaults.bool(forKey: "onboardingDone"), now: Date())
+
         if !defaults.bool(forKey: "onboardingDone") {
             showOnboarding()
         }

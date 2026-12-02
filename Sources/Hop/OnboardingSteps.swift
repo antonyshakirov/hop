@@ -37,19 +37,31 @@ enum OnboardStep: Equatable {
         ordered.firstIndex(of: step) ?? 0
     }
 
-    /// Before the sound screen was inserted, network followed Mac at index 8.
-    /// Keep a partially completed wizard on the screen the person left.
+    /// The stored index is renumbered whenever a screen is inserted, so a
+    /// wizard left halfway reopens on the screen the person left.
+    /// Version 0: before the sound screen (network followed Mac at index 8).
+    /// Version 1: before the prompter screen (network followed sound at index 9).
+    static let sequenceVersion = 2
+
     static func migratedIndex(_ index: Int, from version: Int) -> Int {
-        guard version == 0 else { return ordered.indices.contains(index) ? index : 0 }
-        guard (0..<13).contains(index) else { return 0 }
-        return index > 7 ? index + 1 : index
+        switch version {
+        case 0:
+            guard (0..<13).contains(index) else { return 0 }
+            return migratedIndex(index > 7 ? index + 1 : index, from: 1)
+        case 1:
+            guard (0..<14).contains(index) else { return 0 }
+            return index > 8 ? index + 1 : index
+        default:
+            return ordered.indices.contains(index) ? index : 0
+        }
     }
 
     static func migrateStoredProgress(in defaults: UserDefaults) {
-        guard defaults.integer(forKey: "onboardingSequenceVersion") == 0 else { return }
+        let version = defaults.integer(forKey: "onboardingSequenceVersion")
+        guard version < sequenceVersion else { return }
         let previous = defaults.integer(forKey: SettingsKey.onboardingStep)
-        defaults.set(migratedIndex(previous, from: 0), forKey: SettingsKey.onboardingStep)
-        defaults.set(1, forKey: "onboardingSequenceVersion")
+        defaults.set(migratedIndex(previous, from: version), forKey: SettingsKey.onboardingStep)
+        defaults.set(sequenceVersion, forKey: "onboardingSequenceVersion")
     }
 }
 
