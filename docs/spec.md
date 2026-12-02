@@ -4613,6 +4613,9 @@ people who already have Hop get it hidden once, on the update that brings it.
   handle, from every corner and edge alike (each handle has its own tracking area, so the cursor does not
   depend on mouse-moved events), and stays for the whole drag, even when the window moves under the mouse
   (Anton, 2026-12-03).
+  Over the rest of a card that moves (Glass), the cursor is an open hand, closed while dragging; buttons
+  keep the arrow, and the Island, which does not move, never shows a hand (Anton, 2026-12-03;
+  `PrompterPanelClickTests`).
 - **Click through.** A button in the controls lets the mouse through the open
   panel to whatever is under it (`ignoresMouseEvents`); the text keeps running
   and the controls stop appearing. While the panel is open in full, the

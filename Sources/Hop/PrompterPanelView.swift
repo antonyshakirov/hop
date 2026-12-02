@@ -615,11 +615,13 @@ final class PrompterPanelView: NSView {
     private func dragged(_ window: NSWindow) -> Bool {
         let start = NSEvent.mouseLocation, origin = window.frame.origin
         var moved = false
+        defer { refreshCursor() }
         while let next = window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]), next.type == .leftMouseDragged {
             let point = NSEvent.mouseLocation
             let shift = NSPoint(x: point.x - start.x, y: point.y - start.y)
             if !moved, hypot(shift.x, shift.y) < 4 { continue }
             moved = true
+            NSCursor.closedHand.set()
             window.setFrameOrigin(NSPoint(x: origin.x + shift.x, y: origin.y + shift.y))
         }
         return moved
@@ -662,10 +664,20 @@ final class PrompterPanelView: NSView {
         updateCornerCursor(at: convert(window.mouseLocationOutsideOfEventStream, from: nil))
     }
 
+    /// A resize cursor over an edge or a corner, an open hand over the part of a movable card that drags it.
+    func cursor(at point: NSPoint) -> NSCursor? {
+        guard !controller.clickThrough else { return nil }
+        if let handle = PrompterResize.handle(at: point, in: cardRect, pinned: PrompterResize.pinned(anchor: look.anchor, hanging: hangs)) {
+            return PrompterResize.cursor(handle)
+        }
+        guard look.style != .island, cardRect.contains(point),
+              !(hitTest(superview.map { convert(point, to: $0) } ?? point) is NSControl) else { return nil }
+        return .openHand
+    }
+
     private func updateCornerCursor(at point: NSPoint) {
-        let handle = PrompterResize.handle(at: point, in: cardRect, pinned: PrompterResize.pinned(anchor: look.anchor, hanging: hangs))
-        if let handle, !controller.clickThrough {
-            PrompterResize.cursor(handle).set()
+        if let cursor = cursor(at: point) {
+            cursor.set()
             cornerCursorShown = true
         } else if cornerCursorShown {
             NSCursor.arrow.set()
