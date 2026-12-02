@@ -4700,9 +4700,9 @@ people who already have Hop get it hidden once, on the update that brings it.
   2026-12-02). The settings page shares the same rows (`PrompterLookRows`). A
   click outside, Esc or the button again closes it. "All settings…"
   opens the module's page in Hop's settings with every value above. The
-  controls run play, speed, restart, look, scripts (a page of text,
-  `doc.plaintext`: a bulleted list read as settings, Anton, 2026-12-02),
-  click-through, collapse, close, mirrored for right-to-left languages.
+  controls run play, speed, restart, scripts (a page of text,
+  `doc.plaintext`: a bulleted list read as settings, Anton, 2026-12-02), look
+  (scripts first, Anton, 2026-12-02), click-through, collapse, close, mirrored for right-to-left languages.
 - **Switching the module off** closes the panel and releases all four keys.
 
 ### Archive (drag & drop)
