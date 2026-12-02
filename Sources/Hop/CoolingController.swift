@@ -51,6 +51,8 @@ final class CoolingController: ObservableObject {
     private var stateTicket: UInt64 = 0
     private var refreshing = false
     private var connectionFailed = false
+    private var connectionFailures = 0
+    static let connectionFailuresBeforeBanner = 3
     private var releasePending = false
     private let openSettings: () -> Void
     private let notificationCenter: NotificationCenter
@@ -158,6 +160,7 @@ final class CoolingController: ObservableObject {
         guard !preview else { return }
         let enabled = enabledModules.intersection(["system", "awake"])
         let newlyEnabled = enabled.subtracting(hardwareModules)
+        if enabled != hardwareModules { connectionFailures = 0 }
         hardwareModules = enabled
         refreshServiceState()
         if requestOnEnable, !newlyEnabled.isEmpty { requestPermission() }
@@ -189,6 +192,18 @@ final class CoolingController: ObservableObject {
         if approvalRequired { settings() }
     }
 
+    private var reliesOnService: Bool {
+        desired.needsLease || snapshot.active || snapshot.restorationPending || pendingLidTarget == true
+            || (pendingFanPolicy.map { $0.mode != .automatic } ?? false)
+    }
+
+    func reconnect() {
+        guard !preview, !inFlight, !busy else { return }
+        service.invalidate()
+        startTimer()
+        Task { await refresh() }
+    }
+
     private func updatePermissionIssue() {
         let issue: HardwarePermissionIssue?
         if hardwareModules.isEmpty {
@@ -204,7 +219,8 @@ final class CoolingController: ObservableObject {
             case .missing: issue = .missing
             case .approval: issue = .approval
             case .unavailable: issue = .unavailable
-            case .enabled: issue = connectionFailed ? .connection : nil
+            // SPEC: docs/spec.md — Protected lid sessions (reconnects on its own)
+            case .enabled: issue = connectionFailures >= Self.connectionFailuresBeforeBanner && reliesOnService ? .connection : nil
             }
         }
         if permissionIssue != issue { permissionIssue = issue }
@@ -415,6 +431,12 @@ final class CoolingController: ObservableObject {
         return error.domain == NSCocoaErrorDomain && (error.code == NSXPCConnectionInterrupted || error.code == NSXPCConnectionInvalid)
     }
 
+    /// A reply that never came or a dropped connection; a refused or malformed reply is not fixed by reconnecting.
+    private static func isConnectionError(_ error: Error) -> Bool {
+        if let reason = error as? HardwareReason { return reason == .commandFailed }
+        return (error as NSError).domain == NSCocoaErrorDomain
+    }
+
     private func send(_ request: HardwareRequest) async throws -> HardwareStatus {
         guard !inFlight else { throw HardwareReason.busy }
         inFlight = true
@@ -427,12 +449,13 @@ final class CoolingController: ObservableObject {
                 service.invalidate()
                 status = try await service.request(request)
             }
-            connectionFailed = false
+            connectionFailed = false; connectionFailures = 0
             accept(status)
             updatePermissionIssue()
             return status
         } catch {
             connectionFailed = true
+            if Self.isConnectionError(error) { connectionFailures += 1 }
             updatePermissionIssue()
             if snapshot.active || snapshot.restorationPending {
                 snapshot.active = false; snapshot.restorationPending = true
@@ -499,6 +522,7 @@ final class CoolingController: ObservableObject {
         serviceState = value
         serviceEnabled = value == .enabled
         approvalRequired = value == .approval
+        if value != .enabled { connectionFailures = 0 }
         updatePermissionIssue()
     }
 
@@ -573,7 +597,8 @@ final class CoolingController: ObservableObject {
     private func stopTimerIfIdle() {
         if !viewOpen && !snapshot.active && !snapshot.restorationPending && !busy && !releasePending
             && pendingFanPolicy == nil && pendingLidTarget == nil
-            && snapshot.reason != .busy && !snapshot.maintenance && pendingTransaction == nil {
+            && snapshot.reason != .busy && !snapshot.maintenance && pendingTransaction == nil
+            && !(connectionFailed && reliesOnService) {
             timer?.invalidate(); timer = nil
         }
     }

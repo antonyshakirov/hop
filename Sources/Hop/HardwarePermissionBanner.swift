@@ -16,7 +16,8 @@ enum HardwarePermissionIssue: Equatable {
         switch self {
         case .missing: return .hardwareInstall
         case .approval: return .hardwareApprove
-        case .unavailable, .connection: return .coolingTitle
+        case .unavailable: return .coolingTitle
+        case .connection: return .hardwareReconnect
         }
     }
 }
