@@ -103,7 +103,7 @@ enum L10nKey: String, CaseIterable {
     case notifTorrentSeedingFinished
     case aboutTitle, aboutTimer, aboutAwake, aboutSystem, aboutFooter, aboutProductPage, aboutSupport
     case aboutHowTitle, aboutHowBody
-    case news25Cooling, news25Lid, news25Clipboard, news26Plugins
+    case news25Cooling, news25Lid, news25Clipboard, news26Plugins, news26Prompter, news26Steady, news26Fixes
     case prompterLabel, purposePrompter, docPrompterFull
     case hardwareUpdateService, hardwareUpdateNeeded, hardwareUpdateWaiting
     case coolingCurrent, coolingRange, coolingTarget, coolingRPM, coolingRPMHint, coolingApplying, coolingFanless, coolingReadFailed, coolingFrom, coolingFullAt, coolingInvalidCurve, hardwareCopyDiagnostics, coolingRetry
@@ -233,7 +233,7 @@ enum L10nKey: String, CaseIterable {
     case settingsImportantOnTop, settingsArchiveCompleted
         case settingsFirstWeekday, settingsAuto
     case visibleRowsLabel
-    case donateTitle, donateBody
+    case donateTitle, donateBody, donateAction
     case menuShareHop, shareTitle, shareBody, shareButton, shareCopyLink, shareCopied, shareStar, shareMessage
     case torrentRemoveSource, torrentRemoveAll, torrentSourceUnavailable, torrentSourceDeleteFailed
     case torrentShortList, torrentShortSource, torrentShortAll
@@ -793,8 +793,38 @@ enum L10n {
         return text.map { patchNewsText($0, lang: lang) }
     }
 
+    static func release26Text(_ lang: AppLanguage) -> [String] {
+        let text: [String]
+        switch lang {
+        case .en: text = ["prompter: text under the camera scrolls by itself, as glass or an island at the notch", "closed lid and cooling are steadier: the service reconnects by itself", "small bug fixes"]
+        case .ru: text = ["суфлёр: текст под камерой листается сам, стеклом или островом у выреза", "закрытая крышка и охлаждение работают стабильнее: служба сама переподключается", "исправлены мелкие ошибки"]
+        case .de: text = ["teleprompter: der text unter der kamera scrollt von selbst, als glas oder insel am notch", "geschlossener deckel und kühlung laufen stabiler: der dienst verbindet sich selbst neu", "kleine fehler behoben"]
+        case .es: text = ["teleprompter: el texto bajo la cámara se desplaza solo, como cristal o isla junto a la muesca", "la tapa cerrada y la refrigeración son más estables: el servicio se reconecta solo", "pequeños errores corregidos"]
+        case .pt: text = ["teleprompter: o texto sob a câmara rola sozinho, como vidro ou ilha junto ao entalhe", "a tampa fechada e o arrefecimento estão mais estáveis: o serviço volta a ligar-se sozinho", "pequenos erros corrigidos"]
+        case .fr: text = ["prompteur : le texte sous la caméra défile tout seul, en verre ou en îlot à l’encoche", "capot fermé et refroidissement plus stables : le service se reconnecte tout seul", "petites erreurs corrigées"]
+        case .it: text = ["teleprompter: il testo sotto la fotocamera scorre da solo, come vetro o isola accanto alla tacca", "coperchio chiuso e raffreddamento più stabili: il servizio si riconnette da solo", "piccoli errori corretti"]
+        case .zh: text = ["提词器：摄像头下方的文字自动滚动，可用玻璃或刘海岛样式", "合盖和散热更稳定：服务会自动重新连接", "修复了一些小问题"]
+        case .ja: text = ["プロンプター：カメラの下のテキストが自動でスクロール。ガラスまたはノッチ横のアイランド型", "ふたを閉じたモードと冷却が安定しました：サービスが自動で再接続します", "細かな不具合を修正"]
+        case .nl: text = ["prompter: de tekst onder de camera scrolt vanzelf, als glas of eiland bij de notch", "gesloten klep en koeling werken stabieler: de service verbindt zichzelf opnieuw", "kleine fouten verholpen"]
+        case .ko: text = ["프롬프터: 카메라 아래 텍스트가 저절로 스크롤됩니다. 유리형 또는 노치 옆 아일랜드형", "덮개를 닫은 상태와 냉각이 더 안정적입니다: 서비스가 스스로 다시 연결됩니다", "사소한 오류 수정"]
+        case .th: text = ["พรอมพ์เตอร์: ข้อความใต้กล้องเลื่อนเอง แบบกระจกหรือไอส์แลนด์ตรงรอยบาก", "โหมดปิดฝาและการระบายความร้อนเสถียรขึ้น: บริการเชื่อมต่อใหม่เอง", "แก้ไขข้อผิดพลาดเล็กน้อย"]
+        case .vi: text = ["máy nhắc chữ: văn bản dưới camera tự cuộn, dạng kính hoặc đảo ở chỗ khuyết", "đóng nắp và làm mát ổn định hơn: dịch vụ tự kết nối lại", "sửa các lỗi nhỏ"]
+        case .hi: text = ["प्रॉम्प्टर: कैमरे के नीचे का टेक्स्ट अपने आप स्क्रॉल होता है, काँच या नॉच पर आइलैंड के रूप में", "ढक्कन बंद मोड और कूलिंग अब ज़्यादा स्थिर हैं: सेवा अपने आप दोबारा जुड़ जाती है", "छोटी गड़बड़ियाँ ठीक की गईं"]
+        case .id: text = ["prompter: teks di bawah kamera bergulir sendiri, sebagai kaca atau pulau di dekat notch", "tutup tertutup dan pendinginan lebih stabil: layanan tersambung kembali sendiri", "perbaikan bug kecil"]
+        case .tr: text = ["prompter: kameranın altındaki metin kendiliğinden kayar, cam ya da çentikte ada olarak", "kapak kapalı modu ve soğutma daha kararlı: hizmet kendiliğinden yeniden bağlanır", "küçük hatalar düzeltildi"]
+        case .pl: text = ["prompter: tekst pod kamerą przewija się sam, jako szkło lub wyspa przy wycięciu", "zamknięta pokrywa i chłodzenie działają stabilniej: usługa sama łączy się ponownie", "poprawiono drobne błędy"]
+        case .ar: text = ["ملقّن: النص أسفل الكاميرا يتمرّر تلقائيًا، بشكل زجاج أو جزيرة عند الشق", "الغطاء المغلق والتبريد أكثر استقرارًا: الخدمة تعيد الاتصال تلقائيًا", "إصلاح أخطاء صغيرة"]
+        case .he: text = ["טלפרומפטר: הטקסט מתחת למצלמה גולל מעצמו, כזכוכית או כאי ליד החריץ", "מכסה סגור וקירור יציבים יותר: השירות מתחבר מחדש מעצמו", "תוקנו באגים קטנים"]
+        case .fa: text = ["تله‌پرامپتر: متن زیر دوربین خودش حرکت می‌کند، به‌شکل شیشه یا جزیره کنار بریدگی", "درِ بسته و خنک‌سازی پایدارتر شده‌اند: سرویس خودش دوباره وصل می‌شود", "اشکالات کوچک رفع شد"]
+        case .ur: text = ["پرامپٹر: کیمرے کے نیچے متن خود بخود اسکرول ہوتا ہے، شیشے یا نوچ کے پاس جزیرے کی شکل میں", "ڈھکن بند اور کولنگ زیادہ مستحکم ہیں: سروس خود دوبارہ جڑ جاتی ہے", "چھوٹی خامیاں درست کی گئیں"]
+        case .sr: text = ["телепромптер: текст испод камере се сам помера, као стакло или острво поред зареза", "затворен поклопац и хлађење раде стабилније: услуга се сама поново повезује", "исправљене мање грешке"]
+        }
+        return text.map { patchNewsText($0, lang: lang) }
+    }
+
     private static func news25Notes(_ lang: AppLanguage, previous: String) -> String {
-        "2.5.10 – 2026-11-30\n\n" + patch2510Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
+        "2.6.0 – 2026-12-03\n\n" + release26Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
+            + "2.5.10 – 2026-11-30\n\n" + patch2510Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
             + "2.5.9 – 2026-11-25\n\n" + patch259Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
             + "2.5.8 – 2026-11-24\n\n" + patch258Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
             + "2.5.7 – 2026-11-23\n\n" + patch257Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
@@ -910,6 +940,9 @@ enum L10n {
 
     private static let enTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .en),
+            .news26Prompter: release26Text(.en)[0],
+            .news26Steady: release26Text(.en)[1],
+            .news26Fixes: release26Text(.en)[2],
             .prompterLabel: PrompterCopy.text(.title, .en),
             .purposePrompter: PrompterCopy.text(.purpose, .en),
             .docPrompterFull: PrompterCopy.text(.how, .en),
@@ -1796,6 +1829,7 @@ enum L10n {
             .visibleRowsLabel: "visible rows",
             .donateTitle: "support hop",
             .donateBody: "your support will help ship new features and keep making hop better",
+            .donateAction: "support",
             .menuShareHop: "share hop…",
             .shareTitle: "share hop",
             .shareBody: "send hop to someone who could use it",
@@ -1840,6 +1874,9 @@ enum L10n {
 
     private static let ruTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ru),
+            .news26Prompter: release26Text(.ru)[0],
+            .news26Steady: release26Text(.ru)[1],
+            .news26Fixes: release26Text(.ru)[2],
             .prompterLabel: PrompterCopy.text(.title, .ru),
             .purposePrompter: PrompterCopy.text(.purpose, .ru),
             .docPrompterFull: PrompterCopy.text(.how, .ru),
@@ -2726,6 +2763,7 @@ enum L10n {
             .visibleRowsLabel: "видимых строк",
             .donateTitle: "поддержать hop",
             .donateBody: "ваш вклад поможет выпускать новые возможности и\u{00A0}делать hop лучше",
+            .donateAction: "поддержать",
             .menuShareHop: "поделиться hop…",
             .shareTitle: "поделиться hop",
             .shareBody: "отправьте hop тому, кому он пригодится",
@@ -2770,6 +2808,9 @@ enum L10n {
 
     private static let deTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .de),
+            .news26Prompter: release26Text(.de)[0],
+            .news26Steady: release26Text(.de)[1],
+            .news26Fixes: release26Text(.de)[2],
             .prompterLabel: PrompterCopy.text(.title, .de),
             .purposePrompter: PrompterCopy.text(.purpose, .de),
             .docPrompterFull: PrompterCopy.text(.how, .de),
@@ -3656,6 +3697,7 @@ enum L10n {
             .visibleRowsLabel: "sichtbare zeilen",
             .donateTitle: "hop unterstützen",
             .donateBody: "deine unterstützung hilft, neue funktionen zu bauen und hop immer besser zu machen",
+            .donateAction: "unterstützen",
             .menuShareHop: "hop teilen…",
             .shareTitle: "hop teilen",
             .shareBody: "schick hop an jemanden, dem es nützt",
@@ -3700,6 +3742,9 @@ enum L10n {
 
     private static let esTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .es),
+            .news26Prompter: release26Text(.es)[0],
+            .news26Steady: release26Text(.es)[1],
+            .news26Fixes: release26Text(.es)[2],
             .prompterLabel: PrompterCopy.text(.title, .es),
             .purposePrompter: PrompterCopy.text(.purpose, .es),
             .docPrompterFull: PrompterCopy.text(.how, .es),
@@ -4586,6 +4631,7 @@ enum L10n {
             .visibleRowsLabel: "filas visibles",
             .donateTitle: "apoya hop",
             .donateBody: "tu apoyo ayudará a\u{00A0}crear nuevas funciones y\u{00A0}a\u{00A0}hacer hop cada vez mejor",
+            .donateAction: "apoyar",
             .menuShareHop: "compartir hop…",
             .shareTitle: "compartir hop",
             .shareBody: "envía hop a\u{00A0}alguien a\u{00A0}quien le sea útil",
@@ -4630,6 +4676,9 @@ enum L10n {
 
     private static let ptTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .pt),
+            .news26Prompter: release26Text(.pt)[0],
+            .news26Steady: release26Text(.pt)[1],
+            .news26Fixes: release26Text(.pt)[2],
             .prompterLabel: PrompterCopy.text(.title, .pt),
             .purposePrompter: PrompterCopy.text(.purpose, .pt),
             .docPrompterFull: PrompterCopy.text(.how, .pt),
@@ -5516,6 +5565,7 @@ enum L10n {
             .visibleRowsLabel: "linhas visíveis",
             .donateTitle: "apoie o\u{00A0}hop",
             .donateBody: "seu apoio ajudará a\u{00A0}lançar novos recursos e\u{00A0}a\u{00A0}deixar o\u{00A0}hop cada vez melhor",
+            .donateAction: "apoiar",
             .menuShareHop: "compartilhar hop…",
             .shareTitle: "compartilhar hop",
             .shareBody: "envie o\u{00A0}hop para alguém que possa usá-lo",
@@ -5560,6 +5610,9 @@ enum L10n {
 
     private static let frTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .fr),
+            .news26Prompter: release26Text(.fr)[0],
+            .news26Steady: release26Text(.fr)[1],
+            .news26Fixes: release26Text(.fr)[2],
             .prompterLabel: PrompterCopy.text(.title, .fr),
             .purposePrompter: PrompterCopy.text(.purpose, .fr),
             .docPrompterFull: PrompterCopy.text(.how, .fr),
@@ -6446,6 +6499,7 @@ enum L10n {
             .visibleRowsLabel: "lignes visibles",
             .donateTitle: "soutenir hop",
             .donateBody: "votre soutien aidera à\u{00A0}développer de nouvelles fonctionnalités et à\u{00A0}rendre hop toujours meilleur",
+            .donateAction: "soutenir",
             .menuShareHop: "partager hop…",
             .shareTitle: "partager hop",
             .shareBody: "envoyez hop à\u{00A0}quelqu'un à\u{00A0}qui il servira",
@@ -6490,6 +6544,9 @@ enum L10n {
 
     private static let itTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .it),
+            .news26Prompter: release26Text(.it)[0],
+            .news26Steady: release26Text(.it)[1],
+            .news26Fixes: release26Text(.it)[2],
             .prompterLabel: PrompterCopy.text(.title, .it),
             .purposePrompter: PrompterCopy.text(.purpose, .it),
             .docPrompterFull: PrompterCopy.text(.how, .it),
@@ -7376,6 +7433,7 @@ enum L10n {
             .visibleRowsLabel: "righe visibili",
             .donateTitle: "sostieni hop",
             .donateBody: "il tuo supporto aiuterà a\u{00A0}creare nuove funzioni e\u{00A0}a\u{00A0}rendere hop sempre migliore",
+            .donateAction: "sostieni",
             .menuShareHop: "condividi hop…",
             .shareTitle: "condividi hop",
             .shareBody: "manda hop a\u{00A0}qualcuno a\u{00A0}cui può servire",
@@ -7420,6 +7478,9 @@ enum L10n {
 
     private static let zhTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .zh),
+            .news26Prompter: release26Text(.zh)[0],
+            .news26Steady: release26Text(.zh)[1],
+            .news26Fixes: release26Text(.zh)[2],
             .prompterLabel: PrompterCopy.text(.title, .zh),
             .purposePrompter: PrompterCopy.text(.purpose, .zh),
             .docPrompterFull: PrompterCopy.text(.how, .zh),
@@ -8297,6 +8358,7 @@ enum L10n {
             .visibleRowsLabel: "可见行数",
             .donateTitle: "支持 hop",
             .donateBody: "你的支持将帮助 hop 开发新功能，让它越来越好",
+            .donateAction: "支持",
             .menuShareHop: "分享 hop…",
             .shareTitle: "分享 hop",
             .shareBody: "把 hop 发给用得上的人",
@@ -8341,6 +8403,9 @@ enum L10n {
 
     private static let jaTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ja),
+            .news26Prompter: release26Text(.ja)[0],
+            .news26Steady: release26Text(.ja)[1],
+            .news26Fixes: release26Text(.ja)[2],
             .prompterLabel: PrompterCopy.text(.title, .ja),
             .purposePrompter: PrompterCopy.text(.purpose, .ja),
             .docPrompterFull: PrompterCopy.text(.how, .ja),
@@ -9224,6 +9289,7 @@ enum L10n {
             .visibleRowsLabel: "表示行数",
             .donateTitle: "hop を応援",
             .donateBody: "あなたの支援が hop の新しい機能とさらなる改善につながります",
+            .donateAction: "応援する",
             .menuShareHop: "hop を共有…",
             .shareTitle: "hop を共有",
             .shareBody: "役に立ちそうな人に hop を送りましょう",
@@ -9268,6 +9334,9 @@ enum L10n {
 
     private static let nlTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .nl),
+            .news26Prompter: release26Text(.nl)[0],
+            .news26Steady: release26Text(.nl)[1],
+            .news26Fixes: release26Text(.nl)[2],
             .prompterLabel: PrompterCopy.text(.title, .nl),
             .purposePrompter: PrompterCopy.text(.purpose, .nl),
             .docPrompterFull: PrompterCopy.text(.how, .nl),
@@ -10170,6 +10239,7 @@ enum L10n {
             .visibleRowsLabel: "zichtbare rijen",
             .donateTitle: "steun hop",
             .donateBody: "jouw steun zal helpen nieuwe functies te ontwikkelen en hop steeds beter te maken",
+            .donateAction: "steunen",
             .menuShareHop: "hop delen…",
             .shareTitle: "hop delen",
             .shareBody: "stuur hop naar iemand die er iets aan heeft",
@@ -10214,6 +10284,9 @@ enum L10n {
 
     private static let koTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ko),
+            .news26Prompter: release26Text(.ko)[0],
+            .news26Steady: release26Text(.ko)[1],
+            .news26Fixes: release26Text(.ko)[2],
             .prompterLabel: PrompterCopy.text(.title, .ko),
             .purposePrompter: PrompterCopy.text(.purpose, .ko),
             .docPrompterFull: PrompterCopy.text(.how, .ko),
@@ -11093,6 +11166,7 @@ enum L10n {
             .visibleRowsLabel: "표시 행 수",
             .donateTitle: "hop 후원하기",
             .donateBody: "여러분의 후원이 hop의 새 기능을 만들고 계속 더 좋게 만드는 데 도움이 됩니다",
+            .donateAction: "후원하기",
             .menuShareHop: "hop 공유하기…",
             .shareTitle: "hop 공유하기",
             .shareBody: "hop이 도움이 될 사람에게 보내 주세요",
@@ -11141,6 +11215,9 @@ enum L10n {
 
     private static let thTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .th),
+            .news26Prompter: release26Text(.th)[0],
+            .news26Steady: release26Text(.th)[1],
+            .news26Fixes: release26Text(.th)[2],
             .prompterLabel: PrompterCopy.text(.title, .th),
             .purposePrompter: PrompterCopy.text(.purpose, .th),
             .docPrompterFull: PrompterCopy.text(.how, .th),
@@ -12039,6 +12116,7 @@ enum L10n {
             .visibleRowsLabel: "แถวที่แสดง",
             .donateTitle: "สนับสนุน hop",
             .donateBody: "การสนับสนุนของคุณจะช่วยให้ hop มีฟีเจอร์ใหม่และดีขึ้นเรื่อย\u{00A0}ๆ",
+            .donateAction: "สนับสนุน",
             .menuShareHop: "แชร์ hop…",
             .shareTitle: "แชร์ hop",
             .shareBody: "ส่ง hop ให้คนที่น่าจะได้ใช้",
@@ -12087,6 +12165,9 @@ enum L10n {
 
     private static let viTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .vi),
+            .news26Prompter: release26Text(.vi)[0],
+            .news26Steady: release26Text(.vi)[1],
+            .news26Fixes: release26Text(.vi)[2],
             .prompterLabel: PrompterCopy.text(.title, .vi),
             .purposePrompter: PrompterCopy.text(.purpose, .vi),
             .docPrompterFull: PrompterCopy.text(.how, .vi),
@@ -12985,6 +13066,7 @@ enum L10n {
             .visibleRowsLabel: "số hàng hiển thị",
             .donateTitle: "ủng hộ hop",
             .donateBody: "sự ủng hộ của bạn sẽ giúp hop có thêm tính năng mới và ngày càng tốt hơn",
+            .donateAction: "ủng hộ",
             .menuShareHop: "chia sẻ hop…",
             .shareTitle: "chia sẻ hop",
             .shareBody: "gửi hop cho người có thể cần đến nó",
@@ -13033,6 +13115,9 @@ enum L10n {
 
     private static let hiTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .hi),
+            .news26Prompter: release26Text(.hi)[0],
+            .news26Steady: release26Text(.hi)[1],
+            .news26Fixes: release26Text(.hi)[2],
             .prompterLabel: PrompterCopy.text(.title, .hi),
             .purposePrompter: PrompterCopy.text(.purpose, .hi),
             .docPrompterFull: PrompterCopy.text(.how, .hi),
@@ -13931,6 +14016,7 @@ enum L10n {
             .visibleRowsLabel: "दिखाई देने वाली पंक्तियाँ",
             .donateTitle: "hop का समर्थन करें",
             .donateBody: "आपका समर्थन hop में नई सुविधाएँ लाने और उसे बेहतर बनाने में मदद करेगा",
+            .donateAction: "सहयोग करें",
             .menuShareHop: "hop शेयर करें…",
             .shareTitle: "hop शेयर करें",
             .shareBody: "hop उसे भेजें जिसके काम आ सके",
@@ -13979,6 +14065,9 @@ enum L10n {
 
     private static let idTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .id),
+            .news26Prompter: release26Text(.id)[0],
+            .news26Steady: release26Text(.id)[1],
+            .news26Fixes: release26Text(.id)[2],
             .prompterLabel: PrompterCopy.text(.title, .id),
             .purposePrompter: PrompterCopy.text(.purpose, .id),
             .docPrompterFull: PrompterCopy.text(.how, .id),
@@ -14877,6 +14966,7 @@ enum L10n {
             .visibleRowsLabel: "baris terlihat",
             .donateTitle: "dukung hop",
             .donateBody: "dukunganmu akan membantu menghadirkan fitur baru dan terus membuat hop lebih baik",
+            .donateAction: "dukung",
             .menuShareHop: "bagikan hop…",
             .shareTitle: "bagikan hop",
             .shareBody: "kirim hop ke orang yang bakal terbantu",
@@ -14925,6 +15015,9 @@ enum L10n {
 
     private static let trTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .tr),
+            .news26Prompter: release26Text(.tr)[0],
+            .news26Steady: release26Text(.tr)[1],
+            .news26Fixes: release26Text(.tr)[2],
             .prompterLabel: PrompterCopy.text(.title, .tr),
             .purposePrompter: PrompterCopy.text(.purpose, .tr),
             .docPrompterFull: PrompterCopy.text(.how, .tr),
@@ -15823,6 +15916,7 @@ enum L10n {
             .visibleRowsLabel: "görünür satır",
             .donateTitle: "hop'a destek ol",
             .donateBody: "desteğin yeni özellikleri hayata geçirmeye ve hop'u sürekli daha iyi yapmaya yardımcı olacak",
+            .donateAction: "destekle",
             .menuShareHop: "hop'u paylaş…",
             .shareTitle: "hop'u paylaş",
             .shareBody: "hop'u işine yarayacak birine gönder",
@@ -15871,6 +15965,9 @@ enum L10n {
 
     private static let plTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .pl),
+            .news26Prompter: release26Text(.pl)[0],
+            .news26Steady: release26Text(.pl)[1],
+            .news26Fixes: release26Text(.pl)[2],
             .prompterLabel: PrompterCopy.text(.title, .pl),
             .purposePrompter: PrompterCopy.text(.purpose, .pl),
             .docPrompterFull: PrompterCopy.text(.how, .pl),
@@ -16769,6 +16866,7 @@ enum L10n {
             .visibleRowsLabel: "widoczne wiersze",
             .donateTitle: "wesprzyj hop",
             .donateBody: "twoje wsparcie pomoże wprowadzać nowe funkcje i\u{00A0}sprawiać, że hop będzie coraz lepszy",
+            .donateAction: "wesprzyj",
             .menuShareHop: "udostępnij hop…",
             .shareTitle: "udostępnij hop",
             .shareBody: "wyślij hop komuś, komu się przyda",
@@ -16817,6 +16915,9 @@ enum L10n {
 
     private static let arTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ar),
+            .news26Prompter: release26Text(.ar)[0],
+            .news26Steady: release26Text(.ar)[1],
+            .news26Fixes: release26Text(.ar)[2],
             .prompterLabel: PrompterCopy.text(.title, .ar),
             .purposePrompter: PrompterCopy.text(.purpose, .ar),
             .docPrompterFull: PrompterCopy.text(.how, .ar),
@@ -17784,6 +17885,7 @@ enum L10n {
             .visibleRowsLabel: "الصفوف الظاهرة",
             .donateTitle: "ادعم hop",
             .donateBody: "دعمك يساعد على إطلاق ميزات جديدة ومواصلة تحسين hop",
+            .donateAction: "ادعم",
             .menuShareHop: "مشاركة hop…",
             .shareTitle: "مشاركة hop",
             .shareBody: "أرسل hop إلى من قد يحتاجه",
@@ -17822,6 +17924,9 @@ enum L10n {
 
     private static let heTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .he),
+            .news26Prompter: release26Text(.he)[0],
+            .news26Steady: release26Text(.he)[1],
+            .news26Fixes: release26Text(.he)[2],
             .prompterLabel: PrompterCopy.text(.title, .he),
             .purposePrompter: PrompterCopy.text(.purpose, .he),
             .docPrompterFull: PrompterCopy.text(.how, .he),
@@ -18789,6 +18894,7 @@ enum L10n {
             .visibleRowsLabel: "שורות גלויות",
             .donateTitle: "תמכו ב-hop",
             .donateBody: "התמיכה שלכם תעזור להוציא תכונות חדשות ולהמשיך לשפר את hop",
+            .donateAction: "תמכו",
             .menuShareHop: "שיתוף hop…",
             .shareTitle: "שיתוף hop",
             .shareBody: "שלחו את hop למי שזה יעזור לו",
@@ -18827,6 +18933,9 @@ enum L10n {
 
     private static let faTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .fa),
+            .news26Prompter: release26Text(.fa)[0],
+            .news26Steady: release26Text(.fa)[1],
+            .news26Fixes: release26Text(.fa)[2],
             .prompterLabel: PrompterCopy.text(.title, .fa),
             .purposePrompter: PrompterCopy.text(.purpose, .fa),
             .docPrompterFull: PrompterCopy.text(.how, .fa),
@@ -19794,6 +19903,7 @@ enum L10n {
             .visibleRowsLabel: "ردیف‌های نمایان",
             .donateTitle: "از hop پشتیبانی کنید",
             .donateBody: "پشتیبانی شما به عرضهٔ قابلیت‌های تازه و\u{00A0}بهتر شدن hop کمک می‌کند",
+            .donateAction: "حمایت",
             .menuShareHop: "اشتراک‌گذاری hop…",
             .shareTitle: "اشتراک‌گذاری hop",
             .shareBody: "\u{200F}hop را برای کسی بفرستید که به کارش می‌آید",
@@ -19832,6 +19942,9 @@ enum L10n {
 
     private static let urTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ur),
+            .news26Prompter: release26Text(.ur)[0],
+            .news26Steady: release26Text(.ur)[1],
+            .news26Fixes: release26Text(.ur)[2],
             .prompterLabel: PrompterCopy.text(.title, .ur),
             .purposePrompter: PrompterCopy.text(.purpose, .ur),
             .docPrompterFull: PrompterCopy.text(.how, .ur),
@@ -20799,6 +20912,7 @@ enum L10n {
             .visibleRowsLabel: "نظر آنے والی قطاریں",
             .donateTitle: "\u{200F}hop کی مدد کریں",
             .donateBody: "آپ کی مدد سے نئی خاصیتیں آئیں گی اور\u{00A0}hop بہتر ہوتا رہے گا",
+            .donateAction: "حمایت کریں",
             .menuShareHop: "\u{200F}hop شیئر کریں…",
             .shareTitle: "\u{200F}hop شیئر کریں",
             .shareBody: "\u{200F}hop اُسے بھیجیں جس کے کام آ سکے",
@@ -20837,6 +20951,9 @@ enum L10n {
 
     private static let srTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .sr),
+            .news26Prompter: release26Text(.sr)[0],
+            .news26Steady: release26Text(.sr)[1],
+            .news26Fixes: release26Text(.sr)[2],
             .prompterLabel: PrompterCopy.text(.title, .sr),
             .purposePrompter: PrompterCopy.text(.purpose, .sr),
             .docPrompterFull: PrompterCopy.text(.how, .sr),
@@ -21360,6 +21477,7 @@ enum L10n {
             .visibleRowsLabel: "видљивих редова",
             .donateTitle: "подржите hop",
             .donateBody: "ваша подршка помаже да\u{00A0}стигну нове могућности и\u{00A0}да\u{00A0}hop буде све бољи",
+            .donateAction: "подржи",
             .menuShareHop: "поделите hop…",
             .shareTitle: "поделите hop",
             .shareBody: "пошаљите hop некоме коме ће користити",

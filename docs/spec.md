@@ -4779,6 +4779,19 @@ people who already have Hop get it hidden once, on the update that brings it.
   panel's window (Anton reported only play answering, 2026-12-02; `PrompterPanelClickTests`).
 - **Switching the module off** closes the panel and releases all four keys.
 
+#### The 2.6 release card (Anton, 2026-12-03)
+
+- Card `"2.6"` (`enables: "prompter"`) tells three things: the prompter (text
+  under the camera that scrolls by itself, as glass or an island at the notch),
+  steadier closed-lid mode and cooling (the service reconnects by itself) and
+  small bug fixes. The English release notes open with "2.6.0 – 2026-12-03".
+- With the prompter off the card offers "not now" and "switch on"; "switch on"
+  turns the module on, closes the panel and opens the prompter, as the module
+  row's "show" does. With it already on the card has only "got it": nothing to
+  switch off from a card. The network card above keeps its own buttons.
+- A fresh install never sees it: finishing the wizard marks every card in
+  `releaseCardIDs` seen.
+
 ### Archive (drag & drop)
 
 - Module key `"archive"`, title `archiveLabel` ("file archives"), with EVERY

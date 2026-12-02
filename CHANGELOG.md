@@ -1,5 +1,11 @@
 # Hop - version history
 
+## 2.6.0 - 2026-12-03
+
+- Prompter: text under the camera that scrolls by itself, as glass or an island at the notch.
+- Closed-lid mode and cooling are steadier: the service reconnects by itself.
+- Small bug fixes.
+
 ## 2.5.10 - 2026-11-30
 
 - Lid mode stays on when you open the lid again, however long it was closed.

@@ -496,6 +496,7 @@ struct PanelView: View {
                     destination: .menuBar, action: .news245Action),
         ReleaseCard(id: "2.5", lines: [.news25Cooling, .news25Lid, .news25Clipboard]),
         ReleaseCard(id: "2.5.3", lines: [.news26Plugins]),
+        ReleaseCard(id: "2.6", lines: [.news26Prompter, .news26Steady, .news26Fixes], enables: "prompter"),
     ]
 
     /// Every release card's id — onboarding marks them seen for the same reason
@@ -639,7 +640,7 @@ struct PanelView: View {
                     if let module = card.enables, !moduleRuns(module) {
                         quietCardButton(t(.newsNotNow)) { markReleaseSeen(card) }
                         filledCardButton(t(.newsEnableNetwork)) { enableFromCard(module, card) }
-                    } else if let module = card.enables {
+                    } else if let module = card.enables, module == "network" {
                         // SPEC: docs/spec.md — "Network access", the release card that brings it.
                         quietCardButton(t(.newsDisableNetwork)) { disableFromCard(module, card) }
                         if model.networkFilter.state == .needsApproval {
@@ -685,6 +686,15 @@ struct PanelView: View {
         setModuleHidden(module, false)
         if module == "network" { model.networkFilter.switchOn() }
         markReleaseSeen(card)
+        if module == "prompter" { openPrompter() }
+    }
+
+    /// SPEC: docs/spec.md — "Prompter", the 2.6 release card. Same opening as the panel row's.
+    private func openPrompter() {
+        model.closePanel?()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [prompter = model.prompter] in
+            prompter.expand()
+        }
     }
 
     private func disableFromCard(_ module: String, _ card: ReleaseCard) {
@@ -693,7 +703,7 @@ struct PanelView: View {
     }
 
     private func moduleRuns(_ module: String) -> Bool {
-        let shown = Snapshot.active || moduleIsActive(module)
+        let shown = (Snapshot.active && module == "network") || moduleIsActive(module)
         return shown && (module != "network" || model.networkFilter.state.wantsOn)
     }
 
