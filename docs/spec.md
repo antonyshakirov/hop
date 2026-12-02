@@ -4535,6 +4535,19 @@ under the notch, right next to the camera, so the eyes stay near the lens.
 Opt-in like the colour picker and text recognition (`hiddenOnFirstRun`);
 people who already have Hop get it hidden once, on the update that brings it.
 
+- **Its own onboarding screen** (Anton, 2026-12-03). Not a fourth card on the
+  screen page: the prompter gets a screen of its own right after Sound, titled
+  with the module's name, like Sound's single card. Every module in the wizard
+  comes with a picture and a short description, and starts switched on, like
+  every other module there. The picture (`PrompterOnboardingArt`) is the top of
+  a MacBook screen: the island hangs flush from the top edge with the camera
+  in it, the script's sample lines inside with the middle one bright, and the
+  playback strip (play, speed, text size) right under it. The device keeps its
+  dark colours in both themes. `onboardingSequenceVersion = 2`: a wizard left
+  on version 1 past Sound (index 9 and later) moves one step on, so network,
+  desktop, layout, permissions and completion stay the screen the person left
+  (`OnboardingSoundTests`).
+
 - **Hidden from screen sharing, always.** The panel's window has
   `sharingType = .none`: Zoom, Meet, QuickTime and the system's own capture see
   the desktop where the panel is. It is not a setting — a prompter that the
