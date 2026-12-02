@@ -40,7 +40,7 @@ final class PrompterAppearanceTests: XCTestCase {
         let defaults = suite()
         var look = PrompterAppearance()
         look.style = .readingLine; look.font = .newYork; look.size = 36; look.weight = 700
-        look.sideProgress = false; look.marks = 30
+        look.sideProgress = false; look.marks = 30; look.fontFamily = "Georgia"
         look.save(to: defaults)
         XCTAssertEqual(PrompterAppearance.load(from: defaults), look)
 
@@ -75,6 +75,14 @@ final class PrompterAppearanceTests: XCTestCase {
         }
         look.weight = 400
         XCTAssertEqual(look.weightScale, 0, accuracy: 0.0001)
+    }
+
+    func testAnInstalledFamilyHasNoWidthAxis() {
+        var look = PrompterAppearance()
+        look.font = .sfPro
+        XCTAssertTrue(look.widthAdjustable(autoUsesSystemFont: true))
+        look.fontFamily = "Georgia"
+        XCTAssertFalse(look.widthAdjustable(autoUsesSystemFont: true))
     }
 
     func testOnlySFProHasTheWidthAxis() {

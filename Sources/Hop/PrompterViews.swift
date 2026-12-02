@@ -340,19 +340,20 @@ struct PrompterSettingsSection: View {
 
     var body: some View {
         let look = prompter.appearance
-        let widthWorks = look.font.hasWidthAxis(autoUsesSystemFont: prompter.autoUsesSystemFont)
+        let widthWorks = PrompterFontFactory.effective(look).widthAdjustable(autoUsesSystemFont: prompter.autoUsesSystemFont)
         VStack(spacing: 14) {
-            HStack {
+            VStack(alignment: .leading, spacing: 8) {
                 Text(t(.style)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
-                Spacer()
-                Picker("", selection: Binding(get: { look.style },
-                                              set: { style in prompter.updateAppearance { $0.style = style } })) {
-                    ForEach(PrompterStyle.allCases, id: \.self) { Text(PrompterCopy.styleName($0, lang)).tag($0) }
+                HStack(spacing: 6) {
+                    ForEach(PrompterStyle.allCases, id: \.self) { style in
+                        SettingChip(PrompterCopy.styleName(style, lang), active: look.style == style) {
+                            prompter.updateAppearance { $0.style = style }
+                        }
+                        .accessibilityIdentifier("prompter.settings.style.\(style.rawValue)")
+                    }
                 }
-                .labelsHidden()
-                .frame(width: 170)
             }
-            .accessibilityIdentifier("prompter.settings.style")
+            .frame(maxWidth: .infinity, alignment: .leading)
             slider(.dim, "\(look.dim) %", range: PrompterAppearance.dimRange, value: binding(\.dim), id: "dim")
             slider(.textBrightness, "\(look.brightness) %", range: PrompterAppearance.brightnessRange,
                    value: binding(\.brightness), id: "brightness")
@@ -369,12 +370,7 @@ struct PrompterSettingsSection: View {
             HStack {
                 Text(t(.font)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
                 Spacer()
-                Picker("", selection: Binding(get: { look.font },
-                                              set: { font in prompter.updateAppearance { $0.font = font } })) {
-                    ForEach(PrompterFontChoice.allCases, id: \.self) { Text(PrompterCopy.fontName($0, lang)).tag($0) }
-                }
-                .labelsHidden()
-                .frame(width: 170)
+                PrompterFontPicker(prompter: prompter, lang: lang)
             }
             .accessibilityIdentifier("prompter.settings.font")
             slider(.size, "\(look.size) pt", range: PrompterAppearance.sizeRange, value: binding(\.size), id: "size")

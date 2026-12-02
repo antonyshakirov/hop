@@ -100,7 +100,7 @@ final class PrompterControllerTests: XCTestCase {
     }
 
     func testIslandHoldsTheDimBehindTheTextAndFadesOnlyAtTheBottomEdge() {
-        let island = PrompterPanelView.backdropStops(style: .island, dim: 0.8, topBlack: 37, height: 400)
+        let island = PrompterPanelView.islandBackdropStops(dim: 0.8, topBlack: 37, height: 400)
         let stops = island.locations.map(\.doubleValue)
         XCTAssertEqual(stops.count, island.alphas.count)
         XCTAssertEqual(stops, stops.sorted())
@@ -116,14 +116,6 @@ final class PrompterControllerTests: XCTestCase {
         XCTAssertEqual(held.first ?? 0, 0.8, accuracy: 0.0001)
     }
 
-    func testHazeIsTheDimToTheBottomBandThenClear() {
-        let haze = PrompterPanelView.backdropStops(style: .haze, dim: 0.5, topBlack: 37, height: 300)
-        XCTAssertEqual(haze.alphas.first ?? 0, 0.5)
-        XCTAssertEqual(haze.alphas[1], 0.5, accuracy: 0.0001)
-        XCTAssertEqual(haze.locations[1].doubleValue, 1 - PrompterPanelView.backdropFadeHeight / 300, accuracy: 0.0001)
-        XCTAssertEqual(haze.alphas.last ?? 1, 0)
-    }
-
     func testSideProgressThumbIsTheShareInViewAndFollowsProgress() {
         XCTAssertNil(PrompterPanelView.sideProgressThumb(track: 100, progress: 0, viewport: 200, range: 0))
         // A short script still scrolls a little, so the bar shows.
@@ -135,6 +127,37 @@ final class PrompterControllerTests: XCTestCase {
         XCTAssertEqual(end?.top ?? 0, 75, accuracy: 0.0001)
         let long = PrompterPanelView.sideProgressThumb(track: 100, progress: 0.5, viewport: 100, range: 100_000)
         XCTAssertEqual(long?.height ?? 0, 12, accuracy: 0.0001)
+    }
+
+    func testAnInstalledFamilyIsUsedAndAMissingOneFallsBackToThePreset() {
+        var look = PrompterAppearance()
+        look.font = .sfMono
+        look.fontFamily = "Georgia"
+        XCTAssertEqual(PrompterFontFactory.make(look, languageCode: "en", traditional: false).familyName, "Georgia")
+        look.fontFamily = "No Such Family 42"
+        let fallback = PrompterFontFactory.make(look, languageCode: "en", traditional: false)
+        XCTAssertTrue(fallback.isFixedPitch, "a family that is gone falls back to the chosen preset")
+        XCTAssertEqual(PrompterFontFactory.effective(look).fontFamily, "", "settings show what is drawn")
+    }
+
+    func testLookMenuRowsShareOneWidthAndReportChanges() {
+        var picked = -1, toggled: Bool?
+        let picker = PrompterMenuStylePicker(labels: ["a", "b", "c", "d"], selected: 0) { picked = $0 }
+        let toggle = PrompterMenuToggle(title: "side", isOn: true) { toggled = $0 }
+        let action = PrompterMenuAction(title: "all") {}
+        let slider = PrompterMenuSlider(title: "dim", range: 0...100, current: 50, format: { "\($0)" }) { _ in }
+        XCTAssertEqual(Set([picker, toggle, action, slider].map(\.frame.width)), [PrompterMenuRow.width])
+        picker.control.selectedSegment = 2
+        picker.control.sendAction(picker.control.action, to: picker.control.target)
+        XCTAssertEqual(picked, 2)
+        toggle.toggle.state = .off
+        toggle.toggle.sendAction(toggle.toggle.action, to: toggle.toggle.target)
+        XCTAssertEqual(toggled, false)
+
+        let mirrored = PrompterMenuToggle(title: "side", isOn: true) { _ in }
+        mirrored.userInterfaceLayoutDirection = .rightToLeft
+        mirrored.layoutSubtreeIfNeeded()
+        XCTAssertLessThan(mirrored.toggle.frame.minX, PrompterMenuRow.width / 2, "right to left puts the switch on the left")
     }
 
     func testTextFadesTheSameAtBothEdgesFromTheVeryEdge() {

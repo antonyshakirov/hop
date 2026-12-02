@@ -32,6 +32,8 @@ public struct PrompterAppearance: Equatable, Sendable {
     public var dim = 62 { didSet { dim = Self.clamp(dim, Self.dimRange) } }
     public var brightness = 88 { didSet { brightness = Self.clamp(brightness, Self.brightnessRange) } }
     public var font: PrompterFontChoice = .auto
+    /// An installed family picked by name; empty means the `font` preset is in use.
+    public var fontFamily = ""
     public var size = 24 { didSet { size = Self.clamp(size, Self.sizeRange) } }
     public var weight = 500 { didSet { weight = Self.clamp(weight, Self.weightRange) } }
     public var letterWidth = 100 { didSet { letterWidth = Self.clamp(letterWidth, Self.widthRange) } }
@@ -47,6 +49,10 @@ public struct PrompterAppearance: Equatable, Sendable {
 
     public static func clamp(_ value: Int, _ range: ClosedRange<Int>) -> Int {
         min(range.upperBound, max(range.lowerBound, value))
+    }
+
+    public func widthAdjustable(autoUsesSystemFont: Bool) -> Bool {
+        fontFamily.isEmpty && font.hasWidthAxis(autoUsesSystemFont: autoUsesSystemFont)
     }
 
     public var dimAlpha: Double { Double(dim) / 100 }
@@ -77,7 +83,8 @@ public struct PrompterAppearance: Equatable, Sendable {
         public static let panelHeight = "prompterPanelHeight"
         public static let sideProgress = "prompterSideProgress"
         public static let marks = "prompterMarks"
-        public static let all = [style, dim, brightness, font, size, weight, letterWidth, lineSpacing, panelWidth, panelHeight,
+        public static let fontFamily = "prompterFontFamily"
+        public static let all = [style, dim, brightness, font, fontFamily, size, weight, letterWidth, lineSpacing, panelWidth, panelHeight,
                                  sideProgress, marks]
     }
 
@@ -85,6 +92,7 @@ public struct PrompterAppearance: Equatable, Sendable {
         var look = PrompterAppearance()
         if let raw = defaults.string(forKey: Key.style), let style = PrompterStyle(rawValue: raw) { look.style = style }
         if let raw = defaults.string(forKey: Key.font), let font = PrompterFontChoice(rawValue: raw) { look.font = font }
+        if let family = defaults.string(forKey: Key.fontFamily) { look.fontFamily = family }
         func number(_ key: String) -> Int? { defaults.object(forKey: key) as? Int }
         if let value = number(Key.dim) { look.dim = value }
         if let value = number(Key.brightness) { look.brightness = value }
@@ -102,6 +110,7 @@ public struct PrompterAppearance: Equatable, Sendable {
     public func save(to defaults: UserDefaults) {
         defaults.set(style.rawValue, forKey: Key.style)
         defaults.set(font.rawValue, forKey: Key.font)
+        defaults.set(fontFamily, forKey: Key.fontFamily)
         defaults.set(dim, forKey: Key.dim)
         defaults.set(brightness, forKey: Key.brightness)
         defaults.set(size, forKey: Key.size)
