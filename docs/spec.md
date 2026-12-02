@@ -1226,7 +1226,12 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
   until the user turns it off, a cutoff fires, or Hop exits. A status or renewal that fails
   on a connection left over from a helper restart is sent once more on a fresh
   connection before Hop shows that the service does not answer; a request that
-  changes the helper's state is never sent twice (`CoolingControllerTests`). The service runs
+  changes the helper's state is never sent twice (`CoolingControllerTests`). While the
+  service does not answer, Hop keeps asking it every few seconds on a fresh connection
+  and the lid lease survives the outage. The panel shows "the service is not responding"
+  only after three requests in a row fail and only while the user relies on the service
+  (closed lid on or a manual fan mode); its button reconnects at once instead of opening
+  the cooling window (Anton, 2026-12-03; `CoolingControllerTests`). The service runs
   as a standard launchd process, not a background one: under a loaded Mac a background
   daemon was not scheduled for over a minute, every request timed out and Hop
   reported the service as not answering (Anton, 2026-12-03; `HardwareBundleValidationTests`). An exited Hop

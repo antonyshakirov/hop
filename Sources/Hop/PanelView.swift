@@ -1240,7 +1240,8 @@ struct PanelView: View {
                 HardwarePermissionBanner(issue: hardwareIssue, lang: lang) {
                     switch hardwareIssue {
                     case .missing, .approval: CoolingController.shared.requestPermission()
-                    case .unavailable, .connection: model.openCoolingWindow?()
+                    case .unavailable: model.openCoolingWindow?()
+                    case .connection: CoolingController.shared.reconnect()
                     }
                 }
             }
