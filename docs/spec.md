@@ -4759,6 +4759,8 @@ people who already have Hop get it hidden once, on the update that brings it.
   (scripts first, Anton, 2026-12-02), click-through, collapse, close, mirrored for right-to-left languages.
   They read as three groups: play, set apart by a divider with 10 pt on both sides; the text and look
   buttons; and collapse with close, behind a second divider with the same gaps (Anton, 2026-12-03).
+  Every control on the plate takes its own click at its centre, in every style, and sits inside the
+  panel's window (Anton reported only play answering, 2026-12-02; `PrompterPanelClickTests`).
 - **Switching the module off** closes the panel and releases all four keys.
 
 ### Archive (drag & drop)
