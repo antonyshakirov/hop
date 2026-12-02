@@ -47,14 +47,14 @@ final class PrompterResizeTests: XCTestCase {
     }
 
     func testClampsToRangesAndOppositeCornerStaysWhenClamped() {
-        let big = PrompterResize.resized(card: card, handle: .bottomRight, delta: CGSize(width: 1000, height: -1000), pinned: opposite(.bottomRight))
-        XCTAssertEqual(big.width, 900)
-        XCTAssertEqual(big.height, 320)
+        let big = PrompterResize.resized(card: card, handle: .bottomRight, delta: CGSize(width: 3000, height: -3000), pinned: opposite(.bottomRight))
+        XCTAssertEqual(big.width, 2560)
+        XCTAssertEqual(big.height, 1000)
         XCTAssertEqual(big.minX, card.minX)
         XCTAssertEqual(big.maxY, card.maxY)
         let small = PrompterResize.resized(card: card, handle: .topLeft, delta: CGSize(width: 1000, height: -1000), pinned: opposite(.topLeft))
-        XCTAssertEqual(small.width, 600)
-        XCTAssertEqual(small.height, 120)
+        XCTAssertEqual(small.width, 280)
+        XCTAssertEqual(small.height, 80)
         XCTAssertEqual(small.maxX, card.maxX)
         XCTAssertEqual(small.minY, card.minY)
     }
@@ -102,10 +102,61 @@ final class PrompterResizeTests: XCTestCase {
         XCTAssertEqual(bottom.maxY, card.maxY)
     }
 
+    func testAResizeStopsAtTheScreen() {
+        let held = PrompterResize.resized(card: card, handle: .bottomRight, delta: CGSize(width: 3000, height: -3000),
+                                          pinned: opposite(.bottomRight), limit: CGSize(width: 1488, height: 880))
+        XCTAssertEqual(held.size, CGSize(width: 1488, height: 880))
+    }
+
     func testWindowAndCardRoundTrip() {
+        var look = PrompterAppearance()
         for style in PrompterStyle.allCases {
-            let frame = PrompterResize.windowFrame(card: card, style: style)
-            XCTAssertEqual(PrompterResize.card(inWindow: frame, style: style), card)
+            for anchor in PrompterAnchor.allCases {
+                look.style = style
+                look.anchor = anchor
+                for card in [card, NSRect(x: 100, y: 300, width: 300, height: 90)] {
+                    look.panelWidth = Int(card.width)
+                    let frame = PrompterResize.windowFrame(card: card, look: look)
+                    XCTAssertEqual(PrompterResize.card(inWindow: frame, look: look), card, "\(style) \(anchor)")
+                }
+            }
+        }
+    }
+
+    func testANarrowCardKeepsToItsAnchorInAWindowWideEnoughForTheControls() {
+        let narrow = NSRect(x: 500, y: 300, width: 300, height: 120)
+        var look = PrompterAppearance()
+        look.panelWidth = 300
+        look.style = .glass
+        for (anchor, edge) in [(PrompterAnchor.bottomLeading, \NSRect.minX), (.bottomTrailing, \.maxX), (.bottom, \.midX)] {
+            look.anchor = anchor
+            let frame = PrompterResize.windowFrame(card: narrow, look: look)
+            XCTAssertEqual(frame.width, PrompterGeometry.minimumWindowWidth)
+            XCTAssertEqual(frame[keyPath: edge], narrow[keyPath: edge], "\(anchor)")
+        }
+        look.style = .island
+        XCTAssertEqual(PrompterResize.windowFrame(card: narrow, look: look).midX, narrow.midX)
+    }
+
+    func testACardHeldToASmallWindowFitsIt() {
+        var look = PrompterAppearance()
+        look.panelWidth = 2000
+        look.style = .glass
+        let frame = NSRect(x: 0, y: 0, width: 1488, height: 400)
+        XCTAssertEqual(PrompterResize.card(inWindow: frame, look: look).width, 1488)
+    }
+
+    @MainActor
+    func testTheControlPlateFitsTheNarrowestWindow() {
+        let defaults = UserDefaults(suiteName: "prompter-plate-\(UUID().uuidString)")!
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("prompter-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let controller = PrompterController(library: PrompterLibrary(directory: directory), defaults: defaults,
+                                            isModuleOn: { true }, holdKeys: { _ in })
+        let panel = PrompterPanelView(controller: controller)
+        panel.apply(active: true, screen: nil)
+        for language in AppLanguage.allCases {
+            XCTAssertLessThanOrEqual(panel.plateWidth(for: language), PrompterGeometry.minimumWindowWidth - 16, language.rawValue)
         }
     }
 
@@ -115,7 +166,7 @@ final class PrompterResizeTests: XCTestCase {
         look.panelHeight = 200
         for style in PrompterStyle.allCases {
             look.style = style
-            let frame = PrompterResize.windowFrame(card: NSRect(x: 0, y: 0, width: 700, height: 200), style: style)
+            let frame = PrompterResize.windowFrame(card: NSRect(x: 0, y: 0, width: 700, height: 200), look: look)
             XCTAssertEqual(frame.size, PrompterGeometry.expandedSize(look))
         }
     }

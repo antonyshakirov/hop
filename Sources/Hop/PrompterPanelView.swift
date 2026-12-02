@@ -38,7 +38,10 @@ final class PrompterPanelView: NSView {
     private var tipTimer: Timer?
     private var separators: [NSView] = []
     private var trackingArea: NSTrackingArea?
+    /// One area per corner and edge: entering each sends `cursorUpdate`, which mouse-moved events alone do not guarantee.
+    private var handleAreas: [NSTrackingArea] = []
     private var trackedRect = NSRect.zero
+    private var trackedPinned: (x: CGFloat, y: CGFloat) = (-1, -1)
     private var link: CADisplayLink?
     private var lastTimestamp: CFTimeInterval = 0
 
@@ -114,8 +117,9 @@ final class PrompterPanelView: NSView {
         sizeLabel.translatesAutoresizingMaskIntoConstraints = false
         sizeWidth.isActive = true
         sizeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let playSeparator = makeSeparator(), windowSeparator = makeSeparator()
         let items: [NSView] = [
-            playButton, makeSeparator(),
+            playButton, playSeparator,
             PrompterButton(symbol: "minus", label: PrompterCopy.text(.slower, lang)) { [weak controller] in controller?.slower() },
             speedLabel,
             PrompterButton(symbol: "plus", label: PrompterCopy.text(.faster, lang)) { [weak controller] in controller?.faster() },
@@ -128,6 +132,7 @@ final class PrompterPanelView: NSView {
             PrompterButton(symbol: "doc.plaintext", label: PrompterCopy.text(.scripts, lang)) { [weak controller] in controller?.openScriptsWindow?() },
             PrompterButton(symbol: "textformat.size", label: PrompterCopy.text(.settings, lang)) { [weak self] button in self?.showGearMenu(from: button) },
             PrompterButton(symbol: "cursorarrow.rays", label: PrompterCopy.text(.clickThrough, lang)) { [weak controller] in controller?.toggleClickThrough() },
+            windowSeparator,
             PrompterButton(symbol: "chevron.up", label: PrompterCopy.text(.collapse, lang)) { [weak controller] in controller?.collapse() },
             PrompterButton(symbol: "xmark", label: PrompterCopy.text(.close, lang)) { [weak controller] in controller?.close() },
         ]
@@ -136,6 +141,11 @@ final class PrompterPanelView: NSView {
         for label in [speedLabel, sizeLabel] {
             if let index = items.firstIndex(of: label) { controls.setCustomSpacing(0, after: items[index - 1]) }
             controls.setCustomSpacing(0, after: label)
+        }
+        // Play, the settings and the window's own buttons read as three groups.
+        for separator in [playSeparator, windowSeparator] {
+            if let index = items.firstIndex(of: separator) { controls.setCustomSpacing(Self.groupGap, after: items[index - 1]) }
+            controls.setCustomSpacing(Self.groupGap, after: separator)
         }
         for case let button as PrompterButton in items {
             button.onHover = { [weak self] button, inside in self?.hoverTip(button, inside) }
@@ -160,6 +170,8 @@ final class PrompterPanelView: NSView {
         ceil((text as NSString).size(withAttributes: [.font: font ?? NSFont.systemFont(ofSize: 13)]).width)
     }
 
+    static let groupGap: CGFloat = 10
+
     private func makeSeparator() -> NSView {
         let line = NSView()
         line.wantsLayer = true
@@ -179,9 +191,8 @@ final class PrompterPanelView: NSView {
         language = L10n.current
         let direction: NSUserInterfaceLayoutDirection = language.isRTL ? .rightToLeft : .leftToRight
         controls.userInterfaceLayoutDirection = direction
-        let speedText = { (value: String) in PrompterCopy.text(.speed, self.language).replacingOccurrences(of: "%@", with: value) }
-        speedLabel.stringValue = "\u{2068}" + speedText(String(controller.speed)) + "\u{2069}"
-        speedWidth.constant = Self.textWidth(speedText(String(PrompterSpeed.maximum)), font: speedLabel.font) + 8
+        speedLabel.stringValue = "\u{2068}" + Self.speedText(controller.speed, language) + "\u{2069}"
+        speedWidth.constant = speedLabelWidth(language)
         sizeWidth.constant = Self.textWidth("\(PrompterAppearance.sizeRange.upperBound) pt", font: sizeLabel.font) + 8
         sizeLabel.stringValue = "\u{2068}\(controller.appearance.size) pt\u{2069}"
         let playing = controller.isPlaying
@@ -271,6 +282,19 @@ final class PrompterPanelView: NSView {
 
     /// The same on every side, so a hovered button sits in the plate like in a frame.
     private let platePadding = NSSize(width: 4, height: 4)
+    /// The plate with the speed label of `language`; `apply` sizes the other labels.
+    func plateWidth(for language: AppLanguage) -> CGFloat {
+        controls.fittingSize.width - speedWidth.constant + speedLabelWidth(language) + platePadding.width * 2
+    }
+
+    private static func speedText(_ value: Int, _ language: AppLanguage) -> String {
+        PrompterCopy.text(.speed, language).replacingOccurrences(of: "%@", with: String(value))
+    }
+
+    /// Sized to the fastest speed, so the plate does not jump as the number changes.
+    private func speedLabelWidth(_ language: AppLanguage) -> CGFloat {
+        Self.textWidth(Self.speedText(PrompterSpeed.maximum, language), font: speedLabel.font) + 8
+    }
 
     private func hoverTip(_ button: PrompterButton, _ inside: Bool) {
         tipTimer?.invalidate()
@@ -363,16 +387,7 @@ final class PrompterPanelView: NSView {
     // MARK: Layout
 
     private var cardRect: NSRect {
-        switch look.style {
-        case .island:
-            let room = PrompterGeometry.plateRoom
-            return NSRect(x: PrompterGeometry.shoulder, y: room, width: bounds.width - PrompterGeometry.shoulder * 2,
-                          height: bounds.height - room)
-        case .glass:
-            let width = CGFloat(look.panelWidth)
-            let height = CGFloat(look.panelHeight)
-            return NSRect(x: (bounds.width - width) / 2, y: bounds.height - height, width: width, height: height)
-        }
+        PrompterResize.card(inWindow: bounds, look: look)
     }
 
     static let edgeFadeHeight: Double = 40
@@ -394,8 +409,8 @@ final class PrompterPanelView: NSView {
     private var viewportInsets: (top: CGFloat, bottom: CGFloat, side: CGFloat) {
         // Fixed whatever the hover: the controls lie over the text, which must not move.
         switch look.style {
-        case .island: return (topBlack, 0, 36)
-        case .glass: return (0, 0, 32)
+        case .island: return (topBlack, 0, 28)
+        case .glass: return (0, 0, 26)
         }
     }
 
@@ -405,7 +420,7 @@ final class PrompterPanelView: NSView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         notchShape.frame = bounds
-        let island = NSRect(x: 0, y: rect.minY, width: bounds.width, height: rect.height)
+        let island = rect.insetBy(dx: -PrompterGeometry.shoulder, dy: 0)
         notchShape.path = PrompterGeometry.notchPath(in: island, bottomRadius: PrompterGeometry.cornerRadius)
         CATransaction.commit()
         card.frame = rect
@@ -436,8 +451,8 @@ final class PrompterPanelView: NSView {
         guard look.readingLine else { return }
         let top = viewport.frame.maxY - viewport.bounds.height * PrompterScroll.readingLevel
         let length: CGFloat = 10, thickness = Self.barThickness
-        marks[0].frame = CGRect(x: rect.minX + 16, y: top - thickness / 2, width: length, height: thickness)
-        marks[1].frame = CGRect(x: rect.maxX - 16 - length, y: top - thickness / 2, width: length, height: thickness)
+        marks[0].frame = CGRect(x: rect.minX + 12, y: top - thickness / 2, width: length, height: thickness)
+        marks[1].frame = CGRect(x: rect.maxX - 12 - length, y: top - thickness / 2, width: length, height: thickness)
     }
 
     static let barThickness: CGFloat = 2
@@ -515,7 +530,7 @@ final class PrompterPanelView: NSView {
         let fitting = controls.fittingSize
         let padding = platePadding
         let plateSize = NSSize(width: fitting.width + padding.width * 2, height: fitting.height + padding.height * 2)
-        let x = (bounds.width - plateSize.width) / 2
+        let x = min(max(0, rect.midX - plateSize.width / 2), bounds.width - plateSize.width)
         let y = rect.minY - PrompterGeometry.plateGap - plateSize.height
         plate.frame = NSRect(x: x, y: y, width: plateSize.width, height: plateSize.height)
         controls.frame = NSRect(x: x + padding.width, y: y + padding.height, width: fitting.width, height: fitting.height)
@@ -613,29 +628,43 @@ final class PrompterPanelView: NSView {
     /// Follows the mouse by a corner or an edge until it is released, redrawing the panel as it goes; false for a click that did not move.
     private func resized(_ window: NSWindow, handle: PrompterResize.Handle) -> Bool {
         let start = NSEvent.mouseLocation, frame = window.frame
-        let startCard = PrompterResize.card(inWindow: frame, style: look.style)
+        let startCard = PrompterResize.card(inWindow: frame, look: look)
+        let limit = (window.screen ?? NSScreen.main).map { PrompterGeometry.maximumCard(on: $0, look: look) }
+            ?? CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
         var moved = false
+        let cursor = PrompterResize.cursor(handle)
+        cursor.set()
+        // The window moves under the mouse as it grows, so AppKit would put the arrow back between events.
+        defer { refreshCursor() }
         while let next = window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]), next.type == .leftMouseDragged {
+            cursor.set()
             let point = NSEvent.mouseLocation
             let shift = CGSize(width: point.x - start.x, height: point.y - start.y)
             if !moved, hypot(shift.width, shift.height) < 2 { continue }
             moved = true
             let card = PrompterResize.resized(card: startCard, handle: handle, delta: shift,
-                                              pinned: PrompterResize.pinned(anchor: look.anchor, hanging: hangs))
+                                              pinned: PrompterResize.pinned(anchor: look.anchor, hanging: hangs), limit: limit)
             look.panelWidth = Int(card.width)
             look.panelHeight = Int(card.height)
-            window.setFrame(PrompterResize.windowFrame(card: card, style: look.style), display: true, animate: false)
+            window.setFrame(PrompterResize.windowFrame(card: card, look: look), display: true, animate: false)
             layoutSubtreeIfNeeded()
             window.invalidateShadow()
+            cursor.set()
         }
         return moved
     }
 
-    override func mouseMoved(with event: NSEvent) { updateCornerCursor(event) }
-    override func cursorUpdate(with event: NSEvent) { updateCornerCursor(event) }
+    override func mouseMoved(with event: NSEvent) { updateCornerCursor(at: convert(event.locationInWindow, from: nil)) }
+    override func cursorUpdate(with event: NSEvent) { updateCornerCursor(at: convert(event.locationInWindow, from: nil)) }
 
-    private func updateCornerCursor(_ event: NSEvent) {
-        if let handle = handle(at: event), !controller.clickThrough {
+    private func refreshCursor() {
+        guard let window else { return }
+        updateCornerCursor(at: convert(window.mouseLocationOutsideOfEventStream, from: nil))
+    }
+
+    private func updateCornerCursor(at point: NSPoint) {
+        let handle = PrompterResize.handle(at: point, in: cardRect, pinned: PrompterResize.pinned(anchor: look.anchor, hanging: hangs))
+        if let handle, !controller.clickThrough {
             PrompterResize.cursor(handle).set()
             cornerCursorShown = true
         } else if cornerCursorShown {
@@ -652,7 +681,8 @@ final class PrompterPanelView: NSView {
 
     private func hoverRect() -> NSRect {
         let rect = cardRect
-        return isHovering ? NSRect(x: rect.minX, y: 0, width: rect.width, height: rect.maxY)
+        // The plate is wider than a narrow card, and its outer buttons must stay reachable.
+        return isHovering ? NSRect(x: rect.minX, y: 0, width: rect.width, height: rect.maxY).union(plate.frame)
             : NSRect(x: rect.minX, y: rect.minY - PrompterGeometry.plateGap, width: rect.width,
                      height: rect.height + PrompterGeometry.plateGap)
     }
@@ -660,13 +690,19 @@ final class PrompterPanelView: NSView {
     private func invalidateTrackingRect() { trackedRect = .zero; needsLayout = true }
 
     private func updateTrackingRect() {
-        let rect = hoverRect()
-        guard rect != trackedRect else { return }
+        let rect = hoverRect(), pinned = PrompterResize.pinned(anchor: look.anchor, hanging: hangs)
+        guard rect != trackedRect || pinned != trackedPinned else { return }
         trackedRect = rect
+        trackedPinned = pinned
         if let trackingArea { removeTrackingArea(trackingArea) }
         let area = NSTrackingArea(rect: rect, options: [.mouseEnteredAndExited, .mouseMoved, .cursorUpdate, .activeAlways], owner: self)
         addTrackingArea(area)
         trackingArea = area
+        handleAreas.forEach(removeTrackingArea)
+        handleAreas = PrompterResize.handles(pinned: pinned).map {
+            NSTrackingArea(rect: PrompterResize.grabRect($0, in: cardRect), options: [.cursorUpdate, .activeAlways], owner: self)
+        }
+        handleAreas.forEach(addTrackingArea)
     }
 
     override func updateTrackingAreas() {

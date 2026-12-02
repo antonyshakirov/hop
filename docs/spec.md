@@ -4608,8 +4608,11 @@ people who already have Hop get it hidden once, on the update that brings it.
   dragging them would move the opposite side instead; the bottom corners and the
   bottom, left and right edges of the Island, and of glass hung under the menu bar, which grow down and equally to
   both sides. The panel follows the mouse; the size is kept in the same width
-  and height as the look settings (600–900 × 120–320). A corner or an edge never starts a drag of the
-  card (`PrompterResize`) (Anton, 2026-12-02).
+  and height as the look settings (280–2560 × 80–1000), and never past the screen's free area. A corner or an edge never starts a drag of the
+  card (`PrompterResize`) (Anton, 2026-12-02). The resize cursor shows as soon as the mouse is over a
+  handle, from every corner and edge alike (each handle has its own tracking area, so the cursor does not
+  depend on mouse-moved events), and stays for the whole drag, even when the window moves under the mouse
+  (Anton, 2026-12-03).
 - **Click through.** A button in the controls lets the mouse through the open
   panel to whatever is under it (`ignoresMouseEvents`); the text keeps running
   and the controls stop appearing. While the panel is open in full, the
@@ -4730,9 +4733,10 @@ people who already have Hop get it hidden once, on the update that brings it.
   presented (Anton, 2026-12-02); size 8-48 pt (24); weight 300-800 (500); letter width 75-125 %
   (100, the `wdth` axis of SF Pro, greyed with a caption for fonts without it,
   installed families among them);
-  line spacing 1.2-1.8 (1.4); panel width 600-900 pt (700; 600 holds the twelve control
-  buttons with the longest speed label of any language and the size label) and height 120-320 pt
-  (200). On the settings page the style is a row of Hop's chips (`SettingChip`),
+  line spacing 1.2-1.8 (1.4); panel width 280-2560 pt (700) and height 80-1000 pt
+  (200), as much as the user needs (Anton, 2026-12-03), held to the screen's free area, margins included. The window is
+  never narrower than 640 pt (`PrompterGeometry.minimumWindowWidth`), which holds the control plate with
+  the longest speed label of any language; a narrower card keeps to the side of its anchor, in the middle when it hangs from the top, and the plate stays under it inside the window. A size larger than this screen is shown held to it and stays saved, so it returns on a bigger screen. On the settings page the style is a row of Hop's chips (`SettingChip`),
   both in sight (Anton, 2026-12-02). Changes show on the open panel at once. "Reset look" restores all of
   them and leaves the speed and the scripts alone.
 - **Where to change the look.** The look button ("Aa", `textformat.size`;
@@ -4753,6 +4757,8 @@ people who already have Hop get it hidden once, on the update that brings it.
   Anton, 2026-12-02), restart, scripts (a page of text,
   `doc.plaintext`: a bulleted list read as settings, Anton, 2026-12-02), look
   (scripts first, Anton, 2026-12-02), click-through, collapse, close, mirrored for right-to-left languages.
+  They read as three groups: play, set apart by a divider with 10 pt on both sides; the text and look
+  buttons; and collapse with close, behind a second divider with the same gaps (Anton, 2026-12-03).
 - **Switching the module off** closes the panel and releases all four keys.
 
 ### Archive (drag & drop)

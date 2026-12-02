@@ -15,6 +15,8 @@ enum PrompterGeometry {
     static let plateGap: CGFloat = 10
     static let plateHeight: CGFloat = 38
     static let plateRoom = plateGap + plateHeight
+    /// The window is never narrower than the control plate, so a narrow card keeps every button: the card stands in the middle.
+    static let minimumWindowWidth: CGFloat = 640
 
     static func targetScreen() -> NSScreen? {
         let builtIn = NSScreen.screens.first { screen in
@@ -46,11 +48,24 @@ enum PrompterGeometry {
     /// The whole window of an open panel: the card, the room for its control plate and Island's shoulders.
     static func expandedSize(_ look: PrompterAppearance) -> NSSize {
         let width = CGFloat(look.panelWidth), height = CGFloat(look.panelHeight)
-        switch look.style {
-        case .island: return NSSize(width: width + shoulder * 2, height: height + plateRoom)
-        case .glass: return NSSize(width: width, height: height + plateRoom)
-        }
+        return NSSize(width: max(minimumWindowWidth, width + sides(look.style)), height: height + plateRoom)
     }
+
+    /// Island's shoulders on both sides of the card.
+    static func sides(_ style: PrompterStyle) -> CGFloat { style == .island ? shoulder * 2 : 0 }
+
+    /// The largest card that fits the screen's free area where the card stands, with its plate and shoulders.
+    static func maximumCard(on screen: NSScreen, look: PrompterAppearance) -> CGSize {
+        let area = screen.visibleFrame, sides = sides(look.style)
+        if floats(look) {
+            return CGSize(width: area.width - floatMargin * 2 - sides, height: area.height - floatMargin * 2 - plateRoom)
+        }
+        let top = look.style.sitsUnderMenuBar ? underMenuBarTop(on: screen) : screen.frame.maxY
+        return CGSize(width: area.width - sides, height: top - area.minY - plateRoom)
+    }
+
+    /// Where a card narrower than its window stands: on the side of its anchor, in the middle when it hangs from the top.
+    static func cardAlign(_ look: PrompterAppearance) -> CGFloat { floats(look) ? CGFloat(look.anchor.unit.x) : 0.5 }
 
     static let floatMargin: CGFloat = 16
 
@@ -167,7 +182,11 @@ final class PrompterWindowController: NSObject, PrompterWindowing {
         }
         let panel = self.panel ?? PrompterPanel()
         self.panel = panel
-        let look = controller.appearance
+        // A size chosen on a bigger screen is held to this one without being saved, so it comes back there.
+        var look = controller.appearance
+        let fits = PrompterGeometry.maximumCard(on: screen, look: look)
+        look.panelWidth = min(look.panelWidth, Int(fits.width))
+        look.panelHeight = min(look.panelHeight, Int(fits.height))
         let animate = panel.isVisible && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         // Set before the resize animates.
         panel.hasShadow = PrompterPanelView.castsShadow(look)
@@ -200,7 +219,7 @@ final class PrompterWindowController: NSObject, PrompterWindowing {
     /// `frame` is the panel's window while it lets clicks through; nil hides the pair.
     private func showEscape(_ frame: NSRect?, on screen: NSScreen) {
         guard let frame else { escape.orderOut(nil); return }
-        let card = PrompterResize.card(inWindow: frame, style: controller.appearance.style)
+        let card = PrompterResize.card(inWindow: frame, look: controller.appearance)
         escape.refresh()
         escape.setFrame(PrompterEscapeWindow.frame(card: card, area: screen.visibleFrame), display: true)
         escape.orderFrontRegardless()

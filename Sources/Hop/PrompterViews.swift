@@ -365,9 +365,9 @@ struct PrompterSettingsSection: View {
             }
             slider(.lineSpacing, String(format: "%.1f", look.lineSpacingFactor), range: PrompterAppearance.spacingRange,
                    value: binding(\.lineSpacing), id: "lineSpacing")
-            slider(.panelWidth, "\(look.panelWidth / 10 * 10) pt", range: 42...90,
+            slider(.panelWidth, "\(look.panelWidth / 10 * 10) pt", range: PrompterAppearance.panelWidthRange.lowerBound / 10...PrompterAppearance.panelWidthRange.upperBound / 10,
                    value: binding(\.panelWidth, scale: 10), id: "panelWidth")
-            slider(.panelHeight, "\(look.panelHeight / 10 * 10) pt", range: 12...32,
+            slider(.panelHeight, "\(look.panelHeight / 10 * 10) pt", range: PrompterAppearance.panelHeightRange.lowerBound / 10...PrompterAppearance.panelHeightRange.upperBound / 10,
                    value: binding(\.panelHeight, scale: 10), id: "panelHeight")
             HStack {
                 Button { prompter.resetLook() } label: {

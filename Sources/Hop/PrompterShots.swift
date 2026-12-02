@@ -105,7 +105,7 @@ enum PrompterShots {
             try? capture.run()
             capture.waitUntilExit()
             if name == "island" || name == "glass-dark" {
-                escape.setFrame(PrompterEscapeWindow.frame(card: PrompterResize.card(inWindow: frame, style: controller.appearance.style),
+                escape.setFrame(PrompterEscapeWindow.frame(card: PrompterResize.card(inWindow: frame, look: controller.appearance),
                                                            area: screen.visibleFrame), display: true)
                 escape.orderFrontRegardless()
                 RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))

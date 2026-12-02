@@ -51,36 +51,31 @@ enum PrompterResize {
 
     /// The card after the grabbed handle moved by `delta` (y grows upward). The `pinned` point stays; a card pinned
     /// at its middle grows equally to both sides. Sizes are whole points inside the ranges the settings allow.
-    static func resized(card: NSRect, handle: Handle, delta: CGSize, pinned: (x: CGFloat, y: CGFloat)) -> NSRect {
+    static func resized(card: NSRect, handle: Handle, delta: CGSize, pinned: (x: CGFloat, y: CGFloat),
+                        limit: CGSize = CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)) -> NSRect {
         let dx = (handle.isRight ? delta.width : handle.isLeft ? -delta.width : 0) * (pinned.x == 0.5 ? 2 : 1)
         let dy = (handle.isTop ? delta.height : handle.isBottom ? -delta.height : 0) * (pinned.y == 0.5 ? 2 : 1)
-        let width = min(max((card.width + dx).rounded(), widthRange.lowerBound), widthRange.upperBound)
-        let height = min(max((card.height + dy).rounded(), heightRange.lowerBound), heightRange.upperBound)
+        let width = min(max((card.width + dx).rounded(), widthRange.lowerBound), widthRange.upperBound, max(widthRange.lowerBound, limit.width.rounded(.down)))
+        let height = min(max((card.height + dy).rounded(), heightRange.lowerBound), heightRange.upperBound, max(heightRange.lowerBound, limit.height.rounded(.down)))
         let fixed = NSPoint(x: card.minX + card.width * pinned.x, y: card.minY + card.height * pinned.y)
         return NSRect(x: fixed.x - width * pinned.x, y: fixed.y - height * pinned.y, width: width, height: height)
     }
 
-    /// The window around a card: the room for the control plate below, and Island's shoulders.
-    static func windowFrame(card: NSRect, style: PrompterStyle) -> NSRect {
-        switch style {
-        case .island:
-            let room = PrompterGeometry.plateRoom, shoulder = PrompterGeometry.shoulder
-            return NSRect(x: card.minX - shoulder, y: card.minY - room, width: card.width + shoulder * 2, height: card.height + room)
-        case .glass:
-            let room = PrompterGeometry.plateRoom
-            return NSRect(x: card.minX, y: card.minY - room, width: card.width, height: card.height + room)
-        }
+    /// The window around a card: the room for the control plate below and Island's shoulders. The window is never
+    /// narrower than the plate; a narrower card keeps to the side it is anchored to.
+    static func windowFrame(card: NSRect, look: PrompterAppearance) -> NSRect {
+        let room = PrompterGeometry.plateRoom, sides = PrompterGeometry.sides(look.style)
+        let width = max(PrompterGeometry.minimumWindowWidth, card.width + sides)
+        let x = card.minX - sides / 2 - (width - sides - card.width) * PrompterGeometry.cardAlign(look)
+        return NSRect(x: x, y: card.minY - room, width: width, height: card.height + room)
     }
 
-    static func card(inWindow frame: NSRect, style: PrompterStyle) -> NSRect {
-        switch style {
-        case .island:
-            let room = PrompterGeometry.plateRoom, shoulder = PrompterGeometry.shoulder
-            return NSRect(x: frame.minX + shoulder, y: frame.minY + room, width: frame.width - shoulder * 2, height: frame.height - room)
-        case .glass:
-            let room = PrompterGeometry.plateRoom
-            return NSRect(x: frame.minX, y: frame.minY + room, width: frame.width, height: frame.height - room)
-        }
+    /// The card in its window, no wider than the window holds while it animates or is held to a small screen.
+    static func card(inWindow frame: NSRect, look: PrompterAppearance) -> NSRect {
+        let room = PrompterGeometry.plateRoom, sides = PrompterGeometry.sides(look.style)
+        let width = max(0, min(CGFloat(look.panelWidth), frame.width - sides))
+        let x = frame.minX + sides / 2 + (frame.width - sides - width) * PrompterGeometry.cardAlign(look)
+        return NSRect(x: x, y: frame.minY + room, width: width, height: frame.height - room)
     }
 
     @available(macOS 15.0, *)

@@ -33,8 +33,8 @@ final class PrompterAppearanceTests: XCTestCase {
         XCTAssertEqual(look.weight, 800)
         XCTAssertEqual(look.letterWidth, 75)
         XCTAssertEqual(look.lineSpacing, 18)
-        XCTAssertEqual(look.panelWidth, 600)
-        XCTAssertEqual(look.panelHeight, 320)
+        XCTAssertEqual(look.panelWidth, 280)
+        XCTAssertEqual(look.panelHeight, 1000)
         look.dim = 120; look.size = 100; look.weight = 0
         XCTAssertEqual([look.dim, look.size, look.weight], [100, 48, 300])
     }
