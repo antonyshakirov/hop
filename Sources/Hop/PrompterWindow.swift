@@ -13,7 +13,7 @@ enum PrompterGeometry {
     /// Gap between the menu bar and a card that hangs under it.
     static let menuBarGap: CGFloat = 8
     static let glassPlateGap: CGFloat = 10
-    static let glassPlateHeight: CGFloat = 40
+    static let glassPlateHeight: CGFloat = 38
     /// Room beside a glass card for its shadow.
     static let glassShadowMargin: CGFloat = 40
     static let linePlateGap: CGFloat = 8
@@ -36,9 +36,10 @@ enum PrompterGeometry {
         return NSRect(x: left.maxX, y: screen.frame.maxY - height, width: right.minX - left.maxX, height: height)
     }
 
-    /// Height of the black top part: the notch, or the capsule where there is none.
+    /// Height of the black top part: the notch, or, where macOS reports none (an external display, or a
+    /// camera cut-out it does not describe as a notch), the menu bar, so the camera stays inside the black.
     static func topBlack(on screen: NSScreen) -> CGFloat {
-        notch(on: screen)?.height ?? capsuleSize.height
+        notch(on: screen)?.height ?? max(capsuleSize.height, screen.frame.maxY - screen.visibleFrame.maxY)
     }
 
     /// The y (top edge) where a card under the menu bar starts.
@@ -140,6 +141,7 @@ final class PrompterWindowController: NSObject, PrompterWindowing {
         switch controller.state {
         case .expanded:
             expanded.apply(active: true, screen: screen)
+            if controller.clickThrough { expanded.setHover(false) }
             place(panel, content: expanded, frame: PrompterGeometry.expandedFrame(on: screen, look: look), animate: animate)
         case .collapsed:
             expanded.apply(active: false, screen: screen)
@@ -150,6 +152,7 @@ final class PrompterWindowController: NSObject, PrompterWindowing {
         case .closed:
             break
         }
+        panel.ignoresMouseEvents = controller.state == .expanded && controller.clickThrough
         panel.orderFrontRegardless()
     }
 

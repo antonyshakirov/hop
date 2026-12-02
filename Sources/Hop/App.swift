@@ -1316,6 +1316,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             host.sizingOptions = []
             window.contentViewController = host
             window.contentMinSize = NSSize(width: 560, height: 320)
+            // Assigning the controller shrinks the window to the view's zero fitting size.
+            window.setContentSize(NSSize(width: 760, height: 480))
             window.center()
             prompterScriptsWindow = window
             NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in

@@ -30,6 +30,7 @@ enum PrompterShots {
             panel.scroll(byPoints: -150)
             for hover in [false, true] {
                 panel.setHover(hover)
+                if hover { panel.previewTip(button: 3) }
                 screen(panel, style: style, to: out.appendingPathComponent(hover ? "\(name)-hover.png" : "\(name).png"))
             }
             panel.setHover(false)

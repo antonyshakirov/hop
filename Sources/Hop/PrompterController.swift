@@ -25,6 +25,8 @@ final class PrompterController: ObservableObject {
     @Published private(set) var scripts: [PrompterScript] = []
     @Published private(set) var current: PrompterScript?
     @Published private(set) var appearance: PrompterAppearance
+    /// The open panel lets the mouse through to what is under it. Lasts until the panel collapses or closes.
+    @Published private(set) var clickThrough = false
 
     /// Points scrolled, kept by the window's scroll; written every frame, so not published.
     var offset: Double = 0
@@ -91,6 +93,7 @@ final class PrompterController: ObservableObject {
     func collapse() {
         guard state == .expanded else { return }
         isPlaying = false
+        clickThrough = false
         state = .collapsed
         holdKeys(false)
         rememberPlace()
@@ -100,9 +103,16 @@ final class PrompterController: ObservableObject {
     func close() {
         guard state != .closed else { return }
         isPlaying = false
+        clickThrough = false
         state = .closed
         holdKeys(false)
         rememberPlace()
+        windowing?.render()
+    }
+
+    func toggleClickThrough() {
+        guard state == .expanded else { return }
+        clickThrough.toggle()
         windowing?.render()
     }
 

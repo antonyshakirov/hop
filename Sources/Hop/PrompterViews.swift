@@ -21,6 +21,16 @@ struct PrompterRow: View {
                 .minimumScaleFactor(0.75)
                 .truncationMode(.tail)
             Spacer(minLength: 8)
+            if prompter.state == .expanded {
+                HoverIconButton(symbol: prompter.isPlaying ? "pause.fill" : "play.fill",
+                                action: { prompter.togglePlay() }, size: 11,
+                                help: PrompterCopy.text(prompter.isPlaying ? .pause : .play, lang))
+                    .accessibilityIdentifier("prompter.play")
+                HoverIconButton(symbol: "cursorarrow.rays", action: { prompter.toggleClickThrough() }, size: 11,
+                                help: PrompterCopy.text(.clickThrough, lang), isOn: prompter.clickThrough)
+                    .accessibilityAddTraits(prompter.clickThrough ? .isSelected : [])
+                    .accessibilityIdentifier("prompter.clickThrough")
+            }
             Button {
                 closePanel()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {

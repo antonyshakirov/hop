@@ -24,7 +24,7 @@ public struct PrompterAppearance: Equatable, Sendable {
     public static let weightRange = 300...800
     public static let widthRange = 75...125
     public static let spacingRange = 12...18
-    public static let panelWidthRange = 420...900
+    public static let panelWidthRange = 480...900
     public static let panelHeightRange = 120...320
 
     public var style: PrompterStyle = .island

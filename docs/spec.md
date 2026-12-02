@@ -4544,7 +4544,11 @@ people who already have Hop get it hidden once, on the update that brings it.
   a closed or collapsed prompter and collapses an expanded one. The panel never
   takes the keyboard or focus (`nonactivatingPanel`, `canBecomeKey` false), sits
   above the menu bar on every Space and over full-screen apps, and lives on the
-  built-in display; without a notch it takes the top centre.
+  built-in display; without a notch it takes the top centre. Where macOS
+  reports no notch, the black top of the Island is as tall as the menu bar
+  (at least 32 pt), so a camera cut-out that is not described as a notch, like
+  the island-shaped one on the MacBook Pro of October 2026, still sits in the
+  black (`PrompterGeometry.topBlack`; not yet checked on that hardware).
 - **Q for cue.** The prompter's own letter, P, belongs to the drawing layer's
   mode key, and the keys that already shipped stay where they are (Anton,
   2026-12-01).
@@ -4577,6 +4581,19 @@ people who already have Hop get it hidden once, on the update that brings it.
   appear or go (Anton, 2026-12-01): the text area keeps its size, so the end of the
   script, the reading level and the fade stay put. A speed change shows only in the controls' own label, nothing pops up
   in the middle of the panel.
+- **Control buttons** are all one size, 30×30, with the glyph in the middle and
+  the same rounded hover plate; the plate around them has the same margin on
+  every side (4 pt, 3 pt for Reading Line). The panel never becomes key, so the
+  system tool tips stay silent there: after half a second over a button the
+  panel shows its own hint above the plate (`PrompterTip`) (Anton, 2026-12-02).
+- **Click through.** A button in the controls lets the mouse through the open
+  panel to whatever is under it (`ignoresMouseEvents`); the text keeps running
+  and the controls stop appearing. While the panel is open in full, the
+  prompter's row in the Hop panel shows play/pause and the same click-through
+  toggle, lit while it is on, so the text can be stopped and the mode turned off
+  without reaching the panel; ⌃⌥Space still plays and pauses. Collapsing or
+  closing the prompter turns click-through off, so it never comes back open in
+  a mode that hides its own controls (Anton, 2026-12-02).
 - **Scripts** are plain `.md` files in a `Prompter` folder inside Hop's
   Application Support folder (per bundle id, so Hop Dev keeps its own), one per script, named by their title (`PrompterLibrary`): they open in any
   editor and leave with Hop's other data. The list is newest edit first; a new
@@ -4610,7 +4627,8 @@ people who already have Hop get it hidden once, on the update that brings it.
   font (Auto, SF Pro, SF Pro Rounded, New York, Helvetica Neue, Avenir Next,
   SF Mono); size 16-48 pt (24); weight 300-800 (500); letter width 75-125 %
   (100, the `wdth` axis of SF Pro, greyed with a caption for fonts without it);
-  line spacing 1.2-1.8 (1.4); panel width 420-900 pt (620) and height 120-320 pt
+  line spacing 1.2-1.8 (1.4); panel width 480-900 pt (620; 480 holds the ten control
+  buttons with the longest speed label of any language) and height 120-320 pt
   (200). Changes show on the open panel at once. "Reset look" restores all of
   them and leaves the speed and the scripts alone.
 - **Where to change the look.** The gear in the hover controls opens a menu

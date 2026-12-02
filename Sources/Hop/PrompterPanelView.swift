@@ -31,6 +31,8 @@ final class PrompterPanelView: NSView {
     private let emptyButton: FirstClickButton
     private let playButton: PrompterButton
     private let speedLabel = NSTextField(labelWithString: "")
+    private let tip = PrompterTip()
+    private var tipTimer: Timer?
     private var separators: [NSView] = []
     private var trackingArea: NSTrackingArea?
     private var trackedRect = NSRect.zero
@@ -115,11 +117,16 @@ final class PrompterPanelView: NSView {
             PrompterButton(symbol: "arrow.counterclockwise", label: PrompterCopy.text(.toStart, lang)) { [weak controller] in controller?.restart() },
             PrompterButton(symbol: "slider.horizontal.3", label: PrompterCopy.text(.settings, lang)) { [weak self] button in self?.showGearMenu(from: button) },
             PrompterButton(symbol: "list.bullet", label: PrompterCopy.text(.scripts, lang)) { [weak controller] in controller?.openScriptsWindow?() },
+            PrompterButton(symbol: "cursorarrow.rays", label: PrompterCopy.text(.clickThrough, lang)) { [weak controller] in controller?.toggleClickThrough() },
             PrompterButton(symbol: "chevron.up", label: PrompterCopy.text(.collapse, lang)) { [weak controller] in controller?.collapse() },
             PrompterButton(symbol: "xmark", label: PrompterCopy.text(.close, lang)) { [weak controller] in controller?.close() },
         ]
         items.forEach(controls.addArrangedSubview)
+        for case let button as PrompterButton in items {
+            button.onHover = { [weak self] button, inside in self?.hoverTip(button, inside) }
+        }
         controls.spacing = 4
+        controls.alignment = .centerY
         controls.isHidden = true
         addSubview(controls)
 
@@ -131,6 +138,7 @@ final class PrompterPanelView: NSView {
         plate.isHidden = true
         applyLook()
         addSubview(plate, positioned: .below, relativeTo: controls)
+        addSubview(tip)
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -216,12 +224,41 @@ final class PrompterPanelView: NSView {
         invalidateTrackingRect()
     }
 
+    /// The same on every side, so a hovered button sits in the plate like in a frame.
     private var platePadding: NSSize {
         switch look.style {
-        case .island, .haze: NSSize(width: 6, height: 4)
-        case .glass: NSSize(width: 8, height: 5)
-        case .readingLine: NSSize(width: 6, height: 3)
+        case .readingLine: NSSize(width: 3, height: 3)
+        default: NSSize(width: 4, height: 4)
         }
+    }
+
+    private func hoverTip(_ button: PrompterButton, _ inside: Bool) {
+        tipTimer?.invalidate()
+        guard inside else { tip.isHidden = true; return }
+        tipTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: false) { [weak self, weak button] _ in
+            MainActor.assumeIsolated {
+                guard let self, let button, self.isHovering, button.window != nil else { return }
+                self.showTip(for: button)
+            }
+        }
+    }
+
+    /// For `--prompter-shots`: the hint of the n-th control button, without waiting for a hover.
+    func previewTip(button index: Int) {
+        let buttons = controls.arrangedSubviews.compactMap { $0 as? PrompterButton }
+        guard buttons.indices.contains(index) else { return }
+        layoutSubtreeIfNeeded()
+        showTip(for: buttons[index])
+    }
+
+    private func showTip(for button: PrompterButton) {
+        tip.show(button.label)
+        let anchor = convert(button.bounds, from: button)
+        let size = tip.frame.size
+        let x = min(max(4, anchor.midX - size.width / 2), bounds.width - size.width - 4)
+        let above = plate.frame.maxY + 6
+        let y = above + size.height <= bounds.height - 4 ? above : plate.frame.minY - 6 - size.height
+        tip.frame.origin = NSPoint(x: x.rounded(), y: y.rounded())
     }
 
     private func remakeSurfaces() {
@@ -254,6 +291,7 @@ final class PrompterPanelView: NSView {
         plate.alphaValue = alpha
         addSubview(plate, positioned: .below, relativeTo: controls)
         addSubview(decor, positioned: .above, relativeTo: nil)
+        addSubview(tip, positioned: .above, relativeTo: nil)
     }
 
     /// The text changed (another script, an edit) or its look did: set the font and lay it out again.
@@ -542,12 +580,17 @@ final class PrompterPanelView: NSView {
         updateTrackingRect()
     }
 
-    override func mouseEntered(with event: NSEvent) { setHover(true) }
+    override func mouseEntered(with event: NSEvent) { if !controller.clickThrough { setHover(true) } }
     override func mouseExited(with event: NSEvent) { if !menuOpen { setHover(false) } }
 
     func setHover(_ value: Bool) {
         guard isHovering != value else { return }
         isHovering = value
+        if !value {
+            tipTimer?.invalidate()
+            tip.isHidden = true
+            controls.arrangedSubviews.forEach { ($0 as? PrompterButton)?.clearHover() }
+        }
         let target: CGFloat = value ? 1 : 0
         let shown = plate
         if value { shown.isHidden = false; controls.isHidden = false }

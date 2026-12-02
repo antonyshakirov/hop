@@ -59,22 +59,25 @@ enum PrompterFontFactory {
 }
 
 final class PrompterButton: NSButton {
+    static let side: CGFloat = 30
     private let handler: (PrompterButton) -> Void
     private var hoverArea: NSTrackingArea?
+    private var symbolImage: NSImage?
+    private var hovered = false { didSet { needsDisplay = true } }
+    private(set) var label = ""
+    /// The panel never becomes key, so AppKit tool tips stay silent; the owner shows its own.
+    var onHover: ((PrompterButton, Bool) -> Void)?
 
-    init(symbol: String, label: String, mirrors: Bool = false, action: @escaping (PrompterButton) -> Void) {
+    init(symbol: String, label: String, action: @escaping (PrompterButton) -> Void) {
         handler = action
         super.init(frame: .zero)
         target = self
         self.action = #selector(fire)
         translatesAutoresizingMaskIntoConstraints = false
         isBordered = false
-        imagePosition = .imageOnly
-        wantsLayer = true
-        layer?.cornerRadius = 8
-        contentTintColor = NSColor.white.withAlphaComponent(0.92)
-        widthAnchor.constraint(equalToConstant: 30).isActive = true
-        heightAnchor.constraint(equalToConstant: 30).isActive = true
+        title = ""
+        widthAnchor.constraint(equalToConstant: Self.side).isActive = true
+        heightAnchor.constraint(equalToConstant: Self.side).isActive = true
         setSymbol(symbol, label: label)
     }
 
@@ -86,11 +89,32 @@ final class PrompterButton: NSButton {
 
     @objc private func fire() { handler(self) }
 
+    override var intrinsicContentSize: NSSize { NSSize(width: Self.side, height: Self.side) }
+
     func setSymbol(_ symbol: String, label: String) {
-        image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)?
-            .withSymbolConfiguration(.init(pointSize: 13, weight: .semibold))
-        toolTip = label
+        let config = NSImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
+            .applying(.init(paletteColors: [NSColor.white.withAlphaComponent(0.92)]))
+        symbolImage = NSImage(systemSymbolName: symbol, accessibilityDescription: label)?.withSymbolConfiguration(config)
+        let changed = self.label != label
+        self.label = label
         setAccessibilityLabel(label)
+        needsDisplay = true
+        // A hint already up for this button would name what it did before.
+        if changed, hovered { onHover?(self, false); onHover?(self, true) }
+    }
+
+    func clearHover() { hovered = false }
+
+    // Every button gets the same square plate and a centred glyph, whatever the symbol's own size.
+    override func draw(_ dirtyRect: NSRect) {
+        if hovered || isHighlighted {
+            NSColor.white.withAlphaComponent(isHighlighted ? 0.22 : 0.14).setFill()
+            NSBezierPath(roundedRect: bounds, xRadius: 8, yRadius: 8).fill()
+        }
+        guard let symbolImage else { return }
+        let size = symbolImage.size
+        let origin = NSPoint(x: ((bounds.width - size.width) / 2).rounded(), y: ((bounds.height - size.height) / 2).rounded())
+        symbolImage.draw(in: NSRect(origin: origin, size: size))
     }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -103,8 +127,20 @@ final class PrompterButton: NSButton {
         hoverArea = area
     }
 
-    override func mouseEntered(with event: NSEvent) { layer?.backgroundColor = NSColor.white.withAlphaComponent(0.14).cgColor }
-    override func mouseExited(with event: NSEvent) { layer?.backgroundColor = nil }
+    override func mouseEntered(with event: NSEvent) {
+        hovered = true
+        onHover?(self, true)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        hovered = false
+        onHover?(self, false)
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window == nil, hovered { hovered = false; onHover?(self, false) }
+    }
 }
 
 /// The panel never becomes key, so a plain button would spend its first click on focus.
@@ -212,5 +248,31 @@ final class PrompterMenuSlider: NSView {
         let current = Int(slider.doubleValue.rounded())
         value.stringValue = format(current)
         change(current)
+    }
+}
+
+/// The hint over a control button.
+final class PrompterTip: NSView {
+    private let text = NSTextField(labelWithString: "")
+
+    init() {
+        super.init(frame: .zero)
+        wantsLayer = true
+        layer?.cornerRadius = 6
+        layer?.backgroundColor = NSColor(white: 0.08, alpha: 0.92).cgColor
+        text.font = .systemFont(ofSize: 11, weight: .medium)
+        text.textColor = NSColor.white.withAlphaComponent(0.92)
+        addSubview(text)
+        isHidden = true
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    func show(_ string: String) {
+        text.stringValue = string
+        text.sizeToFit()
+        text.frame.origin = NSPoint(x: 8, y: 4)
+        setFrameSize(NSSize(width: text.frame.width + 16, height: text.frame.height + 8))
+        isHidden = false
     }
 }

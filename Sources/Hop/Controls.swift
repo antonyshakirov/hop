@@ -992,13 +992,15 @@ struct HoverIconButton: View {
     /// it, so it is a parameter of the shared component rather than something
     /// each call site remembers.
     var help: String?
+    /// A toggle that is on stays bright.
+    var isOn = false
     @State private var hovering = false
 
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: size, weight: .semibold))
-                .foregroundStyle(hovering ? Theme.textPrimary : Theme.textTertiary)
+                .foregroundStyle(hovering || isOn ? Theme.textPrimary : Theme.textTertiary)
                 // 18pt — the floor for a comfortable hit target; sized so the
                 // tracker's inline-edit fields (nameField/totalField) fit the
                 // task row's untouched 22pt content budget without growing it

@@ -49,6 +49,23 @@ final class PrompterControllerTests: XCTestCase {
         XCTAssertEqual(heldKeys, [true, false, true, false])
     }
 
+    func testClickThroughOnlyWhileOpenAndOffAfterCollapseOrClose() {
+        let prompter = make()
+        prompter.toggleClickThrough()
+        XCTAssertFalse(prompter.clickThrough)
+        prompter.expand()
+        prompter.toggleClickThrough()
+        XCTAssertTrue(prompter.clickThrough)
+        prompter.collapse()
+        XCTAssertFalse(prompter.clickThrough)
+        prompter.expand()
+        prompter.toggleClickThrough()
+        prompter.close()
+        XCTAssertFalse(prompter.clickThrough)
+        prompter.expand()
+        XCTAssertFalse(prompter.clickThrough)
+    }
+
     func testModuleOffClosesAndReleasesKeys() {
         let prompter = make()
         prompter.expand()
