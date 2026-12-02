@@ -52,6 +52,8 @@ private final class ClientService: CoolingService {
     var failUnregister = false
     var approvalOnRegister = false
     var failRequests = false
+    var droppedConnections = 0
+    var attempts = 0
     var revision: Int? = FanControlSupport.revision
     var localKeys: [FanKeyReading] = []
     var holdNextConfigure = false
@@ -90,7 +92,12 @@ private final class ClientService: CoolingService {
     }
     func request(_ request: HardwareRequest) async throws -> HardwareStatus {
         guard state == .enabled else { throw HardwareReason.serviceApproval }
+        attempts += 1
         if failRequests { throw HardwareReason.commandFailed }
+        if droppedConnections > 0 {
+            droppedConnections -= 1
+            throw NSError(domain: NSCocoaErrorDomain, code: NSXPCConnectionInterrupted)
+        }
         calls.append(request.operation)
         if let configuration = request.configuration { configurations.append(configuration) }
         if request.operation == .configure, holdNextConfigure {
@@ -413,6 +420,39 @@ final class CoolingControllerTests: XCTestCase {
         XCTAssertEqual(service.registrationAttempts, 0)
         XCTAssertNotNil(service.journal.value?.maintenance)
         XCTAssertFalse(service.hardware.sleep)
+    }
+
+    func testADroppedConnectionReconnectsOnceWithoutAWarningOrLosingTheLid() async throws {
+        let (controller, service) = try fixture()
+        controller.reconcilePermissions(enabledModules: ["awake"], requestOnEnable: false)
+        try await controller.setLid(true, until: nil)
+        XCTAssertTrue(controller.snapshot.lid)
+        controller.open()
+        defer { controller.close() }
+        service.droppedConnections = 1
+        let invalidations = service.invalidations
+        await controller.refresh()
+        XCTAssertNil(controller.permissionIssue)
+        XCTAssertTrue(controller.snapshot.active)
+        XCTAssertTrue(controller.snapshot.lid)
+        XCTAssertEqual(service.invalidations, invalidations + 1)
+        service.droppedConnections = 2
+        await controller.refresh()
+        XCTAssertEqual(controller.permissionIssue, .connection)
+    }
+
+    func testOnlyAStatusOrRenewalIsSentAgainAfterADroppedConnection() async throws {
+        let (controller, service) = try fixture()
+        controller.reconcilePermissions(enabledModules: ["awake"], requestOnEnable: false)
+        service.droppedConnections = 1
+        var attempts = service.attempts
+        do { try await controller.setLid(true, until: nil) } catch {}
+        XCTAssertFalse(service.calls.contains(.configure))
+        XCTAssertEqual(service.attempts, attempts + 1)
+        service.failRequests = true
+        attempts = service.attempts
+        await controller.refresh()
+        XCTAssertEqual(service.attempts, attempts + 1)
     }
 
     func testUnavailableConnectionIsVisibleAndClearsAfterARealStatusReply() async throws {

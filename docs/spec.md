@@ -1223,7 +1223,10 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
   A lease belongs to the running Hop process (pid and start time), not to one
   XPC connection: a reply timeout or dropped connection after opening the lid
   reconnects to the same lease and renews it, so the lid override stays on
-  until the user turns it off, a cutoff fires, or Hop exits. An exited Hop
+  until the user turns it off, a cutoff fires, or Hop exits. A status or renewal that fails
+  on a connection left over from a helper restart is sent once more on a fresh
+  connection before Hop shows that the service does not answer; a request that
+  changes the helper's state is never sent twice (`CoolingControllerTests`). An exited Hop
   releases the lease within one 3-second service tick; another Hop process
   stays busy. Only the newest connection of a process may act, so a request
   queued on a closed or replaced connection is refused rather than applied

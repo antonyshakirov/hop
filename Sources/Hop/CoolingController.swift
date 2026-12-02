@@ -410,12 +410,23 @@ final class CoolingController: ObservableObject {
         catch { failure = error as? HardwareReason ?? .commandFailed }
     }
 
+    private static func isStaleConnection(_ error: Error) -> Bool {
+        let error = error as NSError
+        return error.domain == NSCocoaErrorDomain && (error.code == NSXPCConnectionInterrupted || error.code == NSXPCConnectionInvalid)
+    }
+
     private func send(_ request: HardwareRequest) async throws -> HardwareStatus {
         guard !inFlight else { throw HardwareReason.busy }
         inFlight = true
         defer { inFlight = false }
         do {
-            let status = try await service.request(request)
+            let status: HardwareStatus
+            do { status = try await service.request(request) }
+            // SPEC: docs/spec.md — Protected lid sessions
+            catch where Self.isStaleConnection(error) && (request.operation == .status || request.operation == .renew) {
+                service.invalidate()
+                status = try await service.request(request)
+            }
             connectionFailed = false
             accept(status)
             updatePermissionIssue()
