@@ -53,4 +53,24 @@ final class PrompterPanelClickTests: XCTestCase {
             }
         }
     }
+
+    // SPEC: docs/spec.md — Prompter controls (cursor)
+    func testAMovableCardShowsAnOpenHandAndEdgesShowAResizeCursor() {
+        for style in PrompterStyle.allCases {
+            let (controller, directory) = makeController()
+            defer { try? FileManager.default.removeItem(at: directory) }
+            controller.updateAppearance { $0.style = style }
+            let panel = PrompterPanelView(controller: controller)
+            let window = window(for: panel, look: controller.appearance)
+            defer { window.close() }
+            let card = PrompterResize.card(inWindow: panel.bounds, look: controller.appearance)
+            let inside = NSPoint(x: card.minX + card.width * 0.25, y: card.maxY - card.height * 0.3)
+            XCTAssertEqual(panel.cursor(at: inside), style == .island ? nil : NSCursor.openHand, "\(style)")
+            let pinned = PrompterResize.pinned(anchor: controller.appearance.anchor, hanging: !PrompterGeometry.floats(controller.appearance))
+            for handle in PrompterResize.handles(pinned: pinned) {
+                let grab = PrompterResize.grabRect(handle, in: card)
+                XCTAssertEqual(panel.cursor(at: NSPoint(x: grab.midX, y: grab.midY)), PrompterResize.cursor(handle), "\(style) \(handle)")
+            }
+        }
+    }
 }
