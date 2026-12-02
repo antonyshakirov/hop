@@ -172,6 +172,8 @@ struct PanelView: View {
     @AppStorage("newsSeen.2.4.5") private var news245Seen = false
     @AppStorage("newsSeen.2.5") private var news25Seen = false
     @AppStorage("newsSeen.2.6") private var news26Seen = false
+    /// Read so the donation banner leaves the moment it is dismissed.
+    @AppStorage(DonationBanner.doneKey) private var donateDone = false
     /// Whether THIS opening has already been counted against the card's two.
     @State private var releaseCardCounted = false
     // Two-step "what's new" card: step 1 = opt-in (enable/hide), step 2 = the
@@ -677,6 +679,87 @@ struct PanelView: View {
                 .stroke(Theme.accentGreen.opacity(0.35), lineWidth: 1))
             .onAppear { releaseCardAppeared(card) }
             .onDisappear { releaseCardDisappeared(card) }
+        }
+    }
+
+    private var donateBannerDue: Bool {
+        if Snapshot.active { return CommandLine.arguments.contains("--donate-banner") }
+        _ = donateDone
+        guard pendingAnnouncement == nil else { return false }
+        let defaults = UserDefaults.standard
+        return DonationBanner.isDue(
+            done: defaults.bool(forKey: DonationBanner.doneKey),
+            dueAt: defaults.object(forKey: DonationBanner.dueAtKey) as? Date,
+            onboardingDone: defaults.bool(forKey: "onboardingDone"),
+            now: Date())
+    }
+
+    private static let donateRed = Color(red: 0.86, green: 0.13, blue: 0.18)
+    private static let donateCoral = Color(red: 1.0, green: 0.42, blue: 0.34)
+
+    /// SPEC: docs/spec.md — "The donation banner": shown once per install, under the release card.
+    @ViewBuilder private var donateBanner: some View {
+        if donateBannerDue {
+            let shape = RoundedRectangle(cornerRadius: 10)
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "heart.fill")
+                    .font(.system(size: 28))
+                    .foregroundStyle(Theme.iconHealth)
+                    .shadow(color: Theme.iconHealth.opacity(Theme.isDark ? 0.6 : 0.35), radius: 8)
+                    .frame(width: 28)
+                    .padding(.top, 2)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(t(.donateTitle))
+                        .font(Theme.mono(13, weight: .semibold))
+                        .tracking(-0.5)
+                        .foregroundStyle(Theme.textPrimary)
+                        .padding(.trailing, 22)
+                    Text(t(.donateBody))
+                        .font(Theme.mono(11))
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        Spacer(minLength: 0)
+                        Button {
+                            donateDone = true
+                            if let link = URL(string: DonationBanner.pageURL(russian: lang == .ru)) {
+                                NSWorkspace.shared.open(link)
+                            }
+                        } label: {
+                            Text(t(.donateAction))
+                                .font(Theme.mono(10, weight: .bold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 6)
+                                .background(
+                                    LinearGradient(colors: [Self.donateRed, Self.donateCoral],
+                                                   startPoint: .leading, endPoint: .trailing),
+                                    in: Capsule())
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .help(t(.donateTitle))
+                    }
+                    .padding(.top, 4)
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                ZStack {
+                    Theme.rowBg
+                    LinearGradient(
+                        stops: [.init(color: Self.donateRed.opacity(Theme.isDark ? 0.34 : 0.14), location: 0),
+                                .init(color: Self.donateCoral.opacity(Theme.isDark ? 0.10 : 0.05), location: 0.4),
+                                .init(color: .clear, location: 0.8)],
+                        startPoint: UnitPoint(x: 0, y: 0.85), endPoint: UnitPoint(x: 0.75, y: 0.35))
+                }
+                .clipShape(shape))
+            .overlay(alignment: .topTrailing) {
+                HoverIconButton(symbol: "xmark", action: { donateDone = true }, size: 10,
+                                help: PrompterCopy.text(.close, lang))
+                    .padding(6)
+            }
         }
     }
 
@@ -1256,6 +1339,7 @@ struct PanelView: View {
             }
             featureBanner
             newsBanner
+            donateBanner
             overrunBanner
             header
         }
@@ -5977,10 +6061,7 @@ struct PanelView: View {
         // every other locale to the neutral one, the same rule the localized
         // READMEs follow.
         Button {
-            let url = lang == .ru
-                ? "https://web.tribute.tg/d/Nvp"
-                : "https://web.tribute.tg/d/Nvk"
-            if let link = URL(string: url) { NSWorkspace.shared.open(link) }
+            if let link = URL(string: DonationBanner.pageURL(russian: lang == .ru)) { NSWorkspace.shared.open(link) }
         } label: {
             // Top-aligned so the external-page glyph rides the TITLE row
             // (top-right), not the card's vertical centre.

@@ -4792,6 +4792,27 @@ people who already have Hop get it hidden once, on the update that brings it.
 - A fresh install never sees it: finishing the wizard marks every card in
   `releaseCardIDs` seen.
 
+#### The donation banner (Anton, 2026-12-03)
+
+- One card in the panel chrome right under the release card: a soft deep-red to
+  coral wash from the left, a red `heart.fill` with a glow, "support hop" and the
+  line from the settings donation card, a quiet × at the top right and a
+  gradient "support" pill at the bottom right. No side stripe, no coloured
+  outline, no promise of perks: a donation is a gift.
+- The pill opens the donation page in the default browser (ru to `/d/Nvp`,
+  every other language to `/d/Nvk`; one helper, `DonationBanner.pageURL`, serves
+  this card, the settings card and the wizard link). × and the pill both set
+  `donateBanner.1.done`, which hides the banner for good: it is shown once in
+  the life of an install, and an update never brings it back. Showing it again
+  is the owner's word and means a new key name, not clearing this one.
+- When: an install that finished its wizard before this release gets
+  `donateBanner.1.dueAt` = launch time on its first launch and sees the banner
+  at once; a fresh install gets dueAt = wizard finish + 14 days. A launch with
+  the wizard unfinished writes nothing, so the wizard's date wins. Once due it
+  stays until × or the pill: no auto-expiry. It waits while the wizard is not
+  done and while a feature announcement is pending (`DonationBannerTests`).
+- Design review: `--donate-banner` forces it on under `--snapshot`.
+
 ### Archive (drag & drop)
 
 - Module key `"archive"`, title `archiveLabel` ("file archives"), with EVERY
