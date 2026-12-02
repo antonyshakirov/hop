@@ -145,8 +145,6 @@ final class PrompterControllerTests: XCTestCase {
             let rows: [(String, AnyView)] = [
                 ("style", AnyView(PrompterChoices(title: "", options: PrompterStyle.allCases, selected: .island,
                                                   name: { PrompterCopy.styleName($0, language) }, id: { _ in "" }) { _ in })),
-                ("material", AnyView(PrompterChoices(title: "", options: PrompterMaterial.allCases, selected: .blur,
-                                                     name: { PrompterCopy.materialName($0, language) }, id: { _ in "" }) { _ in })),
                 ("tone", AnyView(PrompterChoices(title: "", options: PrompterTone.allCases, selected: .dark,
                                                  name: { PrompterCopy.toneName($0, language) }, id: { _ in "" }) { _ in })),
             ]
@@ -157,16 +155,9 @@ final class PrompterControllerTests: XCTestCase {
         }
     }
 
-    func testMaterialsBlurFromStrongToFaint() {
-        XCTAssertGreaterThan(PrompterMaterial.blur.blurRadius, PrompterMaterial.frosted.blurRadius)
-        XCTAssertGreaterThan(PrompterMaterial.frosted.blurRadius, PrompterMaterial.clear.blurRadius)
-        XCTAssertGreaterThan(PrompterMaterial.clear.blurRadius, 0)
-    }
-
     func testAThinnerBackgroundHasAFainterEdge() {
         var look = PrompterAppearance()
         look.style = .glass
-        look.material = .clear
         look.dim = 100
         let dense = PrompterPanelView.glassEdge(look)
         look.dim = 20
@@ -183,11 +174,13 @@ final class PrompterControllerTests: XCTestCase {
         PrompterPanelView.ink(look).usingColorSpace(.deviceGray)?.getWhite(&white, alpha: nil)
         XCTAssertLessThan(white, 0.2)
         look.dim = PrompterAppearance.dimRange.lowerBound
-        XCTAssertGreaterThan(PrompterPanelView.glassTint(look).alphaComponent, 0.3, "dark text keeps a light ground")
+        XCTAssertEqual(PrompterPanelView.glassTint(look).alphaComponent, 0, accuracy: 0.001, "no fill leaves only the text")
         look.style = .island
-        XCTAssertEqual(PrompterPanelView.ink(look), .white, "the Island is always black")
-        look.style = .glass
+        XCTAssertEqual(PrompterPanelView.ink(look), PrompterPanelView.ink({ var glass = look; glass.style = .glass; return glass }()),
+                       "the Island takes the tone too")
         look.tone = .dark
+        XCTAssertEqual(PrompterPanelView.ink(look), .white)
+        look.style = .glass
         look.dim = PrompterAppearance.dimRange.upperBound
         XCTAssertEqual(PrompterPanelView.glassTint(look).alphaComponent, 1, accuracy: 0.001)
     }

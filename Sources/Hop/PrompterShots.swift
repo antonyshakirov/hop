@@ -69,14 +69,12 @@ enum PrompterShots {
         controller.expand()
         guard let screen = NSScreen.screens.first else { exit(1) }
         var looks: [(String, (inout PrompterAppearance) -> Void)] = [("island", { $0.style = .island })]
-        for material in PrompterMaterial.allCases {
-            for tone in PrompterTone.allCases {
-                looks.append(("glass-\(material.rawValue)-\(tone.rawValue)", { $0.style = .glass; $0.material = material; $0.tone = tone }))
-            }
+        looks.append(("island-light", { $0.style = .island; $0.tone = .light }))
+        for tone in PrompterTone.allCases {
+            looks.append(("glass-\(tone.rawValue)", { $0 = PrompterAppearance(); $0.style = .glass; $0.tone = tone }))
         }
-        for dim in [20, 100] {
-            looks.append(("glass-blur-dim\(dim)", { $0.style = .glass; $0.material = .blur; $0.tone = .dark; $0.dim = dim }))
-            looks.append(("glass-clear-dim\(dim)", { $0.style = .glass; $0.material = .clear; $0.tone = .dark; $0.dim = dim }))
+        for (dim, blur) in [(0, 0), (0, 30), (30, 100), (100, 30)] {
+            looks.append(("glass-dim\(dim)-blur\(blur)", { $0.style = .glass; $0.tone = .dark; $0.dim = dim; $0.blur = blur }))
         }
         looks += [("island-readingLine", { $0 = PrompterAppearance(); $0.readingLine = true; $0.marks = 100 }),
                   ("glass-readingLine", { $0 = PrompterAppearance(); $0.style = .glass; $0.readingLine = true; $0.marks = 100 })]

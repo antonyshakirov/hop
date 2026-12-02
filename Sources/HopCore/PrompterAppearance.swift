@@ -16,19 +16,6 @@ public enum PrompterStyle: String, CaseIterable, Sendable {
     }
 }
 
-/// How strongly the screen behind a glass card is blurred. SPEC: docs/spec.md — "Prompter", materials.
-public enum PrompterMaterial: String, CaseIterable, Sendable {
-    case blur, frosted, clear
-
-    public var blurRadius: Int {
-        switch self {
-        case .blur: 30
-        case .frosted: 14
-        case .clear: 4
-        }
-    }
-}
-
 public enum PrompterTone: String, CaseIterable, Sendable {
     case dark, light
 }
@@ -74,9 +61,10 @@ public enum PrompterFontChoice: String, CaseIterable, Sendable {
 /// hand-edited preference cannot produce an unreadable panel.
 /// SPEC: docs/spec.md — "Prompter", appearance.
 public struct PrompterAppearance: Equatable, Sendable {
-    public static let dimRange = 20...100
+    public static let dimRange = 0...100
+    public static let blurRange = 0...100
     public static let brightnessRange = 50...100
-    public static let sizeRange = 16...48
+    public static let sizeRange = 8...48
     public static let weightRange = 300...800
     public static let widthRange = 75...125
     public static let spacingRange = 12...18
@@ -102,7 +90,8 @@ public struct PrompterAppearance: Equatable, Sendable {
     public var readingLine = false
     /// Opacity of the reading-line marks, 0 hides them.
     public var marks = 50 { didSet { marks = Self.clamp(marks, Self.marksRange) } }
-    public var material: PrompterMaterial = .blur
+    /// How much the screen behind the glass is blurred, 0 leaves it sharp.
+    public var blur = 30 { didSet { blur = Self.clamp(blur, Self.blurRange) } }
     public var tone: PrompterTone = .dark
     /// Glass only: the Island always hangs from the notch.
     public var anchor: PrompterAnchor = .top
@@ -118,8 +107,8 @@ public struct PrompterAppearance: Equatable, Sendable {
     }
 
     public var dimAlpha: Double { Double(dim) / 100 }
-    /// The density drives the blur too: a thin background barely blurs, a dense one fully.
-    public var blurRadius: Double { Double(material.blurRadius) * dimAlpha }
+    public static let maxBlurRadius = 16.0
+    public var blurRadius: Double { Self.maxBlurRadius * Double(blur) / 100 }
     public var marksAlpha: Double { Double(marks) / 100 }
     public var textAlpha: Double { Double(brightness) / 100 }
     public var aheadAlpha: Double { textAlpha * 0.36 }
@@ -148,12 +137,14 @@ public struct PrompterAppearance: Equatable, Sendable {
         public static let sideProgress = "prompterSideProgress"
         public static let marks = "prompterMarks"
         public static let fontFamily = "prompterFontFamily"
+        /// Read once to carry an old material choice over to `blur`.
         public static let material = "prompterMaterial"
+        public static let blur = "prompterBlur"
         public static let tone = "prompterTone"
         public static let anchor = "prompterAnchor"
         public static let readingLine = "prompterReadingLine"
         public static let all = [style, dim, brightness, font, fontFamily, size, weight, letterWidth, lineSpacing, panelWidth, panelHeight,
-                                 sideProgress, marks, material, tone, anchor, readingLine]
+                                 sideProgress, marks, material, blur, tone, anchor, readingLine]
     }
 
     public static func load(from defaults: UserDefaults) -> PrompterAppearance {
@@ -165,11 +156,12 @@ public struct PrompterAppearance: Equatable, Sendable {
         if let value = defaults.object(forKey: Key.readingLine) as? Bool { look.readingLine = value }
         if let raw = defaults.string(forKey: Key.font), let font = PrompterFontChoice(rawValue: raw) { look.font = font }
         if let family = defaults.string(forKey: Key.fontFamily) { look.fontFamily = family }
-        if let raw = defaults.string(forKey: Key.material), let value = PrompterMaterial(rawValue: raw) { look.material = value }
+        if let raw = defaults.string(forKey: Key.material), let value = ["blur": 60, "frosted": 30, "clear": 10][raw] { look.blur = value }
         if let raw = defaults.string(forKey: Key.tone), let value = PrompterTone(rawValue: raw) { look.tone = value }
         if let raw = defaults.string(forKey: Key.anchor), let value = PrompterAnchor(rawValue: raw) { look.anchor = value }
         func number(_ key: String) -> Int? { defaults.object(forKey: key) as? Int }
         if let value = number(Key.dim) { look.dim = value }
+        if let value = number(Key.blur) { look.blur = value }
         if let value = number(Key.brightness) { look.brightness = value }
         if let value = number(Key.size) { look.size = value }
         if let value = number(Key.weight) { look.weight = value }
@@ -197,7 +189,8 @@ public struct PrompterAppearance: Equatable, Sendable {
         defaults.set(sideProgress, forKey: Key.sideProgress)
         defaults.set(marks, forKey: Key.marks)
         defaults.set(readingLine, forKey: Key.readingLine)
-        defaults.set(material.rawValue, forKey: Key.material)
+        defaults.set(blur, forKey: Key.blur)
+        defaults.removeObject(forKey: Key.material)
         defaults.set(tone.rawValue, forKey: Key.tone)
         defaults.set(anchor.rawValue, forKey: Key.anchor)
     }

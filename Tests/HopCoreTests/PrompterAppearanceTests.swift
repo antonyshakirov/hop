@@ -15,7 +15,8 @@ final class PrompterAppearanceTests: XCTestCase {
         XCTAssertEqual([look.dim, look.brightness, look.size, look.weight, look.letterWidth],
                        [62, 88, 24, 500, 100])
         XCTAssertEqual([look.lineSpacing, look.panelWidth, look.panelHeight], [14, 700, 200])
-        XCTAssertEqual([look.material.rawValue, look.tone.rawValue, look.anchor.rawValue], ["blur", "dark", "top"])
+        XCTAssertEqual(look.blur, 30)
+        XCTAssertEqual([look.tone.rawValue, look.anchor.rawValue], ["dark", "top"])
         XCTAssertEqual(look.dimAlpha, 0.62, accuracy: 0.0001)
         XCTAssertEqual(look.textAlpha, 0.88, accuracy: 0.0001)
         XCTAssertEqual(look.lineSpacingFactor, 1.4, accuracy: 0.0001)
@@ -23,11 +24,12 @@ final class PrompterAppearanceTests: XCTestCase {
 
     func testEveryValueIsClampedToItsRange() {
         var look = PrompterAppearance()
-        look.dim = 5; look.brightness = 500; look.size = 3; look.weight = 1000
+        look.dim = -5; look.blur = 400; look.brightness = 500; look.size = 3; look.weight = 1000
         look.letterWidth = 10; look.lineSpacing = 40; look.panelWidth = 100; look.panelHeight = 9000
-        XCTAssertEqual(look.dim, 20)
+        XCTAssertEqual(look.dim, 0)
+        XCTAssertEqual(look.blur, 100)
         XCTAssertEqual(look.brightness, 100)
-        XCTAssertEqual(look.size, 16)
+        XCTAssertEqual(look.size, 8)
         XCTAssertEqual(look.weight, 800)
         XCTAssertEqual(look.letterWidth, 75)
         XCTAssertEqual(look.lineSpacing, 18)
@@ -42,15 +44,15 @@ final class PrompterAppearanceTests: XCTestCase {
         var look = PrompterAppearance()
         look.style = .glass; look.readingLine = true; look.font = .newYork; look.size = 36; look.weight = 700
         look.sideProgress = false; look.marks = 30; look.fontFamily = "Georgia"
-        look.material = .clear; look.tone = .light; look.anchor = .bottomTrailing
+        look.blur = 12; look.tone = .light; look.anchor = .bottomTrailing
         look.save(to: defaults)
         XCTAssertEqual(PrompterAppearance.load(from: defaults), look)
 
-        defaults.set(7, forKey: PrompterAppearance.Key.dim)
+        defaults.set(-7, forKey: PrompterAppearance.Key.dim)
         defaults.set(150, forKey: PrompterAppearance.Key.marks)
         defaults.set("nonsense", forKey: PrompterAppearance.Key.style)
         let loaded = PrompterAppearance.load(from: defaults)
-        XCTAssertEqual(loaded.dim, 20)
+        XCTAssertEqual(loaded.dim, 0)
         XCTAssertEqual(loaded.marks, 100)
         XCTAssertFalse(loaded.sideProgress)
         XCTAssertEqual(loaded.style, .island, "an unknown style falls back to the default")
@@ -66,13 +68,23 @@ final class PrompterAppearanceTests: XCTestCase {
         XCTAssertTrue(PrompterAppearance.load(from: defaults).readingLine)
     }
 
-    func testTheDensityScalesTheBlur() {
+    func testTheBlurGoesFromSharpToItsMostAndIgnoresTheFill() {
         var look = PrompterAppearance()
-        look.material = .blur
-        look.dim = 100
-        XCTAssertEqual(look.blurRadius, Double(PrompterMaterial.blur.blurRadius))
-        look.dim = 20
-        XCTAssertEqual(look.blurRadius, Double(PrompterMaterial.blur.blurRadius) * 0.2, accuracy: 0.001)
+        look.blur = 0
+        XCTAssertEqual(look.blurRadius, 0)
+        look.blur = 100
+        look.dim = 10
+        XCTAssertEqual(look.blurRadius, PrompterAppearance.maxBlurRadius)
+    }
+
+    func testAnOldMaterialCarriesOverToTheBlur() {
+        let defaults = suite()
+        for (material, blur) in [("blur", 60), ("frosted", 30), ("clear", 10)] {
+            defaults.set(material, forKey: PrompterAppearance.Key.material)
+            XCTAssertEqual(PrompterAppearance.load(from: defaults).blur, blur)
+        }
+        PrompterAppearance.load(from: defaults).save(to: defaults)
+        XCTAssertNil(defaults.object(forKey: PrompterAppearance.Key.material))
     }
 
     func testAnchorsSpanTheFreeAreaInsideTheMargin() {

@@ -76,11 +76,14 @@ final class PrompterPillView: NSView {
         plateLook = look
         plate?.removeFromSuperview()
         plate = nil
+        let ink = PrompterPanelView.ink(look)
+        notchShape.fillColor = (look.tone == .light ? NSColor(white: 0.97, alpha: 1) : NSColor.black).cgColor
+        icon.contentTintColor = ink.withAlphaComponent(0.85)
+        percent.textColor = ink.withAlphaComponent(0.7)
         guard style == .glass else { return }
         let edge = PrompterPanelView.glassEdge(look)
         let made = PrompterPlate(tint: PrompterPanelView.glassTint(look), radius: 15, blur: CGFloat(look.blurRadius),
                                  hairline: edge.hairline, sheen: edge.sheen)
-        let ink = PrompterPanelView.ink(look)
         title.textColor = ink.withAlphaComponent(0.85)
         barTrack.backgroundColor = ink.withAlphaComponent(0.18).cgColor
         barFill.backgroundColor = ink.withAlphaComponent(0.7).cgColor

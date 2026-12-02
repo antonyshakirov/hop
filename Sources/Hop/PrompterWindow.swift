@@ -172,6 +172,7 @@ final class PrompterWindowController: NSObject, PrompterWindowing {
         case .expanded:
             expanded.apply(active: true, screen: screen)
             expanded.onDrop = { [weak self] frame in self?.settle(droppedAt: frame) }
+            expanded.onResize = { [weak self] width, height in self?.settle(width: width, height: height) }
             if controller.clickThrough { expanded.setHover(false) }
             place(panel, content: expanded, frame: PrompterGeometry.expandedFrame(on: screen, look: look), animate: animate)
             expanded.layoutSubtreeIfNeeded()
@@ -195,6 +196,14 @@ final class PrompterWindowController: NSObject, PrompterWindowing {
         guard let screen = PrompterGeometry.targetScreen() else { return }
         let anchor = PrompterGeometry.anchor(droppedAt: frame, on: screen)
         controller.updateAppearance { $0.anchor = anchor }
+        render()
+    }
+
+    private func settle(width: Int, height: Int) {
+        controller.updateAppearance {
+            $0.panelWidth = width
+            $0.panelHeight = height
+        }
         render()
     }
 

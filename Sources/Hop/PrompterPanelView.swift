@@ -182,7 +182,7 @@ final class PrompterPanelView: NSView {
         let style = look.style
         let black = NSColor.black
         notchShape.isHidden = style != .island
-        notchShape.fillColor = black.cgColor
+        notchShape.fillColor = (look.tone == .light ? NSColor(white: 0.97, alpha: 1) : black).cgColor
         remakeSurfaces()
         needsLayout = true
 
@@ -196,6 +196,9 @@ final class PrompterPanelView: NSView {
         progressFill.backgroundColor = Self.ink(look).withAlphaComponent(Self.sideProgressAlpha).cgColor
         emptyLabel.textColor = Self.ink(look).withAlphaComponent(0.75)
         emptyButton.contentTintColor = Self.ink(look)
+        for case let button as PrompterButton in controls.arrangedSubviews { button.ink = Self.ink(look) }
+        speedLabel.textColor = Self.ink(look).withAlphaComponent(0.75)
+        separators.forEach { $0.layer?.backgroundColor = Self.ink(look).withAlphaComponent(0.18).cgColor }
         canvas.textAlpha = look.textAlpha
         canvas.animatesColour = !reduceMotion
         canvas.aheadFactor = 0.36
@@ -207,26 +210,31 @@ final class PrompterPanelView: NSView {
     }
 
     static func glassTint(_ look: PrompterAppearance) -> NSColor {
-        let amount = CGFloat(look.dimAlpha) * (look.material == .clear ? 0.7 : 1)
+        let amount = CGFloat(look.dimAlpha)
         switch look.tone {
         case .dark: return NSColor(red: 16 / 255, green: 16 / 255, blue: 20 / 255, alpha: amount)
-        case .light: return NSColor(white: 0.97, alpha: 0.2 + amount * 0.6)
+        case .light: return NSColor(white: 0.97, alpha: amount * 0.8)
         }
     }
 
     static func ink(_ look: PrompterAppearance) -> NSColor {
-        look.style != .island && look.tone == .light ? NSColor(white: 0.07, alpha: 1) : .white
+        look.tone == .light ? NSColor(white: 0.07, alpha: 1) : .white
     }
 
-    /// The edge fades with the density, like the tint and the blur.
+    /// The edge fades with the fill, so an empty card has no outline.
     static func glassEdge(_ look: PrompterAppearance) -> (hairline: CGFloat, sheen: CGFloat) {
-        let (hairline, sheen): (CGFloat, CGFloat) = switch look.material {
-        case .blur: (0, 0)
-        case .frosted: (0.14, 0.10)
-        case .clear: (0.3, 0.16)
-        }
         let density = CGFloat(look.dimAlpha)
-        return (hairline * density, sheen * density)
+        return (0.14 * density, 0.10 * density)
+    }
+
+    /// The controls sit on the same glass as the card, only denser, so they read over the text.
+    static func controlsTint(_ look: PrompterAppearance) -> NSColor {
+        switch (look.style, look.tone) {
+        case (.island, .dark): NSColor.black.withAlphaComponent(0.78)
+        case (.island, .light): NSColor(white: 0.97, alpha: 0.9)
+        case (.glass, .dark): NSColor(red: 22 / 255, green: 22 / 255, blue: 26 / 255, alpha: 0.72)
+        case (.glass, .light): NSColor(white: 0.97, alpha: 0.72)
+        }
     }
 
     /// The same on every side, so a hovered button sits in the plate like in a frame.
@@ -278,9 +286,8 @@ final class PrompterPanelView: NSView {
         let wasHidden = plate.isHidden, alpha = plate.alphaValue
         plate.removeFromSuperview()
         switch look.style {
-        case .island: plate = PrompterPlate(tint: NSColor.black.withAlphaComponent(0.78), radius: 12)
-        case .glass: plate = PrompterPlate(tint: NSColor(red: 22 / 255, green: 22 / 255, blue: 26 / 255, alpha: 0.72),
-                                           radius: 14, blur: 20, hairline: edge.hairline)
+        case .island: plate = PrompterPlate(tint: Self.controlsTint(look), radius: 12)
+        case .glass: plate = PrompterPlate(tint: Self.controlsTint(look), radius: 14, blur: 20, hairline: max(edge.hairline, 0.1))
         }
         plate.isHidden = wasHidden
         plate.alphaValue = alpha
@@ -356,7 +363,7 @@ final class PrompterPanelView: NSView {
         // Fixed whatever the hover: the controls lie over the text, which must not move.
         switch look.style {
         case .island: return (topBlack, 0, 36)
-        case .glass: return (16, 16, 32)
+        case .glass: return (0, 0, 32)
         }
     }
 
@@ -402,7 +409,7 @@ final class PrompterPanelView: NSView {
 
     static let barThickness: CGFloat = 2
     static let sideProgressAlpha: CGFloat = 0.75
-    static let sideProgressInset: CGFloat = 24
+    static let sideProgressInset: CGFloat = 8
 
     private func layoutSideProgress(_ rect: NSRect) {
         let x = rect.maxX - 10
@@ -532,7 +539,22 @@ final class PrompterPanelView: NSView {
     /// Glass moves with the mouse and settle at the nearest of nine places on drop.
     var onDrop: ((NSRect) -> Void)?
 
+    /// Called when a corner is let go, with the new size.
+    var onResize: ((Int, Int) -> Void)?
+
+    private var hangs: Bool { !PrompterGeometry.floats(look) }
+    private var cornerCursorShown = false
+
+    private func corner(at event: NSEvent) -> PrompterResize.Corner? {
+        PrompterResize.corner(at: convert(event.locationInWindow, from: nil), in: cardRect, hanging: hangs)
+    }
+
     override func mouseDown(with event: NSEvent) {
+        if let window, let corner = corner(at: event), resized(window, corner: corner) {
+            onResize?(look.panelWidth, look.panelHeight)
+            followLookMenu()
+            return
+        }
         if look.style != .island, let window, dragged(window) {
             onDrop?(window.frame)
             followLookMenu()
@@ -553,6 +575,40 @@ final class PrompterPanelView: NSView {
             window.setFrameOrigin(NSPoint(x: origin.x + shift.x, y: origin.y + shift.y))
         }
         return moved
+    }
+
+    /// Follows the mouse by a corner until it is released, redrawing the panel as it goes; false for a click that did not move.
+    private func resized(_ window: NSWindow, corner: PrompterResize.Corner) -> Bool {
+        let start = NSEvent.mouseLocation, frame = window.frame
+        let startCard = PrompterResize.card(inWindow: frame, style: look.style)
+        var moved = false
+        while let next = window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]), next.type == .leftMouseDragged {
+            let point = NSEvent.mouseLocation
+            let shift = CGSize(width: point.x - start.x, height: point.y - start.y)
+            if !moved, hypot(shift.width, shift.height) < 2 { continue }
+            moved = true
+            let card = PrompterResize.resized(card: startCard, corner: corner, delta: shift,
+                                              pinned: PrompterResize.pinned(anchor: look.anchor, hanging: hangs))
+            look.panelWidth = Int(card.width)
+            look.panelHeight = Int(card.height)
+            window.setFrame(PrompterResize.windowFrame(card: card, style: look.style), display: true, animate: false)
+            layoutSubtreeIfNeeded()
+            window.invalidateShadow()
+        }
+        return moved
+    }
+
+    override func mouseMoved(with event: NSEvent) { updateCornerCursor(event) }
+    override func cursorUpdate(with event: NSEvent) { updateCornerCursor(event) }
+
+    private func updateCornerCursor(_ event: NSEvent) {
+        if let corner = corner(at: event), !controller.clickThrough {
+            PrompterResize.cursor(corner).set()
+            cornerCursorShown = true
+        } else if cornerCursorShown {
+            NSCursor.arrow.set()
+            cornerCursorShown = false
+        }
     }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -579,7 +635,7 @@ final class PrompterPanelView: NSView {
         guard rect != trackedRect else { return }
         trackedRect = rect
         if let trackingArea { removeTrackingArea(trackingArea) }
-        let area = NSTrackingArea(rect: rect, options: [.mouseEnteredAndExited, .activeAlways], owner: self)
+        let area = NSTrackingArea(rect: rect, options: [.mouseEnteredAndExited, .mouseMoved, .cursorUpdate, .activeAlways], owner: self)
         addTrackingArea(area)
         trackingArea = area
     }
@@ -591,7 +647,10 @@ final class PrompterPanelView: NSView {
     }
 
     override func mouseEntered(with event: NSEvent) { if !controller.clickThrough { setHover(true) } }
-    override func mouseExited(with event: NSEvent) { if !menuOpen { setHover(false) } }
+    override func mouseExited(with event: NSEvent) {
+        if cornerCursorShown { NSCursor.arrow.set(); cornerCursorShown = false }
+        if !menuOpen { setHover(false) }
+    }
 
     func setHover(_ value: Bool) {
         guard isHovering != value else { return }

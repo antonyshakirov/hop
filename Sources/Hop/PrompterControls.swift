@@ -105,9 +105,15 @@ final class PrompterButton: NSButton {
 
     override var intrinsicContentSize: NSSize { NSSize(width: Self.side, height: Self.side) }
 
+    var ink = NSColor.white {
+        didSet { if ink != oldValue, let symbol { setSymbol(symbol, label: label) } }
+    }
+    private var symbol: String?
+
     func setSymbol(_ symbol: String, label: String) {
+        self.symbol = symbol
         let config = NSImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
-            .applying(.init(paletteColors: [NSColor.white.withAlphaComponent(0.92)]))
+            .applying(.init(paletteColors: [ink.withAlphaComponent(0.92)]))
         symbolImage = NSImage(systemSymbolName: symbol, accessibilityDescription: label)?.withSymbolConfiguration(config)
         let changed = self.label != label
         self.label = label
@@ -122,7 +128,7 @@ final class PrompterButton: NSButton {
     // Every button gets the same square plate and a centred glyph, whatever the symbol's own size.
     override func draw(_ dirtyRect: NSRect) {
         if hovered || isHighlighted {
-            NSColor.white.withAlphaComponent(isHighlighted ? 0.22 : 0.14).setFill()
+            ink.withAlphaComponent(isHighlighted ? 0.22 : 0.14).setFill()
             NSBezierPath(roundedRect: bounds, xRadius: 8, yRadius: 8).fill()
         }
         guard let symbolImage else { return }

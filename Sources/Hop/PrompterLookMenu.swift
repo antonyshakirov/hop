@@ -91,19 +91,24 @@ struct PrompterLookRows: View {
                         name: { PrompterCopy.styleName($0, lang) }, id: { "prompter.settings.style.\($0.rawValue)" }) { style in
             prompter.updateAppearance { $0.style = style }
         }
-        PrompterChoices(title: t(.material), options: PrompterMaterial.allCases, selected: look.material, enabled: glass,
-                        name: { PrompterCopy.materialName($0, lang) }, id: { "prompter.settings.material.\($0.rawValue)" }) { material in
-            prompter.updateAppearance { $0.material = material }
-        }
-        PrompterChoices(title: t(.tone), options: PrompterTone.allCases, selected: look.tone, enabled: glass,
+        PrompterChoices(title: t(.tone), options: PrompterTone.allCases, selected: look.tone,
                         name: { PrompterCopy.toneName($0, lang) }, id: { "prompter.settings.tone.\($0.rawValue)" }) { tone in
             prompter.updateAppearance { $0.tone = tone }
         }
-        PrompterSliderRow(title: t(.dim), shown: "\(look.dim) %", range: PrompterAppearance.dimRange,
-                          value: prompter.binding(\.dim), id: "dim", enabled: glass)
+        if glass {
+            PrompterSliderRow(title: t(.dim), shown: "\(look.dim) %", range: 0...20,
+                              value: prompter.binding(\.dim, scale: 5), id: "dim")
+            PrompterSliderRow(title: t(.blur), shown: "\(look.blur) %", range: 0...20,
+                              value: prompter.binding(\.blur, scale: 5), id: "blur")
+        }
         PrompterSwitchRow(title: t(.readingLine), isOn: prompter.binding(\.readingLine), id: "readingLine")
-        PrompterSliderRow(title: t(.readingMarks), shown: "\(look.marks / 10 * 10) %", range: 0...10,
-                          value: prompter.binding(\.marks, scale: 10), id: "marks", enabled: look.readingLine)
+        if look.readingLine {
+            let clear = 100 - look.marks / 10 * 10
+            PrompterSliderRow(title: t(.readingMarks), shown: "\(clear) %", range: 0...10,
+                              value: Binding(get: { 10 - prompter.appearance.marks / 10 },
+                                             set: { value in prompter.updateAppearance { $0.marks = (10 - value) * 10 } }),
+                              id: "marks")
+        }
     }
 }
 
@@ -121,6 +126,7 @@ struct PrompterLookMenu: View {
         let look = prompter.appearance
         VStack(alignment: .leading, spacing: 14) {
             PrompterLookRows(prompter: prompter, lang: lang)
+            PrompterFontPicker(prompter: prompter, lang: lang, inline: true)
             PrompterSliderRow(title: t(.size), shown: "\(look.size) pt", range: PrompterAppearance.sizeRange,
                               value: prompter.binding(\.size), id: "size")
             PrompterSwitchRow(title: t(.sideProgress), isOn: prompter.binding(\.sideProgress), id: "sideProgress")
@@ -164,10 +170,21 @@ final class PrompterLookMenuWindow: NSPanel {
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         sharingType = .none
-        let host = NSHostingView(rootView: content.clipShape(RoundedRectangle(cornerRadius: 12)))
+        let host = NSHostingView(rootView: AnyView(content.clipShape(RoundedRectangle(cornerRadius: 12))
+            .background(GeometryReader { Color.clear.preference(key: PrompterMenuSize.self, value: $0.size) })
+            .onPreferenceChange(PrompterMenuSize.self) { [weak self] size in
+                MainActor.assumeIsolated { self?.fit(size) }
+            }))
         host.wantsLayer = true
         contentView = host
         setContentSize(host.fittingSize)
+    }
+
+    /// Rows come and go with the style, so the menu follows its content and stays by the button.
+    private func fit(_ size: CGSize) {
+        guard size.height > 0 else { return }
+        if size != frame.size { setContentSize(size) }
+        if let screen { place(below: anchor, on: screen) }
     }
 
     override var canBecomeKey: Bool { true }
@@ -221,4 +238,9 @@ final class PrompterLookMenuWindow: NSPanel {
         orderOut(nil)
         onClose()
     }
+}
+
+private struct PrompterMenuSize: PreferenceKey {
+    static let defaultValue = CGSize.zero
+    static func reduce(value: inout CGSize, nextValue: () -> CGSize) { value = nextValue() }
 }
