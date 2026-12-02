@@ -40,6 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var prompterScriptsWindow: NSWindow?
     private var prompterScriptsModel: PrompterScriptsModel?
     private var prompterWindow: PrompterWindowController?
+    private var prompterMenuBarItems: PrompterMenuBarItems?
     private var prompterActivationObserver: NSObjectProtocol?
     private var networkWindow: NSWindow?
     private var soundWindow: NSWindow?
@@ -417,6 +418,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let prompterWindow = PrompterWindowController(controller: model.prompter)
         self.prompterWindow = prompterWindow
         model.prompter.windowing = prompterWindow
+        prompterMenuBarItems = PrompterMenuBarItems(controller: model.prompter)
         model.prompter.openModuleSettings = { [weak self] in
             self?.model.settingsSectionRequest = SettingsSelection.module(PrompterController.moduleID).id
             self?.showSettingsWindow()

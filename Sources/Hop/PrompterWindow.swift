@@ -4,8 +4,6 @@ import NaturalLanguage
 
 /// Where the panel stands. SPEC: docs/spec.md — "Prompter", position and size.
 enum PrompterGeometry {
-    /// How far below the notch the black fades out.
-    static let fadeBelowNotch: CGFloat = 73
     /// The black capsule an Island draws on a display without a notch.
     static let capsuleSize = NSSize(width: 200, height: 32)
     static let pillSideExtra: CGFloat = 64

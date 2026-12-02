@@ -66,6 +66,43 @@ final class PrompterControllerTests: XCTestCase {
         XCTAssertFalse(prompter.clickThrough)
     }
 
+    func testMenuBarItemsShowOnlyWhileOpenAndFollowPlay() {
+        let prompter = make()
+        let items = PrompterMenuBarItems(controller: prompter)
+        XCTAssertFalse(items.isShown)
+        prompter.expand()
+        XCTAssertTrue(items.isShown)
+        let script = prompter.createScript(title: "a", text: "one two three")
+        prompter.show(id: script!.id)
+        prompter.togglePlay()
+        XCTAssertEqual(items.playSymbol, "pause.fill")
+        prompter.togglePlay()
+        XCTAssertEqual(items.playSymbol, "play.fill")
+        prompter.collapse()
+        XCTAssertFalse(items.isShown)
+        prompter.expand()
+        prompter.close()
+        XCTAssertFalse(items.isShown)
+    }
+
+    func testClickThroughMenuBarImageDiffersWhenOn() {
+        let off = PrompterMenuBarItems.clickThroughImage(on: false, label: "x")
+        let on = PrompterMenuBarItems.clickThroughImage(on: true, label: "x")
+        XCTAssertNotNil(off)
+        XCTAssertNotNil(on)
+        XCTAssertNotEqual(off?.tiffRepresentation, on?.tiffRepresentation)
+    }
+
+    func testIslandFadeStopsMatchColoursAndEndAtTheBottomEdge() {
+        let stops = PrompterPanelView.islandFadeLocations(topBlack: 37, height: 200).map(\.doubleValue)
+        XCTAssertEqual(stops.count, PrompterPanelView.islandFade.count)
+        XCTAssertEqual(stops.first, 0)
+        XCTAssertEqual(stops[1], 37.0 / 200, accuracy: 0.0001)
+        XCTAssertEqual(stops.last ?? 0, 1, accuracy: 0.0001)
+        XCTAssertEqual(stops, stops.sorted())
+        XCTAssertEqual(PrompterPanelView.islandFade.last ?? 0, 1, accuracy: 0.0001)
+    }
+
     func testModuleOffClosesAndReleasesKeys() {
         let prompter = make()
         prompter.expand()

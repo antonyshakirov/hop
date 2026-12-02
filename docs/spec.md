@@ -4591,7 +4591,11 @@ people who already have Hop get it hidden once, on the update that brings it.
   and the controls stop appearing. While the panel is open in full, the
   prompter's row in the Hop panel shows play/pause and the same click-through
   toggle, lit while it is on, so the text can be stopped and the mode turned off
-  without reaching the panel; ⌃⌥Space still plays and pauses. Collapsing or
+  without reaching the panel; ⌃⌥Space still plays and pauses. The same two
+  controls also stand as their own icons in the macOS menu bar while the panel
+  is open in full (`PrompterMenuBarItems`): play/pause on the left, then
+  click-through, drawn pressed while it is on; they leave the menu bar when the
+  panel collapses or closes (Anton, 2026-12-02). Collapsing or
   closing the prompter turns click-through off, so it never comes back open in
   a mode that hides its own controls (Anton, 2026-12-02).
 - **Scripts** are plain `.md` files in a `Prompter` folder inside Hop's
@@ -4607,7 +4611,9 @@ people who already have Hop get it hidden once, on the update that brings it.
   Hindi, Noto Nastaliq Urdu with taller lines for Urdu; Arabic, Persian and
   Hebrew run right to left. The default size is 24 pt, line height 1.4× (both are look settings).
 - **Four styles** (`PrompterStyle`, default Island). Island hangs from the top
-  edge: black down to the notch, then fading to the dimming over 73 pt, bottom
+  edge: black down to the notch, then an eased (smoothstep) fade to the dimming
+  that ends at the card's bottom edge, with no flat band before it (Anton,
+  2026-12-02: the 73 pt fade looked abrupt), bottom
   corners 26. Frosted Glass is a blurred card 8 pt under the menu bar (radius
   20, hairline, shadow) with its controls on their own plate below. Haze has no
   card: a radial dimming, 200 pt wider and 60 pt taller than the panel, that

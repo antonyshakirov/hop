@@ -195,7 +195,11 @@ final class PrompterPanelView: NSView {
         gradient.type = style == .haze ? .radial : .axial
         switch style {
         case .island:
-            gradient.colors = [black.cgColor, black.cgColor, black.withAlphaComponent(dim).cgColor]
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            gradient.colors = Self.islandFade.map { black.withAlphaComponent(1 - (1 - dim) * $0).cgColor }
+            gradient.locations = Self.islandFadeLocations(topBlack: topBlack, height: bounds.height)
+            CATransaction.commit()
             gradient.cornerRadius = PrompterGeometry.cornerRadius
             gradient.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
         case .haze:
@@ -349,6 +353,19 @@ final class PrompterPanelView: NSView {
     /// The text starts below the top one, so the first line is never in it.
     static let edgeFade: Double = 18
 
+    /// How far the Island's black has faded towards the chosen dim at evenly spaced stops; smoothstep, so it has no visible edge.
+    static let islandFade: [CGFloat] = [0, 0] + (1...8).map { step in
+        let t = CGFloat(step) / 8
+        return t * t * (3 - 2 * t)
+    }
+
+    /// Solid black under the notch, then the eased fade, ending at the card's bottom edge.
+    static func islandFadeLocations(topBlack: CGFloat, height: CGFloat) -> [NSNumber] {
+        let start = Double(min(1, topBlack / max(1, height)))
+        let steps = islandFade.count - 2
+        return [0] + (0...steps).map { NSNumber(value: start + (1 - start) * Double($0) / Double(steps)) }
+    }
+
     private var viewportInsets: (top: CGFloat, bottom: CGFloat, side: CGFloat) {
         // Fixed whatever the hover: the controls lie over the text, which must not move.
         switch look.style {
@@ -370,8 +387,7 @@ final class PrompterPanelView: NSView {
             let height = bounds.height
             gradient.startPoint = CGPoint(x: 0.5, y: 1)
             gradient.endPoint = CGPoint(x: 0.5, y: 0)
-            gradient.locations = [0, NSNumber(value: Double(topBlack / height)),
-                                  NSNumber(value: Double(min(1, (topBlack + PrompterGeometry.fadeBelowNotch) / height)))]
+            gradient.locations = Self.islandFadeLocations(topBlack: topBlack, height: height)
         default: break
         }
         CATransaction.commit()
