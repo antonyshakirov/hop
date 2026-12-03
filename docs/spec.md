@@ -6961,7 +6961,9 @@ drag-and-drop onto that window or through a "+" that opens Finder.
   the bundle is NOT reported under Full Disk Access: it is moved in the same
   authorised step as the system paths. A cancelled password prompt is a failure.
   The admin step counts only the paths that are gone afterwards, and a name already
-  in the Trash gets a time suffix instead of failing the move.
+  in the Trash gets a time suffix instead of failing the move. A refusal is Cocoa's
+  permission code or POSIX EPERM/EACCES (App Management), and the remove button
+  already says it needs an administrator when the bundle is not writable.
 - **The app is quit first** (`NSRunningApplication.terminate()`), and its launch
   agents are booted out (`launchctl bootout`) before their plists move — otherwise
   launchd writes them back a second later. An app that refuses to quit stops the

@@ -46,4 +46,18 @@ final class UninstallPermissionRouteTests: XCTestCase {
         XCTAssertEqual(outcome.bytes, 5)
         XCTAssertEqual(outcome.failed, [receipt])
     }
+
+    func testAPOSIXRefusalFromAppManagementAlsoGoesToTheAdministrator() {
+        let app = "/Applications/Guarded.app"
+        let posix = NSError(domain: NSCocoaErrorDomain, code: NSFileWriteUnknownError,
+                            userInfo: [NSUnderlyingErrorKey: NSError(domain: NSPOSIXErrorDomain, code: Int(EPERM))])
+        var asked: [String] = []
+        let outcome = UninstallController.removeFromDisk(
+            [trace(app, .app, bytes: 7), trace(app, .app, bytes: 7)],
+            trash: { _ in throw posix },
+            asAdmin: { paths in asked = paths; return Set(paths) })
+        XCTAssertEqual(asked, [app], "a path listed twice is moved and counted once")
+        XCTAssertEqual(outcome.trashed, 1)
+        XCTAssertEqual(outcome.bytes, 7)
+    }
 }

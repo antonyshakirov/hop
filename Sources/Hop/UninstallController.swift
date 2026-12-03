@@ -224,7 +224,12 @@ final class UninstallController: ObservableObject {
 
     var totalBytes: Int64 { traces.filter(\.ticked).reduce(0) { $0 + $1.bytes } }
     var needsAdmin: Bool {
-        traces.contains { $0.ticked && AppUninstall.needsAdmin(path: $0.path, kind: $0.kind) }
+        traces.contains { trace in
+            guard trace.ticked else { return false }
+            if AppUninstall.needsAdmin(path: trace.path, kind: trace.kind) { return true }
+            return AppUninstall.retriesAsAdmin(path: trace.path, kind: trace.kind)
+                && access(trace.path, W_OK) != 0
+        }
     }
 
     // MARK: - Picking an app
@@ -1216,8 +1221,7 @@ final class UninstallController: ObservableObject {
                 outcome.bytes += trace.bytes
             } catch {
                 Self.log.error("trash failed: \(trace.path, privacy: .public)")
-                let code = (error as NSError).code
-                let refused = code == NSFileWriteNoPermissionError || code == NSFileReadNoPermissionError
+                let refused = Self.isPermissionRefusal(error)
                 if refused && AppUninstall.retriesAsAdmin(path: trace.path, kind: trace.kind) {
                     admin.append(trace.path)
                 } else if refused {
@@ -1231,17 +1235,30 @@ final class UninstallController: ObservableObject {
         // Everything that needs an administrator goes in ONE authorised step, and
         // still into the trash rather than to /dev/null.
         if !admin.isEmpty {
-            let moved = asAdmin(admin)
-            for trace in chosen where admin.contains(trace.path) {
-                if moved.contains(trace.path) {
+            var unique: [String] = []
+            for path in admin where !unique.contains(path) { unique.append(path) }
+            let moved = asAdmin(unique)
+            for path in unique {
+                if moved.contains(path) {
                     outcome.trashed += 1
-                    outcome.bytes += trace.bytes
+                    outcome.bytes += chosen.first { $0.path == path }?.bytes ?? 0
                 } else {
-                    outcome.failed.append(trace.path)
+                    outcome.failed.append(path)
                 }
             }
         }
         return outcome
+    }
+
+    nonisolated static func isPermissionRefusal(_ error: Error) -> Bool {
+        var current: NSError? = error as NSError
+        while let e = current {
+            if e.domain == NSCocoaErrorDomain,
+               e.code == NSFileWriteNoPermissionError || e.code == NSFileReadNoPermissionError { return true }
+            if e.domain == NSPOSIXErrorDomain, e.code == Int(EPERM) || e.code == Int(EACCES) { return true }
+            current = e.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        return false
     }
 
     /// True when the app is not running any more. A refusal is reported rather
@@ -1284,9 +1301,11 @@ final class UninstallController: ObservableObject {
     /// fixed literal that reads its arguments from `argv` and shell-quotes them
     /// with AppleScript's own `quoted form of`; the paths themselves travel as
     /// process arguments, and the list of files travels in a NUL-separated temp
-    /// file that only `xargs -0` reads. Building that string by interpolation is a
-    /// local privilege escalation waiting to happen: a folder in /Library whose
-    /// name contains a quote would close the literal and run as root.
+    /// file that only a `read -d ''` loop reads. Building that string by
+    /// interpolation is a local privilege escalation waiting to happen: a folder
+    /// in /Library whose name contains a quote would close the literal and run as
+    /// root.
+    ///
     /// Returns the paths that are gone afterwards: one refused move must not
     /// hide the ones that went through.
     private nonisolated static func moveWithAdmin(_ paths: [String]) -> Set<String> {
@@ -1310,10 +1329,15 @@ final class UninstallController: ObservableObject {
         while IFS= read -r -d '' path; do
             name="${path##*/}"
             target="$trash/$name"
-            if [ -e "$target" ]; then
+            if [ -e "$target" ] || [ -L "$target" ]; then
                 stem="${name%.*}"; ext=""
                 [ "$stem" != "$name" ] && ext=".${name##*.}"
-                target="$trash/$stem $(/bin/date +%H.%M.%S)$ext"
+                stamp="$(/bin/date +%H.%M.%S)"
+                target="$trash/$stem $stamp$ext"
+                n=2
+                while [ -e "$target" ] || [ -L "$target" ]; do
+                    target="$trash/$stem $stamp $n$ext"; n=$((n + 1))
+                done
             fi
             /bin/mv -n "$path" "$target" || status=1
         done < "$list"
@@ -1349,6 +1373,9 @@ final class UninstallController: ObservableObject {
             return []
         }
         task.waitUntilExit()
-        return Set(system.filter { (try? FileManager.default.attributesOfItem(atPath: $0)) == nil })
+        return Set(system.filter { path in
+            var info = stat()
+            return lstat(path, &info) != 0 && errno == ENOENT
+        })
     }
 }
