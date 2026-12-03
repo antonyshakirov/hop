@@ -65,6 +65,9 @@ final class PrompterPanelView: NSView {
     private var textTraditional = false
     /// Where the place in the text is held while a reflow runs.
     private var anchor: (character: Int?, atStart: Bool, atEnd: Bool)?
+    /// A remembered place, re-applied at every layout until the text moves by itself or by hand, so
+    /// the sizes passed through while the panel opens cannot lose it.
+    private var pendingPlace: Double?
 
     init(controller: PrompterController) {
         self.controller = controller
@@ -117,9 +120,8 @@ final class PrompterPanelView: NSView {
         sizeLabel.translatesAutoresizingMaskIntoConstraints = false
         sizeWidth.isActive = true
         sizeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
-        let playSeparator = makeSeparator(), windowSeparator = makeSeparator()
         let items: [NSView] = [
-            playButton, playSeparator,
+            playButton, makeSeparator(),
             PrompterButton(symbol: "minus", label: PrompterCopy.text(.slower, lang)) { [weak controller] in controller?.slower() },
             speedLabel,
             PrompterButton(symbol: "plus", label: PrompterCopy.text(.faster, lang)) { [weak controller] in controller?.faster() },
@@ -132,7 +134,7 @@ final class PrompterPanelView: NSView {
             PrompterButton(symbol: "doc.plaintext", label: PrompterCopy.text(.scripts, lang)) { [weak controller] in controller?.openScriptsWindow?() },
             PrompterButton(symbol: "textformat.size", label: PrompterCopy.text(.settings, lang)) { [weak self] button in self?.showGearMenu(from: button) },
             PrompterButton(symbol: "cursorarrow.rays", label: PrompterCopy.text(.clickThrough, lang)) { [weak controller] in controller?.toggleClickThrough() },
-            windowSeparator,
+            makeSeparator(),
             PrompterButton(symbol: "chevron.up", label: PrompterCopy.text(.collapse, lang)) { [weak controller] in controller?.collapse() },
             PrompterButton(symbol: "xmark", label: PrompterCopy.text(.close, lang)) { [weak controller] in controller?.close() },
         ]
@@ -141,11 +143,6 @@ final class PrompterPanelView: NSView {
         for label in [speedLabel, sizeLabel] {
             if let index = items.firstIndex(of: label) { controls.setCustomSpacing(0, after: items[index - 1]) }
             controls.setCustomSpacing(0, after: label)
-        }
-        // Play, the settings and the window's own buttons read as three groups.
-        for separator in [playSeparator, windowSeparator] {
-            if let index = items.firstIndex(of: separator) { controls.setCustomSpacing(Self.groupGap, after: items[index - 1]) }
-            controls.setCustomSpacing(Self.groupGap, after: separator)
         }
         for case let button as PrompterButton in items {
             button.onHover = { [weak self] button, inside in self?.hoverTip(button, inside) }
@@ -169,8 +166,6 @@ final class PrompterPanelView: NSView {
     private static func textWidth(_ text: String, font: NSFont?) -> CGFloat {
         ceil((text as NSString).size(withAttributes: [.font: font ?? NSFont.systemFont(ofSize: 13)]).width)
     }
-
-    static let groupGap: CGFloat = 10
 
     private func makeSeparator() -> NSView {
         let line = NSView()
@@ -203,6 +198,7 @@ final class PrompterPanelView: NSView {
             applyLook()
         }
         loadScriptIfNeeded()
+        if active, let place = controller.takeRestoredProgress() { pendingPlace = place }
         let empty = controller.current == nil
         canvas.isHidden = empty
         emptyLabel.isHidden = !empty
@@ -354,6 +350,7 @@ final class PrompterPanelView: NSView {
         if controller.takeRewindRequest() {
             scroll.rewind()
             anchor = nil
+            pendingPlace = nil
             publishScroll()
         }
         guard let script = controller.current else { shownScriptKey = nil; return }
@@ -379,6 +376,7 @@ final class PrompterPanelView: NSView {
     /// Remember which line sits at the reading level, so the reflow lands on it.
     private func holdPlace() {
         guard canvas.contentHeight > 0 else { return }
+        pendingPlace = nil
         let atEnd = scroll.maxOffset > 0 && scroll.atEnd
         let level = scroll.offset + Double(viewport.bounds.height) * PrompterScroll.readingLevel
         anchor = (canvas.characterIndex(atY: level), scroll.offset <= 0.5, atEnd)
@@ -498,10 +496,12 @@ final class PrompterPanelView: NSView {
                                            paragraphSpacing: font.pointSize * 0.6, rightToLeft: rightToLeft,
                                            width: width)
             scroll.relayout(contentHeight: content, viewportHeight: viewport.bounds.height, lineHeight: lineHeight)
-            if let place = controller.takeRestoredProgress() { scroll.offset = place * scroll.maxOffset }
             restorePlace()
         } else {
             scroll.relayout(contentHeight: canvas.contentHeight, viewportHeight: viewport.bounds.height, lineHeight: lineHeight)
+        }
+        if let place = pendingPlace, controller.current != nil, canvas.contentHeight > 0 {
+            scroll.offset = min(1, max(0, place)) * scroll.maxOffset
         }
         publishScroll()
     }
@@ -562,6 +562,7 @@ final class PrompterPanelView: NSView {
         defer { lastTimestamp = link.timestamp }
         guard lastTimestamp > 0 else { return }
         let seconds = min(0.1, link.timestamp - lastTimestamp)
+        pendingPlace = nil
         let atEnd = scroll.advance(seconds: seconds, speed: controller.speed)
         publishScroll()
         if atEnd { controller.reachedEnd() }
@@ -574,6 +575,7 @@ final class PrompterPanelView: NSView {
 
     /// A manual move: positive goes back up the text.
     func scroll(byPoints delta: Double) {
+        pendingPlace = nil
         scroll.scroll(by: delta)
         publishScroll()
     }
