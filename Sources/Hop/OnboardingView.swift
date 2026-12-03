@@ -363,7 +363,7 @@ struct OnboardingView: View {
         case "sound":
             SoundOnboardingArt(lang: lang)
         case "prompter":
-            PrompterOnboardingArt(lang: lang)
+            PrompterArt()
         case "convert":
             ConvertWindowView(preview: true).environmentObject(previewModel)
         case "archive":
