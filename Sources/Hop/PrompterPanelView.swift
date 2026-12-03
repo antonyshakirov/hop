@@ -578,11 +578,16 @@ final class PrompterPanelView: NSView {
 
     // MARK: Scrolling
 
-    private func publishScroll() {
+    /// `report` false while the link runs: the controller hears about the place a few times a second, not
+    /// on every frame (`reportInterval`), and at once when the text stops or is moved by hand.
+    private func publishScroll(report: Bool = true) {
         canvas.offset = scroll.offset
-        controller.report(offset: scroll.offset, progress: scroll.progress)
+        if report { controller.report(offset: scroll.offset, progress: scroll.progress) }
         updateProgress()
     }
+
+    static let reportInterval: CFTimeInterval = 0.25
+    private var lastReport: CFTimeInterval = 0
 
     private func updateLink() {
         let shouldRun = active && controller.isPlaying && !isHovering && window != nil
@@ -594,6 +599,7 @@ final class PrompterPanelView: NSView {
         } else if !shouldRun, let link {
             link.invalidate()
             self.link = nil
+            controller.report(offset: scroll.offset, progress: scroll.progress)
         }
     }
 
@@ -606,7 +612,9 @@ final class PrompterPanelView: NSView {
             pendingPlace = nil
         }
         let atEnd = scroll.advance(seconds: seconds, speed: controller.speed)
-        publishScroll()
+        let due = atEnd || link.timestamp - lastReport >= Self.reportInterval
+        if due { lastReport = link.timestamp }
+        publishScroll(report: due)
         if atEnd { controller.reachedEnd() }
     }
 

@@ -4581,7 +4581,12 @@ card" below). It is not in `hiddenOnFirstRun`.
 - **Speed** is counted in lines a minute: 4 to 80, in steps of 2 up to 40 and
   of 4 above it, 14 out of the box (`PrompterSpeed`); the controls' label shows the value. The text
   moves at speed × line height / 60 points a second (`PrompterScroll`), so a
-  bigger font does not make reading faster.
+  bigger font does not make reading faster. The text is painted
+  once into a strip two viewports tall (`PrompterTextCanvas.strip`) and the scroll only moves that
+  strip, by the exact fractional offset, so a frame does no text drawing and no layout; the strip is
+  painted again when the offset is a quarter viewport off its centre. The offset comes from the display
+  link's timestamps, not from a frame count, and the controller hears the place four times a second
+  and when the text stops (Anton, 2026-12-03: letters skipped on Glass).
 - **The reading level** is 47 % down the text area. The script ends when its
   last line's middle reaches that level, so the last words are read where every
   other line was, and playback stops there. Wheel and trackpad scroll the text

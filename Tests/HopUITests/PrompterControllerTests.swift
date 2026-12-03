@@ -488,3 +488,36 @@ private final class CountingWindow: PrompterWindowing {
     var renders = 0
     func render() { renders += 1 }
 }
+
+@MainActor
+final class PrompterScrollStripTests: XCTestCase {
+    private func canvas() -> PrompterTextCanvas {
+        let canvas = PrompterTextCanvas(frame: NSRect(x: 0, y: 0, width: 300, height: 200))
+        let text = (1...200).map { "Line number \($0)" }.joined(separator: "\n")
+        canvas.configure(text: text, font: .systemFont(ofSize: 20), lineHeight: 30, paragraphSpacing: 0,
+                         rightToLeft: false, width: 300)
+        return canvas
+    }
+
+    func testScrollMovesTheStripWithoutPaintingAgain() {
+        let canvas = canvas()
+        let origin = canvas.stripOrigin
+        var offset = 0.0
+        for _ in 0..<120 {
+            offset += 0.13
+            canvas.offset = offset
+        }
+        XCTAssertEqual(canvas.stripOrigin, origin, "a slow scroll inside the strip repaints nothing")
+        XCTAssertEqual(canvas.strip.frame.origin.y, canvas.stripOrigin - offset, accuracy: 1e-9)
+        XCTAssertNotEqual(canvas.strip.frame.origin.y.rounded(), canvas.strip.frame.origin.y, "the move keeps its fraction")
+    }
+
+    func testStripIsPaintedAgainAfterAQuarterViewport() {
+        let canvas = canvas()
+        let origin = canvas.stripOrigin
+        canvas.offset = 120
+        XCTAssertNotEqual(canvas.stripOrigin, origin)
+        XCTAssertLessThanOrEqual(canvas.stripOrigin, canvas.offset)
+        XCTAssertGreaterThanOrEqual(canvas.stripOrigin + canvas.strip.frame.height, canvas.offset + canvas.bounds.height)
+    }
+}
