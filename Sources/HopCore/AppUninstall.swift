@@ -243,6 +243,22 @@ public enum AppUninstall {
         return !parts.dropFirst(2).dropLast().contains { $0.isEmpty || $0.hasSuffix(".app") }
     }
 
+    /// `adminMovable`, and still so once the folder's symlinks are resolved: root's
+    /// `mv` follows them, so a linked folder must not reach into another bundle.
+    public static func adminMovable(path: String, resolvingFolder resolve: (String) -> String?) -> Bool {
+        guard adminMovable(path: path) else { return false }
+        let name = (path as NSString).lastPathComponent
+        guard var folder = resolve((path as NSString).deletingLastPathComponent) else { return false }
+        if folder.hasPrefix("/private/var/") { folder.removeFirst("/private".count) }
+        return adminMovable(path: folder + "/" + name)
+    }
+
+    public static func realFolder(_ path: String) -> String? {
+        guard let resolved = realpath(path, nil) else { return nil }
+        defer { free(resolved) }
+        return String(cString: resolved)
+    }
+
     public static func candidate(
         directory: String, entry: String, kind: Kind,
         identifier id: String, appName name: String

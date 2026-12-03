@@ -1200,8 +1200,11 @@ final class UninstallController: ObservableObject {
         trash: (String) throws -> Void = {
             try FileManager.default.trashItem(at: URL(fileURLWithPath: $0), resultingItemURL: nil)
         },
-        asAdmin: ([String]) -> Set<String> = { UninstallController.moveWithAdmin($0) }
+        asAdmin: ([String]) -> Set<String> = { UninstallController.moveWithAdmin($0) },
+        resolve: (String) -> String? = AppUninstall.realFolder
     ) -> TrashOutcome {
+        var seen = Set<String>()
+        let chosen = chosen.filter { seen.insert($0.path).inserted }
         for trace in chosen where trace.kind == .launchAgent || trace.kind == .systemLaunchAgent
             || trace.kind == .launchDaemon {
             bootout(trace)
@@ -1209,8 +1212,6 @@ final class UninstallController: ObservableObject {
 
         var outcome = TrashOutcome()
         var admin: [String] = []
-        var seen = Set<String>()
-        let chosen = chosen.filter { seen.insert($0.path).inserted }
 
         for trace in chosen {
             if AppUninstall.needsAdmin(path: trace.path, kind: trace.kind) {
@@ -1237,8 +1238,8 @@ final class UninstallController: ObservableObject {
         // Everything that needs an administrator goes in ONE authorised step, and
         // still into the trash rather than to /dev/null.
         if !admin.isEmpty {
-            let movable = admin.filter(AppUninstall.adminMovable)
-            outcome.failed.append(contentsOf: admin.filter { !AppUninstall.adminMovable(path: $0) })
+            let movable = admin.filter { AppUninstall.adminMovable(path: $0, resolvingFolder: resolve) }
+            outcome.failed.append(contentsOf: admin.filter { !movable.contains($0) })
             let moved = movable.isEmpty ? [] : asAdmin(movable)
             for path in movable {
                 if moved.contains(path) {
@@ -1312,7 +1313,7 @@ final class UninstallController: ObservableObject {
     /// hide the ones that went through.
     private nonisolated static func moveWithAdmin(_ paths: [String]) -> Set<String> {
         // Defence in depth: system locations and root-owned app bundles only.
-        let system = paths.filter(AppUninstall.adminMovable)
+        let system = paths.filter { AppUninstall.adminMovable(path: $0, resolvingFolder: AppUninstall.realFolder) }
         guard !system.isEmpty, system.count == paths.count else { return [] }
 
         let temp = FileManager.default.temporaryDirectory

@@ -489,7 +489,7 @@ final class PrompterPanelView: NSView {
             let center = CGPoint(x: cx + ix * radius, y: cy + iy * radius)
             let middle = atan2(-iy, -ix), half = CGFloat.pi * Self.gripSweep / 2
             let path = CGMutablePath()
-            path.addArc(center: center, radius: radius - m, startAngle: middle - half,
+            path.addArc(center: center, radius: max(0, radius - m), startAngle: middle - half,
                         endAngle: middle + half, clockwise: false)
             grip.frame = decor.bounds
             grip.path = path

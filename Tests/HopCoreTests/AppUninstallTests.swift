@@ -173,6 +173,16 @@ final class AppUninstallTests: XCTestCase {
         XCTAssertFalse(AppUninstall.adminMovable(path: "/Applications//X.app"))
     }
 
+    func testALinkedFolderCannotLeadTheAdministratorIntoAnotherBundle() {
+        let links = ["/Applications/Vendor/link": "/Applications/Other.app/Contents/Library/LoginItems",
+                     "/var/db/receipts": "/private/var/db/receipts"]
+        let resolve = { (folder: String) in links[folder] ?? folder }
+        XCTAssertFalse(AppUninstall.adminMovable(path: "/Applications/Vendor/link/Helper.app", resolvingFolder: resolve))
+        XCTAssertTrue(AppUninstall.adminMovable(path: "/Applications/Vendor/Tool.app", resolvingFolder: resolve))
+        XCTAssertTrue(AppUninstall.adminMovable(path: "/var/db/receipts/x.bom", resolvingFolder: resolve))
+        XCTAssertFalse(AppUninstall.adminMovable(path: "/Applications/Gone/X.app", resolvingFolder: { _ in nil }))
+    }
+
     func testTheThingsWeCannotRemoveAreNamed() {
         XCTAssertEqual(Set(AppUninstall.Remainder.allCases.map(\.rawValue)),
                        ["spotlight", "systemLogs", "keychain", "systemExtension"],
