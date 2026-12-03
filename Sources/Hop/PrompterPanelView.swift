@@ -338,7 +338,7 @@ final class PrompterPanelView: NSView {
         card.removeFromSuperview()
         switch look.style {
         case .glass:
-            card = PrompterPlate(tint: tint, radius: 20, blur: CGFloat(look.blurRadius), hairline: edge.hairline, sheen: edge.sheen)
+            card = PrompterPlate(tint: tint, radius: Self.glassRadius, blur: CGFloat(look.blurRadius), hairline: edge.hairline, sheen: edge.sheen)
         case .island:
             card = PrompterPlate(tint: .clear, radius: 0)
             card.isHidden = true
@@ -477,21 +477,32 @@ final class PrompterPanelView: NSView {
 
     private var rightBottomGrips: Bool { gripHandles.contains(.bottomRight) }
 
-    /// Three short diagonals in the corner, inside the corner's grab square.
+    /// One short arc that follows the corner's own rounding, inside the corner's grab square.
     private func layoutGrips(_ rect: NSRect) {
         let active = Set(gripHandles), m = Self.gripMargin
         for (handle, grip) in grips {
             grip.isHidden = !active.contains(handle)
             guard active.contains(handle) else { continue }
+            let radius = gripRadius(handle)
             let cx = handle.isRight ? rect.maxX : rect.minX, cy = handle.isTop ? rect.maxY : rect.minY
             let ix: CGFloat = handle.isRight ? -1 : 1, iy: CGFloat = handle.isTop ? -1 : 1
+            let center = CGPoint(x: cx + ix * radius, y: cy + iy * radius)
+            let middle = atan2(-iy, -ix), half = CGFloat.pi * Self.gripSweep / 2
             let path = CGMutablePath()
-            for d: CGFloat in [4, 8, 12] {
-                path.move(to: CGPoint(x: cx + ix * (m + d), y: cy + iy * m))
-                path.addLine(to: CGPoint(x: cx + ix * m, y: cy + iy * (m + d)))
-            }
+            path.addArc(center: center, radius: radius - m, startAngle: middle - half,
+                        endAngle: middle + half, clockwise: false)
             grip.frame = decor.bounds
             grip.path = path
+        }
+    }
+
+    static let gripSweep: CGFloat = 0.3
+    static let glassRadius: CGFloat = 20
+
+    private func gripRadius(_ handle: PrompterResize.Handle) -> CGFloat {
+        switch look.style {
+        case .glass: return Self.glassRadius
+        case .island: return PrompterGeometry.cornerRadius
         }
     }
 

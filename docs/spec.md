@@ -4636,7 +4636,9 @@ card" below). It is not in `hiddenOnFirstRun`.
   (Anton, 2026-12-03). It was grey since the plate moved under the card (`ccc00f05`): a 78 % black tint over a
   blur of whatever is behind it, where before it lay over the black card. Now `PrompterPanelView.controlsTint`
   is 94 % black and `controlsInk` is white whatever the text tone.
-- **Resize grip.** While the pointer is over the card, each corner that resizes shows three short diagonals
+- **Resize grip.** While the pointer is over the card, each corner that resizes shows one short arc
+  that follows the corner's own rounding (radius 20 on glass, 26 on the island, 0.3 π sweep, 1.5 pt; three
+  diagonals were too heavy, Anton 03.12.2026)
   (`PrompterPanelView.layoutGrips`, vector layers, fade 0.16 s with the controls, hidden otherwise so a stream
   never shows it). A card that hangs from the notch has the two bottom corners; a floating one only the corners on
   its free sides (`PrompterResize.handles`). The marks sit inside the 22 pt corner grab square; the side progress
