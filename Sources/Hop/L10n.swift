@@ -103,7 +103,7 @@ enum L10nKey: String, CaseIterable {
     case notifTorrentSeedingFinished
     case aboutTitle, aboutTimer, aboutAwake, aboutSystem, aboutFooter, aboutProductPage, aboutSupport
     case aboutHowTitle, aboutHowBody
-    case news25Cooling, news25Lid, news25Clipboard, news26Plugins, featurePrompterTitle, featurePrompterBody, news26Steady, news26Fixes
+    case news25Cooling, news25Lid, news25Clipboard, news26Plugins, featurePrompterTitle, featurePrompterBody, featureTry, news26Steady, news26Fixes
     case prompterLabel, purposePrompter, docPrompterFull
     case hardwareUpdateService, hardwareUpdateNeeded, hardwareUpdateWaiting
     case coolingCurrent, coolingRange, coolingTarget, coolingRPM, coolingRPMHint, coolingApplying, coolingFanless, coolingReadFailed, coolingFrom, coolingFullAt, coolingInvalidCurve, hardwareCopyDiagnostics, coolingRetry
@@ -941,6 +941,7 @@ enum L10n {
     private static let enTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .en),
             .featurePrompterTitle: "new module: prompter",
+            .featureTry: "try it",
             .featurePrompterBody: patchNewsText("shows text to read over your screen while you stream or present", lang: .en),
             .news26Steady: release26Text(.en)[1],
             .news26Fixes: release26Text(.en)[2],
@@ -1876,6 +1877,7 @@ enum L10n {
     private static let ruTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ru),
             .featurePrompterTitle: "новый модуль: суфлёр",
+            .featureTry: "попробовать",
             .featurePrompterBody: patchNewsText("выводит текст для чтения поверх экрана во время трансляции или презентации", lang: .ru),
             .news26Steady: release26Text(.ru)[1],
             .news26Fixes: release26Text(.ru)[2],
@@ -2811,6 +2813,7 @@ enum L10n {
     private static let deTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .de),
             .featurePrompterTitle: "neues modul: teleprompter",
+            .featureTry: "ausprobieren",
             .featurePrompterBody: patchNewsText("zeigt text zum ablesen über dem bildschirm, während du streamst oder präsentierst", lang: .de),
             .news26Steady: release26Text(.de)[1],
             .news26Fixes: release26Text(.de)[2],
@@ -3746,6 +3749,7 @@ enum L10n {
     private static let esTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .es),
             .featurePrompterTitle: "nuevo módulo: teleprompter",
+            .featureTry: "probar",
             .featurePrompterBody: patchNewsText("muestra texto para leer sobre la pantalla mientras transmites o presentas", lang: .es),
             .news26Steady: release26Text(.es)[1],
             .news26Fixes: release26Text(.es)[2],
@@ -4681,6 +4685,7 @@ enum L10n {
     private static let ptTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .pt),
             .featurePrompterTitle: "novo módulo: teleprompter",
+            .featureTry: "experimentar",
             .featurePrompterBody: patchNewsText("mostra texto para ler sobre o ecrã durante uma transmissão ou apresentação", lang: .pt),
             .news26Steady: release26Text(.pt)[1],
             .news26Fixes: release26Text(.pt)[2],
@@ -5616,6 +5621,7 @@ enum L10n {
     private static let frTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .fr),
             .featurePrompterTitle: "nouveau module : prompteur",
+            .featureTry: "essayer",
             .featurePrompterBody: patchNewsText("affiche un texte à lire par-dessus l’écran pendant un direct ou une présentation", lang: .fr),
             .news26Steady: release26Text(.fr)[1],
             .news26Fixes: release26Text(.fr)[2],
@@ -6551,6 +6557,7 @@ enum L10n {
     private static let itTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .it),
             .featurePrompterTitle: "nuovo modulo: teleprompter",
+            .featureTry: "prova",
             .featurePrompterBody: patchNewsText("mostra un testo da leggere sopra lo schermo durante una diretta o una presentazione", lang: .it),
             .news26Steady: release26Text(.it)[1],
             .news26Fixes: release26Text(.it)[2],
@@ -7486,6 +7493,7 @@ enum L10n {
     private static let zhTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .zh),
             .featurePrompterTitle: "新模块：提词器",
+            .featureTry: "试试",
             .featurePrompterBody: patchNewsText("直播或演示时，在屏幕上方显示供朗读的文字", lang: .zh),
             .news26Steady: release26Text(.zh)[1],
             .news26Fixes: release26Text(.zh)[2],
@@ -8412,6 +8420,7 @@ enum L10n {
     private static let jaTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ja),
             .featurePrompterTitle: "新モジュール：プロンプター",
+            .featureTry: "試す",
             .featurePrompterBody: patchNewsText("配信やプレゼン中に、読み上げ用のテキストを画面の上に表示します", lang: .ja),
             .news26Steady: release26Text(.ja)[1],
             .news26Fixes: release26Text(.ja)[2],
@@ -9344,6 +9353,7 @@ enum L10n {
     private static let nlTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .nl),
             .featurePrompterTitle: "nieuwe module: prompter",
+            .featureTry: "proberen",
             .featurePrompterBody: patchNewsText("toont tekst om voor te lezen boven je scherm tijdens een stream of presentatie", lang: .nl),
             .news26Steady: release26Text(.nl)[1],
             .news26Fixes: release26Text(.nl)[2],
@@ -10295,6 +10305,7 @@ enum L10n {
     private static let koTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ko),
             .featurePrompterTitle: "새 모듈: 프롬프터",
+            .featureTry: "써 보기",
             .featurePrompterBody: patchNewsText("방송이나 발표 중에 화면 위에 읽을 텍스트를 띄웁니다", lang: .ko),
             .news26Steady: release26Text(.ko)[1],
             .news26Fixes: release26Text(.ko)[2],
@@ -11227,6 +11238,7 @@ enum L10n {
     private static let thTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .th),
             .featurePrompterTitle: "โมดูลใหม่: พรอมพ์เตอร์",
+            .featureTry: "ลองใช้",
             .featurePrompterBody: patchNewsText("แสดงข้อความให้อ่านทับบนหน้าจอระหว่างสตรีมหรือนำเสนอ", lang: .th),
             .news26Steady: release26Text(.th)[1],
             .news26Fixes: release26Text(.th)[2],
@@ -12178,6 +12190,7 @@ enum L10n {
     private static let viTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .vi),
             .featurePrompterTitle: "mô-đun mới: máy nhắc chữ",
+            .featureTry: "thử ngay",
             .featurePrompterBody: patchNewsText("hiện văn bản để đọc ngay trên màn hình khi bạn phát trực tiếp hoặc thuyết trình", lang: .vi),
             .news26Steady: release26Text(.vi)[1],
             .news26Fixes: release26Text(.vi)[2],
@@ -13129,6 +13142,7 @@ enum L10n {
     private static let hiTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .hi),
             .featurePrompterTitle: "नया मॉड्यूल: प्रॉम्प्टर",
+            .featureTry: "आज़माएँ",
             .featurePrompterBody: patchNewsText("लाइव स्ट्रीम या प्रेज़ेंटेशन के दौरान स्क्रीन के ऊपर पढ़ने के लिए टेक्स्ट दिखाता है", lang: .hi),
             .news26Steady: release26Text(.hi)[1],
             .news26Fixes: release26Text(.hi)[2],
@@ -14080,6 +14094,7 @@ enum L10n {
     private static let idTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .id),
             .featurePrompterTitle: "modul baru: prompter",
+            .featureTry: "coba",
             .featurePrompterBody: patchNewsText("menampilkan teks untuk dibaca di atas layar saat siaran atau presentasi", lang: .id),
             .news26Steady: release26Text(.id)[1],
             .news26Fixes: release26Text(.id)[2],
@@ -15031,6 +15046,7 @@ enum L10n {
     private static let trTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .tr),
             .featurePrompterTitle: "yeni modül: prompter",
+            .featureTry: "dene",
             .featurePrompterBody: patchNewsText("yayın ya da sunum sırasında ekranın üstünde okunacak metni gösterir", lang: .tr),
             .news26Steady: release26Text(.tr)[1],
             .news26Fixes: release26Text(.tr)[2],
@@ -15982,6 +15998,7 @@ enum L10n {
     private static let plTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .pl),
             .featurePrompterTitle: "nowy moduł: prompter",
+            .featureTry: "wypróbuj",
             .featurePrompterBody: patchNewsText("pokazuje tekst do czytania nad ekranem podczas transmisji lub prezentacji", lang: .pl),
             .news26Steady: release26Text(.pl)[1],
             .news26Fixes: release26Text(.pl)[2],
@@ -16933,6 +16950,7 @@ enum L10n {
     private static let arTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ar),
             .featurePrompterTitle: "وحدة جديدة: الملقّن",
+            .featureTry: "جرّب",
             .featurePrompterBody: patchNewsText("تعرض نصًا للقراءة فوق الشاشة أثناء البث أو العرض التقديمي", lang: .ar),
             .news26Steady: release26Text(.ar)[1],
             .news26Fixes: release26Text(.ar)[2],
@@ -17943,6 +17961,7 @@ enum L10n {
     private static let heTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .he),
             .featurePrompterTitle: "מודול חדש: טלפרומפטר",
+            .featureTry: "לנסות",
             .featurePrompterBody: patchNewsText("מציג טקסט לקריאה מעל המסך בזמן שידור או מצגת", lang: .he),
             .news26Steady: release26Text(.he)[1],
             .news26Fixes: release26Text(.he)[2],
@@ -18953,6 +18972,7 @@ enum L10n {
     private static let faTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .fa),
             .featurePrompterTitle: "ماژول تازه: تله‌پرامپتر",
+            .featureTry: "امتحان کن",
             .featurePrompterBody: patchNewsText("هنگام پخش زنده یا ارائه، متنی برای خواندن روی صفحه نشان می‌دهد", lang: .fa),
             .news26Steady: release26Text(.fa)[1],
             .news26Fixes: release26Text(.fa)[2],
@@ -19963,6 +19983,7 @@ enum L10n {
     private static let urTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ur),
             .featurePrompterTitle: "نیا ماڈیول: پرامپٹر",
+            .featureTry: "آزمائیں",
             .featurePrompterBody: patchNewsText("لائیو نشریے یا پریزنٹیشن کے دوران اسکرین کے اوپر پڑھنے کے لیے متن دکھاتا ہے", lang: .ur),
             .news26Steady: release26Text(.ur)[1],
             .news26Fixes: release26Text(.ur)[2],
@@ -20973,6 +20994,7 @@ enum L10n {
     private static let srTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .sr),
             .featurePrompterTitle: "нови модул: телепромптер",
+            .featureTry: "испробај",
             .featurePrompterBody: patchNewsText("приказује текст за читање преко екрана током стримовања или презентације", lang: .sr),
             .news26Steady: release26Text(.sr)[1],
             .news26Fixes: release26Text(.sr)[2],
