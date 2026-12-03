@@ -982,6 +982,9 @@ struct PanelView: View {
                 case nil: EmptyView()
                 }
             }
+            // The live panel measures its chrome without a height proposal, which
+            // collapses a GeometryReader; the snapshot renderer never does.
+            .frame(height: (panelWidth - 2 * 14 - 2 * 12) / PrompterArt.aspect)
             .clipShape(RoundedRectangle(cornerRadius: 7))
             Text(t(ann.title))
                 .font(Theme.mono(13, weight: .semibold))
