@@ -1209,6 +1209,8 @@ final class UninstallController: ObservableObject {
 
         var outcome = TrashOutcome()
         var admin: [String] = []
+        var seen = Set<String>()
+        let chosen = chosen.filter { seen.insert($0.path).inserted }
 
         for trace in chosen {
             if AppUninstall.needsAdmin(path: trace.path, kind: trace.kind) {
@@ -1221,10 +1223,10 @@ final class UninstallController: ObservableObject {
                 outcome.bytes += trace.bytes
             } catch {
                 Self.log.error("trash failed: \(trace.path, privacy: .public)")
-                let refused = Self.isPermissionRefusal(error)
-                if refused && AppUninstall.retriesAsAdmin(path: trace.path, kind: trace.kind) {
+                if Self.isPermissionRefusal(error, posix: true)
+                    && AppUninstall.retriesAsAdmin(path: trace.path, kind: trace.kind) {
                     admin.append(trace.path)
-                } else if refused {
+                } else if Self.isPermissionRefusal(error, posix: false) {
                     outcome.protected.append(trace.path)
                 } else {
                     outcome.failed.append(trace.path)
@@ -1235,10 +1237,10 @@ final class UninstallController: ObservableObject {
         // Everything that needs an administrator goes in ONE authorised step, and
         // still into the trash rather than to /dev/null.
         if !admin.isEmpty {
-            var unique: [String] = []
-            for path in admin where !unique.contains(path) { unique.append(path) }
-            let moved = asAdmin(unique)
-            for path in unique {
+            let movable = admin.filter(AppUninstall.adminMovable)
+            outcome.failed.append(contentsOf: admin.filter { !AppUninstall.adminMovable(path: $0) })
+            let moved = movable.isEmpty ? [] : asAdmin(movable)
+            for path in movable {
                 if moved.contains(path) {
                     outcome.trashed += 1
                     outcome.bytes += chosen.first { $0.path == path }?.bytes ?? 0
@@ -1250,12 +1252,12 @@ final class UninstallController: ObservableObject {
         return outcome
     }
 
-    nonisolated static func isPermissionRefusal(_ error: Error) -> Bool {
+    nonisolated static func isPermissionRefusal(_ error: Error, posix: Bool) -> Bool {
         var current: NSError? = error as NSError
         while let e = current {
             if e.domain == NSCocoaErrorDomain,
                e.code == NSFileWriteNoPermissionError || e.code == NSFileReadNoPermissionError { return true }
-            if e.domain == NSPOSIXErrorDomain, e.code == Int(EPERM) || e.code == Int(EACCES) { return true }
+            if posix, e.domain == NSPOSIXErrorDomain, e.code == Int(EPERM) || e.code == Int(EACCES) { return true }
             current = e.userInfo[NSUnderlyingErrorKey] as? NSError
         }
         return false

@@ -231,14 +231,14 @@ public enum AppUninstall {
     }
 
     /// The only paths the administrator step accepts. In /Applications that is a
-    /// top-level bundle or one a folder deep, never a bundle nested in another app.
+    /// bundle at any folder depth, never a bundle nested in another app.
     public static func adminMovable(path: String) -> Bool {
         let parts = path.split(separator: "/", omittingEmptySubsequences: false)
         guard !parts.contains(".."), !parts.contains(".") else { return false }
         if ["/Library/", "/var/db/receipts/", "/Users/Shared/"].contains(where: path.hasPrefix) {
             return true
         }
-        guard parts.first == "", parts.count >= 3, parts.count <= 4, parts[1] == "Applications",
+        guard parts.first == "", parts.count >= 3, parts[1] == "Applications",
               parts.last?.hasSuffix(".app") == true, parts.last != ".app" else { return false }
         return !parts.dropFirst(2).dropLast().contains { $0.isEmpty || $0.hasSuffix(".app") }
     }

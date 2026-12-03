@@ -60,4 +60,27 @@ final class UninstallPermissionRouteTests: XCTestCase {
         XCTAssertEqual(outcome.trashed, 1)
         XCTAssertEqual(outcome.bytes, 7)
     }
+
+    func testALockedLibraryFileIsAFailureNotAFullDiskAccessRequest() {
+        let file = "/Users/t/Library/Application Support/X/locked"
+        let posix = NSError(domain: NSCocoaErrorDomain, code: NSFileWriteUnknownError,
+                            userInfo: [NSUnderlyingErrorKey: NSError(domain: NSPOSIXErrorDomain, code: Int(EPERM))])
+        let outcome = UninstallController.removeFromDisk(
+            [trace(file, .support, bytes: 1)], trash: { _ in throw posix }, asAdmin: { _ in
+                XCTFail("a user file never goes to root"); return [] })
+        XCTAssertEqual(outcome.failed, [file])
+        XCTAssertTrue(outcome.protected.isEmpty)
+    }
+
+    func testAPathTheAdministratorStepRefusesFailsAloneAndTheRestStillMoves() {
+        let daemon = "/Library/Application Support/X"
+        let odd = "/var/db/x"
+        var asked: [String] = []
+        let outcome = UninstallController.removeFromDisk(
+            [trace(daemon, .systemSupport, bytes: 2), trace(odd, .receipt, bytes: 3)],
+            trash: { _ in }, asAdmin: { paths in asked = paths; return Set(paths) })
+        XCTAssertEqual(asked, [daemon])
+        XCTAssertEqual(outcome.trashed, 1)
+        XCTAssertEqual(outcome.failed, [odd])
+    }
 }

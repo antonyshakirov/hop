@@ -165,6 +165,7 @@ final class AppUninstallTests: XCTestCase {
         XCTAssertFalse(AppUninstall.adminMovable(path: "/System/Applications/Notes.app"))
         XCTAssertFalse(AppUninstall.adminMovable(path: "/Users/t/Documents"))
         XCTAssertTrue(AppUninstall.adminMovable(path: "/Applications/Utilities/Tool.app"))
+        XCTAssertTrue(AppUninstall.adminMovable(path: "/Applications/Vendor Suite/Utilities/Tool.app"))
         XCTAssertFalse(AppUninstall.adminMovable(path: "/Applications/Other.app/Contents/Library/LoginItems/X.app"),
                        "a helper inside another app is never moved out by root")
         XCTAssertFalse(AppUninstall.adminMovable(path: "/Applications/Other.app/X.app"))
