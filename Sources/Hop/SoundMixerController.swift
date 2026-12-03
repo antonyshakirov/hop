@@ -203,8 +203,9 @@ final class SoundMixerController: ObservableObject {
         // WORKAROUND: the stale-input cleanup destroys a device by its fixed UID, so it stays on main,
         // ordered with publishing the input; off main it could remove a just-created Hop Mix input.
         if clean, #available(macOS 14.2, *) { SoundProcessTap.cleanStaleVirtualInput() }
+        let scan = SoundMixerScanQueue.submit { scanner(clean) }
         Task { [weak self] in
-            let result = await SoundMixerScanQueue.run { scanner(clean) }
+            let result = await scan.value
             guard let self, self.generation == token, self.starting else { return }
             self.record(result, sequence: sequence)
             if sequence > self.appliedRefresh {
@@ -263,8 +264,9 @@ final class SoundMixerController: ObservableObject {
             inventoryScanning = true
             scanSequence += 1
             let sequence = scanSequence
+            let scan = SoundMixerScanQueue.submit { scanner(false) }
             Task { [weak self] in
-                let result = await SoundMixerScanQueue.run { scanner(false) }
+                let result = await scan.value
                 self?.inventoryScanning = false
                 self?.record(result, sequence: sequence)
             }
@@ -290,8 +292,9 @@ final class SoundMixerController: ObservableObject {
         let sequence = scanSequence
         latestRefresh = sequence
         if cleanStale, #available(macOS 14.2, *) { SoundProcessTap.cleanStaleVirtualInput() }
+        let scan = SoundMixerScanQueue.submit { scanner(cleanStale) }
         Task { [weak self] in
-            let result = await SoundMixerScanQueue.run { scanner(cleanStale) }
+            let result = await scan.value
             guard let self else { return }
             self.record(result, sequence: sequence)
             guard sequence == self.latestRefresh, sequence > self.appliedRefresh, self.enabled() else { return }
