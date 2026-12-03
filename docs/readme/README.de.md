@@ -4,6 +4,13 @@
 
 # Hop
 
+**2.6.0**
+
+- Neues Modul Teleprompter: zeigt Text zum Ablesen über dem Bildschirm, während du streamst oder präsentierst.
+- Fehler bei geschlossenem Deckel und Kühlung behoben.
+- Die Deinstallation entfernt Apps aus dem App Store: Hop fragt nach dem Administratorpasswort statt nach Festplattenvollzugriff.
+- Weitere kleine Fehler behoben.
+
 **2.5.10**
 
 - Der Deckelmodus bleibt an, wenn du den Deckel wieder öffnest, egal wie lange er zu war.

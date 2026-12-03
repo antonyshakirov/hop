@@ -4,6 +4,13 @@
 
 # Hop
 
+**2.6.0**
+
+- Yeni prompter modülü: yayın ya da sunum sırasında ekranın üstünde okunacak metni gösterir.
+- Kapak kapalı modu ve soğutma hataları düzeltildi.
+- Kaldırıcı App Store uygulamalarını da siliyor: Tam Disk Erişimi yerine yönetici parolasını soruyor.
+- Diğer küçük hatalar düzeltildi.
+
 **2.5.10**
 
 - Kapak ne kadar uzun süre kapalı kalmış olursa olsun, yeniden açtığınızda kapak modu açık kalır.

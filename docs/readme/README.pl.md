@@ -4,6 +4,13 @@
 
 # Hop
 
+**2.6.0**
+
+- Nowy moduł prompter: pokazuje tekst do czytania nad ekranem podczas transmisji lub prezentacji.
+- Poprawiono błędy zamkniętej pokrywy i chłodzenia.
+- Deinstalator usuwa aplikacje z App Store: prosi o hasło administratora zamiast pełnego dostępu do dysku.
+- Poprawiono inne drobne błędy.
+
 **2.5.10**
 
 - Tryb klapy pozostaje włączony po ponownym otwarciu klapy, niezależnie od tego, jak długo była zamknięta.

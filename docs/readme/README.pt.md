@@ -4,6 +4,13 @@
 
 # Hop
 
+**2.6.0**
+
+- Novo módulo teleprompter: mostra texto para ler sobre o ecrã durante uma transmissão ou apresentação.
+- Erros corrigidos da tampa fechada e do arrefecimento.
+- O desinstalador remove apps da App Store: pede a palavra-passe de administrador em vez do acesso total ao disco.
+- Outros pequenos erros corrigidos.
+
 **2.5.10**
 
 - O modo tampa continua ligado quando você abre a tampa de novo, não importa quanto tempo ela ficou fechada.
