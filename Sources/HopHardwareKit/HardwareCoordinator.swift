@@ -113,6 +113,18 @@ public final class HardwareCoordinator {
         } catch { reason = error as? HardwareReason ?? .restoreFailed }
     }
 
+    /// Recovers a record left by an older build of this application in a journal it no longer uses:
+    /// restores overrides, drops this application's own maintenance marker, clears an empty record.
+    /// Returns nil when finished, `.busy` when another process holds the lock, else the failure.
+    public func recoverForeignJournal() -> HardwareReason? {
+        do {
+            try acquire()
+            if recovery.maintenance?.application == application { recovery.maintenance = nil; maintenance = nil }
+            try restore(reason: .disconnected)
+            return nil
+        } catch { journal.release(); locked = false; return error as? HardwareReason ?? .restoreFailed }
+    }
+
     public func tick() {
         if configuration == nil {
             if !locked && (reason == .busy || maintenance != nil) { recoverAtLaunch() }

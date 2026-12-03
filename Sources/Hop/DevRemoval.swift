@@ -86,10 +86,10 @@ enum DevRemoval {
     private static func removeHardwareService() async throws -> String? {
         let service = SystemCoolingService()
         switch await service.readState() {
-        case .missing: return "not registered"
+        case .missing: return journalNote("not registered")
         case .enabled:
-            // The journal is shared with Hop.app: only a read, then Hop Dev's own marker is cleared,
-            // because nobody could clear it after the removal and Hop's service would stay busy.
+            // Hop Dev has its own journal: only a read, then its own maintenance marker is cleared,
+            // because nobody could clear it after the removal.
             // A service that cannot be reached is still unregistered; stopping it restores what it changed.
             guard let status = try? await service.request(.init(.status)) else { break }
             guard !status.active, !status.restorationPending else { throw HardwareReason.busy }
@@ -100,7 +100,14 @@ enum DevRemoval {
         case .approval, .unavailable: break
         }
         if await service.readState() != .missing { try await service.unregister() }
-        return nil
+        // Nothing unprivileged can delete the root-owned journal directory, so say so instead of failing.
+        return journalNote(nil)
+    }
+
+    private static func journalNote(_ result: String?) -> String? {
+        let journal = DevBuildFootprint.hardwareJournal
+        guard FileManager.default.fileExists(atPath: journal) else { return result }
+        return "\(result ?? "unregistered"); root-owned \(journal) is left, delete it with sudo rm -r"
     }
 
     private static func removeFilterExtension() async throws -> String? {

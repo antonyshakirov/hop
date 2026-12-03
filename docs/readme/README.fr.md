@@ -4,6 +4,13 @@
 
 # Hop
 
+**2.6.0**
+
+- Nouveau module prompteur : affiche un texte à lire par-dessus l’écran pendant un direct ou une présentation.
+- Erreurs corrigées : capot fermé, refroidissement.
+- Le désinstalleur supprime les apps de l’App Store : il demande le mot de passe administrateur au lieu de l’accès complet au disque.
+- Autres petites erreurs corrigées.
+
 **2.5.10**
 
 - Le mode capot reste actif quand vous rouvrez le capot, quelle que soit la durée de fermeture.

@@ -6,7 +6,7 @@
 <key>MachServices</key><dict><key>com.antonshakirov.minimo.hardware</key><true/></dict>
 <key>RunAtLoad</key><true/>
 <key>KeepAlive</key><true/>
-<key>ProcessType</key><string>Background</string>
+<key>ProcessType</key><string>Standard</string>
 <key>UserName</key><string>root</string>
 <key>AssociatedBundleIdentifiers</key><array><string>com.antonshakirov.minimo</string></array>
 </dict></plist>

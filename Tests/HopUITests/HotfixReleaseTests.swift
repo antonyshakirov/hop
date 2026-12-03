@@ -38,18 +38,20 @@ final class HotfixReleaseTests: XCTestCase {
         let suite = "release-preview-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        defaults.set(true, forKey: "newsSeen.2.5.3")
-        defaults.set(4, forKey: "newsShown.2.5.3")
-        defaults.set(Date(timeIntervalSince1970: 1), forKey: "newsFirstShown.2.5.3")
+        defaults.set(true, forKey: "newsSeen.2.6")
+        defaults.set(4, forKey: "newsShown.2.6")
+        defaults.set(Date(timeIntervalSince1970: 1), forKey: "newsFirstShown.2.6")
         defaults.set(true, forKey: "newsSeen.2.5")
+        defaults.set(true, forKey: "newsSeen.2.5.3")
         defaults.set(true, forKey: "newsSeen.2.4.5")
         defaults.set("de", forKey: SettingsKey.appLanguage)
         defaults.set("preserved", forKey: SettingsKey.panelTabs)
         PanelView.prepareLatestReleasePreview(defaults)
-        XCTAssertFalse(defaults.bool(forKey: "newsSeen.2.5.3"))
-        XCTAssertEqual(defaults.integer(forKey: "newsShown.2.5.3"), 0)
-        XCTAssertNil(defaults.object(forKey: "newsFirstShown.2.5.3"))
+        XCTAssertFalse(defaults.bool(forKey: "newsSeen.2.6"))
+        XCTAssertEqual(defaults.integer(forKey: "newsShown.2.6"), 0)
+        XCTAssertNil(defaults.object(forKey: "newsFirstShown.2.6"))
         XCTAssertTrue(defaults.bool(forKey: "newsSeen.2.5"))
+        XCTAssertTrue(defaults.bool(forKey: "newsSeen.2.5.3"))
         XCTAssertTrue(defaults.bool(forKey: "newsSeen.2.4.5"))
         XCTAssertEqual(defaults.string(forKey: SettingsKey.appLanguage), "de")
         XCTAssertEqual(defaults.string(forKey: SettingsKey.panelTabs), "preserved")
@@ -128,7 +130,7 @@ final class HotfixReleaseTests: XCTestCase {
     func testTheMinorReleaseHasItsCard() {
         XCTAssertTrue(L10n.t(.docNews, .en).contains("2.4.0 – "))
         XCTAssertTrue(PanelView.releaseCardIDs.contains("2.4"))
-        XCTAssertEqual(ReleaseNews.preparing(notes: L10n.t(.docNews, .en), cards: PanelView.releaseCardIDs), "2.5.10")
+        XCTAssertEqual(ReleaseNews.preparing(notes: L10n.t(.docNews, .en), cards: PanelView.releaseCardIDs), "2.6.0")
         XCTAssertTrue(L10n.t(.docNews, .en).contains("2.3.0 – "))
         XCTAssertTrue(PanelView.releaseCardIDs.contains("2.3"))
     }
@@ -154,7 +156,7 @@ final class HotfixReleaseTests: XCTestCase {
         XCTAssertTrue(PanelView.releaseCardIDs.contains("2.2"))
     }
     func testPatch253HasItsCardAndLocalizedNotesInEveryLanguage() {
-        XCTAssertEqual(PanelView.releaseCardIDs.last, "2.5.3")
+        XCTAssertTrue(PanelView.releaseCardIDs.contains("2.5.3"))
         for lang in AppLanguage.allCases {
             let notes = L10n.t(.docNews, lang)
             XCTAssertTrue(notes.contains("2.5.3 – 2026-11-18"), lang.rawValue)
@@ -163,7 +165,7 @@ final class HotfixReleaseTests: XCTestCase {
     }
 
     func testPatch254HasLocalizedBatteryNotesWithoutAnotherFeatureCard() {
-        XCTAssertEqual(PanelView.releaseCardIDs.last, "2.5.3")
+        XCTAssertTrue(PanelView.releaseCardIDs.contains("2.5.3"))
         for lang in AppLanguage.allCases {
             let notes = L10n.t(.docNews, lang)
             XCTAssertTrue(notes.contains("2.5.4 – 2026-11-18"), lang.rawValue)
@@ -172,7 +174,7 @@ final class HotfixReleaseTests: XCTestCase {
     }
 
     func testPatch255HasLocalizedNotesWithoutAnotherFeatureCard() {
-        XCTAssertEqual(PanelView.releaseCardIDs.last, "2.5.3")
+        XCTAssertTrue(PanelView.releaseCardIDs.contains("2.5.3"))
         for lang in AppLanguage.allCases {
             let notes = L10n.t(.docNews, lang)
             XCTAssertTrue(notes.contains("2.5.5 – 2026-11-18"), lang.rawValue)
@@ -181,7 +183,7 @@ final class HotfixReleaseTests: XCTestCase {
     }
 
     func testPatch256HasLocalizedNotesWithoutAnotherFeatureCard() {
-        XCTAssertEqual(PanelView.releaseCardIDs.last, "2.5.3")
+        XCTAssertTrue(PanelView.releaseCardIDs.contains("2.5.3"))
         for lang in AppLanguage.allCases {
             let notes = L10n.t(.docNews, lang)
             XCTAssertTrue(notes.contains("2.5.6 – 2026-11-18"), lang.rawValue)
@@ -190,7 +192,7 @@ final class HotfixReleaseTests: XCTestCase {
     }
 
     func testPatch257HasLocalizedNotesWithoutAnotherFeatureCard() {
-        XCTAssertEqual(PanelView.releaseCardIDs.last, "2.5.3")
+        XCTAssertTrue(PanelView.releaseCardIDs.contains("2.5.3"))
         for lang in AppLanguage.allCases {
             let notes = L10n.t(.docNews, lang)
             XCTAssertTrue(notes.contains("2.5.7 – 2026-11-23"), lang.rawValue)
@@ -199,7 +201,7 @@ final class HotfixReleaseTests: XCTestCase {
     }
 
     func testPatch258HasLocalizedNotesWithoutAnotherFeatureCard() {
-        XCTAssertEqual(PanelView.releaseCardIDs.last, "2.5.3")
+        XCTAssertTrue(PanelView.releaseCardIDs.contains("2.5.3"))
         for lang in AppLanguage.allCases {
             let notes = L10n.t(.docNews, lang)
             XCTAssertTrue(notes.contains("2.5.8 – 2026-11-24"), lang.rawValue)
@@ -208,7 +210,7 @@ final class HotfixReleaseTests: XCTestCase {
     }
 
     func testPatch259HasLocalizedNotesWithoutAnotherFeatureCard() {
-        XCTAssertEqual(PanelView.releaseCardIDs.last, "2.5.3")
+        XCTAssertTrue(PanelView.releaseCardIDs.contains("2.5.3"))
         for lang in AppLanguage.allCases {
             let notes = L10n.t(.docNews, lang)
             XCTAssertTrue(notes.contains("2.5.9 – 2026-11-25"), lang.rawValue)
@@ -217,11 +219,65 @@ final class HotfixReleaseTests: XCTestCase {
     }
 
     func testPatch2510HasLocalizedNotesWithoutAnotherFeatureCard() {
-        XCTAssertEqual(PanelView.releaseCardIDs.last, "2.5.3")
+        XCTAssertTrue(PanelView.releaseCardIDs.contains("2.5.3"))
         for lang in AppLanguage.allCases {
             let notes = L10n.t(.docNews, lang)
-            XCTAssertTrue(notes.hasPrefix("2.5.10 – 2026-11-30"), lang.rawValue)
+            XCTAssertTrue(notes.contains("2.5.10 – 2026-11-30"), lang.rawValue)
             for item in L10n.patch2510Text(lang) { XCTAssertTrue(notes.contains("• " + item), lang.rawValue) }
         }
+    }
+
+    func testRelease26HasItsCardAndNotesInEveryLanguage() {
+        XCTAssertEqual(PanelView.releaseCardIDs.last, "2.6")
+        for lang in AppLanguage.allCases {
+            let notes = L10n.t(.docNews, lang)
+            XCTAssertTrue(notes.hasPrefix("2.6.0 – 2026-12-03\n\n"), lang.rawValue)
+            let current = notes.components(separatedBy: "2.5.10 – ")[0]
+            XCTAssertEqual(current.components(separatedBy: "• ").count - 1, 3, lang.rawValue)
+            for item in L10n.release26Text(lang) { XCTAssertTrue(current.contains("• " + item), lang.rawValue) }
+            let first = lang == .en
+                ? "• new prompter module: shows text to read over your screen while you stream or present"
+                : "• новый модуль суфлёр: выводит текст для чтения поверх экрана во время трансляции или презентации"
+            // Short words are glued to the next one with no-break spaces.
+            let plain = current.replacingOccurrences(of: "\u{00A0}", with: " ")
+            if lang == .en || lang == .ru { XCTAssertTrue(plain.contains(first), lang.rawValue) }
+            for key in [L10nKey.news26Steady, .news26Fixes] {
+                XCTAssertTrue(current.contains("• " + L10n.t(key, lang)), lang.rawValue)
+            }
+        }
+    }
+
+    /// The prompter has its own picture card, which onboarding marks seen for a fresh install.
+    func testPrompterFeatureCardIsAnAnnouncementWithTextInEveryLanguage() {
+        XCTAssertTrue(PanelView.featureAnnouncementIDs.contains("prompter260"))
+        for lang in AppLanguage.allCases {
+            XCTAssertFalse(L10n.t(.featurePrompterTitle, lang).isEmpty, lang.rawValue)
+            XCTAssertFalse(L10n.t(.featurePrompterBody, lang).isEmpty, lang.rawValue)
+        }
+        XCTAssertEqual(L10n.t(.featurePrompterTitle, .ru), "новый модуль: суфлёр")
+        XCTAssertEqual(L10n.t(.news26Steady, .ru), L10n.release26Text(.ru)[1])
+        XCTAssertTrue(L10n.release26Text(.ru)[2].hasPrefix("исправлены"))
+    }
+
+    func testEarlyPrompterSeedIsUndoneOnce() throws {
+        let suite = "prompter-seed-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var tabs = PanelTabsModel.migrate(moduleOrder: ["timer", "system"])
+        tabs.ensure(modules: ["prompter"])
+        tabs.setHidden("prompter", hidden: true)
+        defaults.set(tabs.encoded(), forKey: SettingsKey.panelTabs)
+        defaults.set(true, forKey: "prompterIntroduced")
+        PanelView.undoPrompterSeed(defaults: defaults)
+        let after = try XCTUnwrap(PanelTabsModel.decode(defaults.string(forKey: SettingsKey.panelTabs) ?? ""))
+        XCTAssertFalse(after.isHidden("prompter"))
+        XCTAssertNil(defaults.object(forKey: "prompterIntroduced"))
+        // Switched off again by the user: the second launch leaves it alone.
+        var off = after
+        off.setHidden("prompter", hidden: true)
+        defaults.set(off.encoded(), forKey: SettingsKey.panelTabs)
+        PanelView.undoPrompterSeed(defaults: defaults)
+        let kept = try XCTUnwrap(PanelTabsModel.decode(defaults.string(forKey: SettingsKey.panelTabs) ?? ""))
+        XCTAssertTrue(kept.isHidden("prompter"))
     }
 }

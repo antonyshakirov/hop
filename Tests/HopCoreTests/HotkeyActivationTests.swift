@@ -5,12 +5,25 @@ import XCTest
 final class HotkeyActivationTests: XCTestCase {
 
     func testEveryActionIsRegistrable() {
-        let actions = HotkeyActivation.registrable(drawingLayerUp: true)
+        let actions = HotkeyActivation.registrable(drawingLayerUp: true, prompterExpanded: true)
         let expected = ModuleCatalog.modules.reduce(1) { $0 + $1.actions.count }
 
         XCTAssertEqual(actions.count, expected)
         XCTAssertTrue(actions.contains { $0.storageKey == "hotkey_timer" })
         XCTAssertTrue(actions.contains(ModuleCatalog.panelAction))
+    }
+
+    /// SPEC: docs/spec.md — "Prompter".
+    func testThePrompterTextKeysAreClaimedOnlyWhileItIsOpenInFull() {
+        let closed = HotkeyActivation.registrable()
+        XCTAssertTrue(closed.contains { $0.storageKey == "hotkey_prompter" }, "the prompter opens by its own key")
+        XCTAssertTrue(ModuleCatalog.prompterExpandedActions.isDisjoint(with: closed))
+
+        let open = HotkeyActivation.registrable(prompterExpanded: true)
+        XCTAssertTrue(ModuleCatalog.prompterExpandedActions.isSubset(of: open))
+
+        let off = HotkeyActivation.registrable(inactiveModules: ["prompter"], prompterExpanded: true)
+        XCTAssertFalse(off.contains { $0.storageKey.hasPrefix("hotkey_prompter") })
     }
 
     func testTheWindowZonesGoQuietTogether() {

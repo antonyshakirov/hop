@@ -103,10 +103,11 @@ enum L10nKey: String, CaseIterable {
     case notifTorrentSeedingFinished
     case aboutTitle, aboutTimer, aboutAwake, aboutSystem, aboutFooter, aboutProductPage, aboutSupport
     case aboutHowTitle, aboutHowBody
-    case news25Cooling, news25Lid, news25Clipboard, news26Plugins
+    case news25Cooling, news25Lid, news25Clipboard, news26Plugins, featurePrompterTitle, featurePrompterBody, featureTry, news26Steady, news26Fixes
+    case prompterLabel, purposePrompter, docPrompterFull
     case hardwareUpdateService, hardwareUpdateNeeded, hardwareUpdateWaiting
     case coolingCurrent, coolingRange, coolingTarget, coolingRPM, coolingRPMHint, coolingApplying, coolingFanless, coolingReadFailed, coolingFrom, coolingFullAt, coolingInvalidCurve, hardwareCopyDiagnostics, coolingRetry
-    case coolingTitle, coolingFan, coolingAutomaticHint, coolingAutomatic, coolingMaximum, coolingFixed, coolingCurve, coolingApply, coolingCurveHint, hardwareInstall, hardwareRemove, hardwareApprove, hardwareInstallHint, hardwareApprovalHint, hardwarePending, hardwareBattery, hardwareThermal, hardwareExpired, hardwareHeartbeat, hardwareSensor, hardwareUnsupported, hardwareBusy, hardwareFailure, hardwareSignedRequired, hardwareConnection, coolingExternal
+    case coolingTitle, coolingFan, coolingAutomaticHint, coolingAutomatic, coolingMaximum, coolingFixed, coolingCurve, coolingApply, coolingCurveHint, hardwareInstall, hardwareRemove, hardwareApprove, hardwareInstallHint, hardwareApprovalHint, hardwarePending, hardwareBattery, hardwareThermal, hardwareExpired, hardwareHeartbeat, hardwareSensor, hardwareUnsupported, hardwareBusy, hardwareFailure, hardwareSignedRequired, hardwareConnection, hardwareReconnect, coolingExternal
     case tabClipboard, clipboardEmpty, clipboardClear, clipboardCopied, clipboardNoResults
     case clipboardLimit, tabOrderLabel, aboutClipboard
     case clipVisibleRows
@@ -232,7 +233,7 @@ enum L10nKey: String, CaseIterable {
     case settingsImportantOnTop, settingsArchiveCompleted
         case settingsFirstWeekday, settingsAuto
     case visibleRowsLabel
-    case donateTitle, donateBody
+    case donateTitle, donateBody, donateAction
     case menuShareHop, shareTitle, shareBody, shareButton, shareCopyLink, shareCopied, shareStar, shareMessage
     case torrentRemoveSource, torrentRemoveAll, torrentSourceUnavailable, torrentSourceDeleteFailed
     case torrentShortList, torrentShortSource, torrentShortAll
@@ -792,8 +793,38 @@ enum L10n {
         return text.map { patchNewsText($0, lang: lang) }
     }
 
+    static func release26Text(_ lang: AppLanguage) -> [String] {
+        let text: [String]
+        switch lang {
+        case .en: text = ["new prompter module: shows text to read over your screen while you stream or present", "fixed closed-lid and cooling bugs", "fixed other small bugs"]
+        case .ru: text = ["новый модуль суфлёр: выводит текст для чтения поверх экрана во время трансляции или презентации", "исправлены ошибки закрытой крышки и охлаждения", "исправлены другие мелкие ошибки"]
+        case .de: text = ["neues modul teleprompter: zeigt text zum ablesen über dem bildschirm, während du streamst oder präsentierst", "fehler bei geschlossenem deckel und kühlung behoben", "weitere kleine fehler behoben"]
+        case .es: text = ["nuevo módulo teleprompter: muestra texto para leer sobre la pantalla mientras transmites o presentas", "errores corregidos de la tapa cerrada y la refrigeración", "otros pequeños errores corregidos"]
+        case .pt: text = ["novo módulo teleprompter: mostra texto para ler sobre o ecrã durante uma transmissão ou apresentação", "erros corrigidos da tampa fechada e do arrefecimento", "outros pequenos erros corrigidos"]
+        case .fr: text = ["nouveau module prompteur : affiche un texte à lire par-dessus l’écran pendant un direct ou une présentation", "erreurs corrigées : capot fermé, refroidissement", "autres petites erreurs corrigées"]
+        case .it: text = ["nuovo modulo teleprompter: mostra un testo da leggere sopra lo schermo durante una diretta o una presentazione", "errori corretti del coperchio chiuso e del raffreddamento", "altri piccoli errori corretti"]
+        case .zh: text = ["新模块提词器：直播或演示时在屏幕上方显示供朗读的文字", "修复了合盖和散热的问题", "修复了其他小问题"]
+        case .ja: text = ["新モジュール・プロンプター：配信やプレゼン中に、読み上げ用のテキストを画面の上に表示します", "ふたを閉じたモードと冷却の不具合を修正", "その他の細かな不具合を修正"]
+        case .nl: text = ["nieuwe module prompter: toont tekst om voor te lezen boven je scherm tijdens een stream of presentatie", "fouten met gesloten klep en koeling verholpen", "andere kleine fouten verholpen"]
+        case .ko: text = ["새 모듈 프롬프터: 방송이나 발표 중에 화면 위에 읽을 텍스트를 띄웁니다", "덮개를 닫은 상태와 냉각 오류 수정", "기타 사소한 오류 수정"]
+        case .th: text = ["โมดูลพรอมพ์เตอร์ใหม่: แสดงข้อความให้อ่านทับบนหน้าจอระหว่างสตรีมหรือนำเสนอ", "แก้ไขข้อผิดพลาดของโหมดปิดฝาและการระบายความร้อน", "แก้ไขข้อผิดพลาดเล็กน้อยอื่น ๆ"]
+        case .vi: text = ["mô-đun máy nhắc chữ mới: hiện văn bản để đọc ngay trên màn hình khi bạn phát trực tiếp hoặc thuyết trình", "sửa lỗi đóng nắp và làm mát", "sửa các lỗi nhỏ khác"]
+        case .hi: text = ["नया प्रॉम्प्टर मॉड्यूल: लाइव स्ट्रीम या प्रेज़ेंटेशन के दौरान स्क्रीन के ऊपर पढ़ने के लिए टेक्स्ट दिखाता है", "ढक्कन बंद मोड और कूलिंग की गड़बड़ियाँ ठीक की गईं", "अन्य छोटी गड़बड़ियाँ ठीक की गईं"]
+        case .id: text = ["modul prompter baru: menampilkan teks untuk dibaca di atas layar saat siaran atau presentasi", "perbaikan bug tutup tertutup dan pendinginan", "perbaikan bug kecil lainnya"]
+        case .tr: text = ["yeni prompter modülü: yayın ya da sunum sırasında ekranın üstünde okunacak metni gösterir", "kapak kapalı modu ve soğutma hataları düzeltildi", "diğer küçük hatalar düzeltildi"]
+        case .pl: text = ["nowy moduł prompter: pokazuje tekst do czytania nad ekranem podczas transmisji lub prezentacji", "poprawiono błędy zamkniętej pokrywy i chłodzenia", "poprawiono inne drobne błędy"]
+        case .ar: text = ["وحدة الملقّن الجديدة: تعرض نصًا للقراءة فوق الشاشة أثناء البث أو العرض التقديمي", "إصلاح أخطاء الغطاء المغلق والتبريد", "إصلاح أخطاء صغيرة أخرى"]
+        case .he: text = ["מודול טלפרומפטר חדש: מציג טקסט לקריאה מעל המסך בזמן שידור או מצגת", "תוקנו באגים של מכסה סגור וקירור", "תוקנו באגים קטנים נוספים"]
+        case .fa: text = ["ماژول تازهٔ تله‌پرامپتر: هنگام پخش زنده یا ارائه، متنی برای خواندن روی صفحه نشان می‌دهد", "اشکالات درِ بسته و خنک‌سازی رفع شد", "اشکالات کوچک دیگر رفع شد"]
+        case .ur: text = ["نیا پرامپٹر ماڈیول: لائیو نشریے یا پریزنٹیشن کے دوران اسکرین کے اوپر پڑھنے کے لیے متن دکھاتا ہے", "ڈھکن بند اور کولنگ کی خامیاں درست کی گئیں", "دیگر چھوٹی خامیاں درست کی گئیں"]
+        case .sr: text = ["нови модул телепромптер: приказује текст за читање преко екрана током стримовања или презентације", "исправљене грешке затвореног поклопца и хлађења", "исправљене и друге мање грешке"]
+        }
+        return text.map { patchNewsText($0, lang: lang) }
+    }
+
     private static func news25Notes(_ lang: AppLanguage, previous: String) -> String {
-        "2.5.10 – 2026-11-30\n\n" + patch2510Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
+        "2.6.0 – 2026-12-03\n\n" + release26Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
+            + "2.5.10 – 2026-11-30\n\n" + patch2510Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
             + "2.5.9 – 2026-11-25\n\n" + patch259Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
             + "2.5.8 – 2026-11-24\n\n" + patch258Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
             + "2.5.7 – 2026-11-23\n\n" + patch257Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
@@ -909,6 +940,14 @@ enum L10n {
 
     private static let enTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .en),
+            .featurePrompterTitle: "new module: prompter",
+            .featureTry: "try it",
+            .featurePrompterBody: patchNewsText("shows text to read over your screen while you stream or present", lang: .en),
+            .news26Steady: release26Text(.en)[1],
+            .news26Fixes: release26Text(.en)[2],
+            .prompterLabel: PrompterCopy.text(.title, .en),
+            .purposePrompter: PrompterCopy.text(.purpose, .en),
+            .docPrompterFull: PrompterCopy.text(.how, .en),
             .news25Cooling: news25Text(.en, 0),
             .news25Lid: news25Text(.en, 1),
             .news25Clipboard: news25Text(.en, 2),
@@ -952,6 +991,7 @@ enum L10n {
             .hardwareBusy: HangingWords.glued("Closed-lid mode or cooling is busy. If another copy of Hop is using it, turn it off there and retry.", shortWords: shortWords(.en), trailing: trailingWords(.en)),
             .hardwareFailure: "The change failed. Check the service and try again.",
             .hardwareConnection: "The fan and closed-lid service is not responding.",
+            .hardwareReconnect: "reconnect",
             .hardwareSignedRequired: "A signed Hop build is required to use the service.",
             .coolingExternal: "controlled elsewhere",
             .soundOtherSources: "other sources",
@@ -1792,6 +1832,7 @@ enum L10n {
             .visibleRowsLabel: "visible rows",
             .donateTitle: "support hop",
             .donateBody: "your support will help ship new features and keep making hop better",
+            .donateAction: "support",
             .menuShareHop: "share hop…",
             .shareTitle: "share hop",
             .shareBody: "send hop to someone who could use it",
@@ -1836,6 +1877,14 @@ enum L10n {
 
     private static let ruTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ru),
+            .featurePrompterTitle: "новый модуль: суфлёр",
+            .featureTry: "попробовать",
+            .featurePrompterBody: patchNewsText("выводит текст для чтения поверх экрана во время трансляции или презентации", lang: .ru),
+            .news26Steady: release26Text(.ru)[1],
+            .news26Fixes: release26Text(.ru)[2],
+            .prompterLabel: PrompterCopy.text(.title, .ru),
+            .purposePrompter: PrompterCopy.text(.purpose, .ru),
+            .docPrompterFull: PrompterCopy.text(.how, .ru),
             .news25Cooling: news25Text(.ru, 0),
             .news25Lid: news25Text(.ru, 1),
             .news25Clipboard: news25Text(.ru, 2),
@@ -1879,6 +1928,7 @@ enum L10n {
             .hardwareBusy: HangingWords.glued("Режим крышки или охлаждение уже заняты. Если они включены в другой копии Hop, выключи их там и повтори.", shortWords: shortWords(.ru), trailing: trailingWords(.ru)),
             .hardwareFailure: "Не удалось применить изменение. Проверь службу и повтори попытку.",
             .hardwareConnection: "Служба охлаждения и закрытой крышки не отвечает.",
+            .hardwareReconnect: "переподключить",
             .hardwareSignedRequired: "Для службы нужна подписанная сборка Hop.",
             .coolingExternal: "управляет другое приложение",
             .soundOtherSources: "другие источники",
@@ -2565,7 +2615,7 @@ enum L10n {
             .news110Settings: "настройки стали окном с\u{00A0}боковым меню, и\u{00A0}у\u{00A0}каждого модуля своя страница",
             .news110Lock: "блокировка клавиатуры проверяет, что\u{00A0}клавиши правда замолчали, а\u{00A0}пропавшее разрешение больше не\u{00A0}молчит",
             .newsMore: "что\u{00A0}нового",
-            .newsGotIt: "хорошо",
+            .newsGotIt: "понятно",
             .featureModulesTitle: "новые модули",
             .featureModulesBody: "отметьте модули, которые хотите сразу показать в\u{00A0}панели.",
             .featureModulesConverter: "также в\u{00A0}конвертер добавлена работа с\u{00A0}md-файлами – конвертация в\u{00A0}pdf и\u{00A0}docx.",
@@ -2718,7 +2768,8 @@ enum L10n {
             .settingsAuto: "авто",
             .visibleRowsLabel: "видимых строк",
             .donateTitle: "поддержать hop",
-            .donateBody: "ваш вклад поможет выпускать новые возможности и\u{00A0}делать hop лучше",
+            .donateBody: "ваш вклад поможет улучшать hop и\u{00A0}выпускать новые функции",
+            .donateAction: "поддержать",
             .menuShareHop: "поделиться hop…",
             .shareTitle: "поделиться hop",
             .shareBody: "отправьте hop тому, кому он пригодится",
@@ -2763,6 +2814,14 @@ enum L10n {
 
     private static let deTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .de),
+            .featurePrompterTitle: "neues modul: teleprompter",
+            .featureTry: "ausprobieren",
+            .featurePrompterBody: patchNewsText("zeigt text zum ablesen über dem bildschirm, während du streamst oder präsentierst", lang: .de),
+            .news26Steady: release26Text(.de)[1],
+            .news26Fixes: release26Text(.de)[2],
+            .prompterLabel: PrompterCopy.text(.title, .de),
+            .purposePrompter: PrompterCopy.text(.purpose, .de),
+            .docPrompterFull: PrompterCopy.text(.how, .de),
             .news25Cooling: news25Text(.de, 0),
             .news25Lid: news25Text(.de, 1),
             .news25Clipboard: news25Text(.de, 2),
@@ -2806,6 +2865,7 @@ enum L10n {
             .hardwareBusy: HangingWords.glued("Deckelmodus oder Kühlung sind belegt. Falls eine andere Hop-Kopie sie nutzt, dort ausschalten und erneut versuchen.", shortWords: shortWords(.de), trailing: trailingWords(.de)),
             .hardwareFailure: "Änderung fehlgeschlagen. Dienst prüfen und erneut versuchen.",
             .hardwareConnection: "Der Dienst für Lüfter und geschlossenen Deckel antwortet nicht.",
+            .hardwareReconnect: "neu verbinden",
             .hardwareSignedRequired: "Der Dienst benötigt eine signierte Hop-Version.",
             .coolingExternal: "extern gesteuert",
             .soundOtherSources: "weitere Quellen",
@@ -3646,6 +3706,7 @@ enum L10n {
             .visibleRowsLabel: "sichtbare zeilen",
             .donateTitle: "hop unterstützen",
             .donateBody: "deine unterstützung hilft, neue funktionen zu bauen und hop immer besser zu machen",
+            .donateAction: "unterstützen",
             .menuShareHop: "hop teilen…",
             .shareTitle: "hop teilen",
             .shareBody: "schick hop an jemanden, dem es nützt",
@@ -3690,6 +3751,14 @@ enum L10n {
 
     private static let esTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .es),
+            .featurePrompterTitle: "nuevo módulo: teleprompter",
+            .featureTry: "probar",
+            .featurePrompterBody: patchNewsText("muestra texto para leer sobre la pantalla mientras transmites o presentas", lang: .es),
+            .news26Steady: release26Text(.es)[1],
+            .news26Fixes: release26Text(.es)[2],
+            .prompterLabel: PrompterCopy.text(.title, .es),
+            .purposePrompter: PrompterCopy.text(.purpose, .es),
+            .docPrompterFull: PrompterCopy.text(.how, .es),
             .news25Cooling: news25Text(.es, 0),
             .news25Lid: news25Text(.es, 1),
             .news25Clipboard: news25Text(.es, 2),
@@ -3733,6 +3802,7 @@ enum L10n {
             .hardwareBusy: HangingWords.glued("El modo de tapa cerrada o la refrigeración están ocupados. Si los usa otra copia de Hop, desactívalos allí y vuelve a intentarlo.", shortWords: shortWords(.es), trailing: trailingWords(.es)),
             .hardwareFailure: "No se pudo aplicar el cambio. Comprueba el servicio e inténtalo de nuevo.",
             .hardwareConnection: "El servicio de ventiladores y tapa cerrada no responde.",
+            .hardwareReconnect: "reconectar",
             .hardwareSignedRequired: "El servicio necesita una versión firmada de Hop.",
             .coolingExternal: "control externo",
             .soundOtherSources: "otras fuentes",
@@ -4573,6 +4643,7 @@ enum L10n {
             .visibleRowsLabel: "filas visibles",
             .donateTitle: "apoya hop",
             .donateBody: "tu apoyo ayudará a\u{00A0}crear nuevas funciones y\u{00A0}a\u{00A0}hacer hop cada vez mejor",
+            .donateAction: "apoyar",
             .menuShareHop: "compartir hop…",
             .shareTitle: "compartir hop",
             .shareBody: "envía hop a\u{00A0}alguien a\u{00A0}quien le sea útil",
@@ -4617,6 +4688,14 @@ enum L10n {
 
     private static let ptTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .pt),
+            .featurePrompterTitle: "novo módulo: teleprompter",
+            .featureTry: "experimentar",
+            .featurePrompterBody: patchNewsText("mostra texto para ler sobre o ecrã durante uma transmissão ou apresentação", lang: .pt),
+            .news26Steady: release26Text(.pt)[1],
+            .news26Fixes: release26Text(.pt)[2],
+            .prompterLabel: PrompterCopy.text(.title, .pt),
+            .purposePrompter: PrompterCopy.text(.purpose, .pt),
+            .docPrompterFull: PrompterCopy.text(.how, .pt),
             .news25Cooling: news25Text(.pt, 0),
             .news25Lid: news25Text(.pt, 1),
             .news25Clipboard: news25Text(.pt, 2),
@@ -4660,6 +4739,7 @@ enum L10n {
             .hardwareBusy: HangingWords.glued("O modo de tampa fechada ou o arrefecimento estão ocupados. Se outra cópia do Hop os usa, desativa-os nessa cópia e tenta de novo.", shortWords: shortWords(.pt), trailing: trailingWords(.pt)),
             .hardwareFailure: "A alteração falhou. Verifica o serviço e tenta novamente.",
             .hardwareConnection: "O serviço das ventoinhas e da tampa fechada não responde.",
+            .hardwareReconnect: "reconectar",
             .hardwareSignedRequired: "O serviço requer uma versão assinada do Hop.",
             .coolingExternal: "controlo externo",
             .soundOtherSources: "outras fontes",
@@ -5500,6 +5580,7 @@ enum L10n {
             .visibleRowsLabel: "linhas visíveis",
             .donateTitle: "apoie o\u{00A0}hop",
             .donateBody: "seu apoio ajudará a\u{00A0}lançar novos recursos e\u{00A0}a\u{00A0}deixar o\u{00A0}hop cada vez melhor",
+            .donateAction: "apoiar",
             .menuShareHop: "compartilhar hop…",
             .shareTitle: "compartilhar hop",
             .shareBody: "envie o\u{00A0}hop para alguém que possa usá-lo",
@@ -5544,6 +5625,14 @@ enum L10n {
 
     private static let frTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .fr),
+            .featurePrompterTitle: "nouveau module : prompteur",
+            .featureTry: "essayer",
+            .featurePrompterBody: patchNewsText("affiche un texte à lire par-dessus l’écran pendant un direct ou une présentation", lang: .fr),
+            .news26Steady: release26Text(.fr)[1],
+            .news26Fixes: release26Text(.fr)[2],
+            .prompterLabel: PrompterCopy.text(.title, .fr),
+            .purposePrompter: PrompterCopy.text(.purpose, .fr),
+            .docPrompterFull: PrompterCopy.text(.how, .fr),
             .news25Cooling: news25Text(.fr, 0),
             .news25Lid: news25Text(.fr, 1),
             .news25Clipboard: news25Text(.fr, 2),
@@ -5587,6 +5676,7 @@ enum L10n {
             .hardwareBusy: HangingWords.glued("Le mode capot fermé ou le refroidissement est occupé. Si une autre copie de Hop l’utilise, désactivez-le dans cette copie puis réessayez.", shortWords: shortWords(.fr), trailing: trailingWords(.fr)),
             .hardwareFailure: "La modification a échoué. Vérifiez le service et réessayez.",
             .hardwareConnection: "Le service des ventilateurs et du capot fermé ne répond pas.",
+            .hardwareReconnect: "reconnecter",
             .hardwareSignedRequired: "Le service exige une version signée de Hop.",
             .coolingExternal: "contrôle externe",
             .soundOtherSources: "autres sources",
@@ -6427,6 +6517,7 @@ enum L10n {
             .visibleRowsLabel: "lignes visibles",
             .donateTitle: "soutenir hop",
             .donateBody: "votre soutien aidera à\u{00A0}développer de nouvelles fonctionnalités et à\u{00A0}rendre hop toujours meilleur",
+            .donateAction: "soutenir",
             .menuShareHop: "partager hop…",
             .shareTitle: "partager hop",
             .shareBody: "envoyez hop à\u{00A0}quelqu'un à\u{00A0}qui il servira",
@@ -6471,6 +6562,14 @@ enum L10n {
 
     private static let itTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .it),
+            .featurePrompterTitle: "nuovo modulo: teleprompter",
+            .featureTry: "prova",
+            .featurePrompterBody: patchNewsText("mostra un testo da leggere sopra lo schermo durante una diretta o una presentazione", lang: .it),
+            .news26Steady: release26Text(.it)[1],
+            .news26Fixes: release26Text(.it)[2],
+            .prompterLabel: PrompterCopy.text(.title, .it),
+            .purposePrompter: PrompterCopy.text(.purpose, .it),
+            .docPrompterFull: PrompterCopy.text(.how, .it),
             .news25Cooling: news25Text(.it, 0),
             .news25Lid: news25Text(.it, 1),
             .news25Clipboard: news25Text(.it, 2),
@@ -6514,6 +6613,7 @@ enum L10n {
             .hardwareBusy: HangingWords.glued("La modalità a coperchio chiuso o il raffreddamento sono occupati. Se li usa un’altra copia di Hop, disattivali lì e riprova.", shortWords: shortWords(.it), trailing: trailingWords(.it)),
             .hardwareFailure: "Modifica non riuscita. Verifica il servizio e riprova.",
             .hardwareConnection: "Il servizio per ventole e coperchio chiuso non risponde.",
+            .hardwareReconnect: "riconnetti",
             .hardwareSignedRequired: "Il servizio richiede una versione firmata di Hop.",
             .coolingExternal: "controllo esterno",
             .soundOtherSources: "altre sorgenti",
@@ -7354,6 +7454,7 @@ enum L10n {
             .visibleRowsLabel: "righe visibili",
             .donateTitle: "sostieni hop",
             .donateBody: "il tuo supporto aiuterà a\u{00A0}creare nuove funzioni e\u{00A0}a\u{00A0}rendere hop sempre migliore",
+            .donateAction: "sostieni",
             .menuShareHop: "condividi hop…",
             .shareTitle: "condividi hop",
             .shareBody: "manda hop a\u{00A0}qualcuno a\u{00A0}cui può servire",
@@ -7398,6 +7499,14 @@ enum L10n {
 
     private static let zhTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .zh),
+            .featurePrompterTitle: "新模块：提词器",
+            .featureTry: "试试",
+            .featurePrompterBody: patchNewsText("直播或演示时，在屏幕上方显示供朗读的文字", lang: .zh),
+            .news26Steady: release26Text(.zh)[1],
+            .news26Fixes: release26Text(.zh)[2],
+            .prompterLabel: PrompterCopy.text(.title, .zh),
+            .purposePrompter: PrompterCopy.text(.purpose, .zh),
+            .docPrompterFull: PrompterCopy.text(.how, .zh),
             .news25Cooling: news25Text(.zh, 0),
             .news25Lid: news25Text(.zh, 1),
             .news25Clipboard: news25Text(.zh, 2),
@@ -7441,6 +7550,7 @@ enum L10n {
             .hardwareBusy: HangingWords.glued("合盖模式或散热控制正忙。如果另一个 Hop 正在使用，请先在那边关闭后重试。", shortWords: shortWords(.zh), trailing: trailingWords(.zh)),
             .hardwareFailure: "更改失败。请检查服务后重试。",
             .hardwareConnection: "风扇与合盖运行服务未响应。",
+            .hardwareReconnect: "重新连接",
             .hardwareSignedRequired: "该服务需要签名的 Hop 版本。",
             .coolingExternal: "由其他程序控制",
             .soundOtherSources: "其他来源",
@@ -8272,6 +8382,7 @@ enum L10n {
             .visibleRowsLabel: "可见行数",
             .donateTitle: "支持 hop",
             .donateBody: "你的支持将帮助 hop 开发新功能，让它越来越好",
+            .donateAction: "支持",
             .menuShareHop: "分享 hop…",
             .shareTitle: "分享 hop",
             .shareBody: "把 hop 发给用得上的人",
@@ -8316,6 +8427,14 @@ enum L10n {
 
     private static let jaTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ja),
+            .featurePrompterTitle: "新モジュール：プロンプター",
+            .featureTry: "試す",
+            .featurePrompterBody: patchNewsText("配信やプレゼン中に、読み上げ用のテキストを画面の上に表示します", lang: .ja),
+            .news26Steady: release26Text(.ja)[1],
+            .news26Fixes: release26Text(.ja)[2],
+            .prompterLabel: PrompterCopy.text(.title, .ja),
+            .purposePrompter: PrompterCopy.text(.purpose, .ja),
+            .docPrompterFull: PrompterCopy.text(.how, .ja),
             .news25Cooling: news25Text(.ja, 0),
             .news25Lid: news25Text(.ja, 1),
             .news25Clipboard: news25Text(.ja, 2),
@@ -8359,6 +8478,7 @@ enum L10n {
             .hardwareBusy: HangingWords.glued("蓋を閉じた状態での動作モード、または冷却の制御が使用中です。別の Hop が使用している場合は、そちらでオフにしてから再試行してください。", shortWords: shortWords(.ja), trailing: trailingWords(.ja)),
             .hardwareFailure: "変更できませんでした。サービスを確認して再試行してください。",
             .hardwareConnection: "ファンと蓋を閉じた動作のサービスが応答していません。",
+            .hardwareReconnect: "再接続",
             .hardwareSignedRequired: "サービスには署名された Hop が必要です。",
             .coolingExternal: "他のアプリが制御中",
             .soundOtherSources: "その他のソース",
@@ -9196,6 +9316,7 @@ enum L10n {
             .visibleRowsLabel: "表示行数",
             .donateTitle: "hop を応援",
             .donateBody: "あなたの支援が hop の新しい機能とさらなる改善につながります",
+            .donateAction: "応援する",
             .menuShareHop: "hop を共有…",
             .shareTitle: "hop を共有",
             .shareBody: "役に立ちそうな人に hop を送りましょう",
@@ -9240,6 +9361,14 @@ enum L10n {
 
     private static let nlTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .nl),
+            .featurePrompterTitle: "nieuwe module: prompter",
+            .featureTry: "proberen",
+            .featurePrompterBody: patchNewsText("toont tekst om voor te lezen boven je scherm tijdens een stream of presentatie", lang: .nl),
+            .news26Steady: release26Text(.nl)[1],
+            .news26Fixes: release26Text(.nl)[2],
+            .prompterLabel: PrompterCopy.text(.title, .nl),
+            .purposePrompter: PrompterCopy.text(.purpose, .nl),
+            .docPrompterFull: PrompterCopy.text(.how, .nl),
             .news25Cooling: news25Text(.nl, 0),
             .news25Lid: news25Text(.nl, 1),
             .news25Clipboard: news25Text(.nl, 2),
@@ -9283,6 +9412,7 @@ enum L10n {
             .hardwareBusy: HangingWords.glued("De klepmodus of koeling is bezet. Gebruikt een andere kopie van Hop deze, zet de functie daar uit en probeer opnieuw.", shortWords: shortWords(.nl), trailing: trailingWords(.nl)),
             .hardwareFailure: "Wijziging mislukt. Controleer de dienst en probeer opnieuw.",
             .hardwareConnection: "De dienst voor ventilatoren en gesloten klep reageert niet.",
+            .hardwareReconnect: "opnieuw verbinden",
             .hardwareSignedRequired: "De dienst vereist een ondertekende Hop-versie.",
             .coolingExternal: "extern geregeld",
             .soundOtherSources: "andere bronnen",
@@ -10139,6 +10269,7 @@ enum L10n {
             .visibleRowsLabel: "zichtbare rijen",
             .donateTitle: "steun hop",
             .donateBody: "jouw steun zal helpen nieuwe functies te ontwikkelen en hop steeds beter te maken",
+            .donateAction: "steunen",
             .menuShareHop: "hop delen…",
             .shareTitle: "hop delen",
             .shareBody: "stuur hop naar iemand die er iets aan heeft",
@@ -10183,6 +10314,14 @@ enum L10n {
 
     private static let koTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ko),
+            .featurePrompterTitle: "새 모듈: 프롬프터",
+            .featureTry: "써 보기",
+            .featurePrompterBody: patchNewsText("방송이나 발표 중에 화면 위에 읽을 텍스트를 띄웁니다", lang: .ko),
+            .news26Steady: release26Text(.ko)[1],
+            .news26Fixes: release26Text(.ko)[2],
+            .prompterLabel: PrompterCopy.text(.title, .ko),
+            .purposePrompter: PrompterCopy.text(.purpose, .ko),
+            .docPrompterFull: PrompterCopy.text(.how, .ko),
             .news25Cooling: news25Text(.ko, 0),
             .news25Lid: news25Text(.ko, 1),
             .news25Clipboard: news25Text(.ko, 2),
@@ -10226,6 +10365,7 @@ enum L10n {
             .hardwareBusy: HangingWords.glued("덮개 모드 또는 냉각 제어가 사용 중입니다. 다른 Hop에서 사용 중이라면 해당 기능을 그쪽에서 끄고 다시 시도하세요.", shortWords: shortWords(.ko), trailing: trailingWords(.ko)),
             .hardwareFailure: "변경하지 못했습니다. 서비스를 확인하고 다시 시도하세요.",
             .hardwareConnection: "팬 및 덮개를 닫은 상태의 서비스가 응답하지 않습니다.",
+            .hardwareReconnect: "다시 연결",
             .hardwareSignedRequired: "서비스에는 서명된 Hop 빌드가 필요합니다.",
             .coolingExternal: "외부 제어 중",
             .soundOtherSources: "다른 소스",
@@ -11059,6 +11199,7 @@ enum L10n {
             .visibleRowsLabel: "표시 행 수",
             .donateTitle: "hop 후원하기",
             .donateBody: "여러분의 후원이 hop의 새 기능을 만들고 계속 더 좋게 만드는 데 도움이 됩니다",
+            .donateAction: "후원하기",
             .menuShareHop: "hop 공유하기…",
             .shareTitle: "hop 공유하기",
             .shareBody: "hop이 도움이 될 사람에게 보내 주세요",
@@ -11107,6 +11248,14 @@ enum L10n {
 
     private static let thTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .th),
+            .featurePrompterTitle: "โมดูลใหม่: พรอมพ์เตอร์",
+            .featureTry: "ลองใช้",
+            .featurePrompterBody: patchNewsText("แสดงข้อความให้อ่านทับบนหน้าจอระหว่างสตรีมหรือนำเสนอ", lang: .th),
+            .news26Steady: release26Text(.th)[1],
+            .news26Fixes: release26Text(.th)[2],
+            .prompterLabel: PrompterCopy.text(.title, .th),
+            .purposePrompter: PrompterCopy.text(.purpose, .th),
+            .docPrompterFull: PrompterCopy.text(.how, .th),
             .news25Cooling: news25Text(.th, 0),
             .news25Lid: news25Text(.th, 1),
             .news25Clipboard: news25Text(.th, 2),
@@ -11150,6 +11299,7 @@ enum L10n {
             .hardwareBusy: HangingWords.glued("โหมดปิดฝาหรือการระบายความร้อนกำลังถูกใช้งาน หาก Hop อีกตัวใช้อยู่ ให้ปิดโหมดนั้นในตัวดังกล่าวแล้วลองใหม่", shortWords: shortWords(.th), trailing: trailingWords(.th)),
             .hardwareFailure: "เปลี่ยนแปลงไม่สำเร็จ ตรวจสอบบริการแล้วลองใหม่",
             .hardwareConnection: "บริการพัดลมและการทำงานขณะปิดฝาไม่ตอบสนอง",
+            .hardwareReconnect: "เชื่อมต่อใหม่",
             .hardwareSignedRequired: "บริการต้องใช้ Hop ที่ลงลายเซ็นแล้ว",
             .coolingExternal: "ควบคุมจากภายนอก",
             .soundOtherSources: "แหล่งเสียงอื่น",
@@ -12002,6 +12152,7 @@ enum L10n {
             .visibleRowsLabel: "แถวที่แสดง",
             .donateTitle: "สนับสนุน hop",
             .donateBody: "การสนับสนุนของคุณจะช่วยให้ hop มีฟีเจอร์ใหม่และดีขึ้นเรื่อย\u{00A0}ๆ",
+            .donateAction: "สนับสนุน",
             .menuShareHop: "แชร์ hop…",
             .shareTitle: "แชร์ hop",
             .shareBody: "ส่ง hop ให้คนที่น่าจะได้ใช้",
@@ -12050,6 +12201,14 @@ enum L10n {
 
     private static let viTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .vi),
+            .featurePrompterTitle: "mô-đun mới: máy nhắc chữ",
+            .featureTry: "thử ngay",
+            .featurePrompterBody: patchNewsText("hiện văn bản để đọc ngay trên màn hình khi bạn phát trực tiếp hoặc thuyết trình", lang: .vi),
+            .news26Steady: release26Text(.vi)[1],
+            .news26Fixes: release26Text(.vi)[2],
+            .prompterLabel: PrompterCopy.text(.title, .vi),
+            .purposePrompter: PrompterCopy.text(.purpose, .vi),
+            .docPrompterFull: PrompterCopy.text(.how, .vi),
             .news25Cooling: news25Text(.vi, 0),
             .news25Lid: news25Text(.vi, 1),
             .news25Clipboard: news25Text(.vi, 2),
@@ -12093,6 +12252,7 @@ enum L10n {
             .hardwareBusy: HangingWords.glued("Chế độ đóng nắp hoặc làm mát đang bận. Nếu một bản Hop khác đang dùng, hãy tắt ở bản đó rồi thử lại.", shortWords: shortWords(.vi), trailing: trailingWords(.vi)),
             .hardwareFailure: "Thay đổi thất bại. Kiểm tra dịch vụ rồi thử lại.",
             .hardwareConnection: "Dịch vụ quạt và hoạt động khi đóng nắp không phản hồi.",
+            .hardwareReconnect: "kết nối lại",
             .hardwareSignedRequired: "Dịch vụ cần bản Hop đã ký.",
             .coolingExternal: "điều khiển bên ngoài",
             .soundOtherSources: "nguồn khác",
@@ -12945,6 +13105,7 @@ enum L10n {
             .visibleRowsLabel: "số hàng hiển thị",
             .donateTitle: "ủng hộ hop",
             .donateBody: "sự ủng hộ của bạn sẽ giúp hop có thêm tính năng mới và ngày càng tốt hơn",
+            .donateAction: "ủng hộ",
             .menuShareHop: "chia sẻ hop…",
             .shareTitle: "chia sẻ hop",
             .shareBody: "gửi hop cho người có thể cần đến nó",
@@ -12993,6 +13154,14 @@ enum L10n {
 
     private static let hiTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .hi),
+            .featurePrompterTitle: "नया मॉड्यूल: प्रॉम्प्टर",
+            .featureTry: "आज़माएँ",
+            .featurePrompterBody: patchNewsText("लाइव स्ट्रीम या प्रेज़ेंटेशन के दौरान स्क्रीन के ऊपर पढ़ने के लिए टेक्स्ट दिखाता है", lang: .hi),
+            .news26Steady: release26Text(.hi)[1],
+            .news26Fixes: release26Text(.hi)[2],
+            .prompterLabel: PrompterCopy.text(.title, .hi),
+            .purposePrompter: PrompterCopy.text(.purpose, .hi),
+            .docPrompterFull: PrompterCopy.text(.how, .hi),
             .news25Cooling: news25Text(.hi, 0),
             .news25Lid: news25Text(.hi, 1),
             .news25Clipboard: news25Text(.hi, 2),
@@ -13036,6 +13205,7 @@ enum L10n {
             .hardwareBusy: HangingWords.glued("बंद ढक्कन वाला मोड या कूलिंग व्यस्त है। यदि Hop की दूसरी कॉपी इसका उपयोग कर रही है, तो वहाँ इसे बंद करके दोबारा कोशिश करें।", shortWords: shortWords(.hi), trailing: trailingWords(.hi)),
             .hardwareFailure: "बदलाव विफल हुआ। सेवा जाँचकर फिर प्रयास करें।",
             .hardwareConnection: "पंखे और बंद ढक्कन की सेवा जवाब नहीं दे रही है।",
+            .hardwareReconnect: "फिर से कनेक्ट करें",
             .hardwareSignedRequired: "सेवा के लिए हस्ताक्षरित Hop बिल्ड चाहिए।",
             .coolingExternal: "अन्य ऐप का नियंत्रण",
             .soundOtherSources: "अन्य स्रोत",
@@ -13888,6 +14058,7 @@ enum L10n {
             .visibleRowsLabel: "दिखाई देने वाली पंक्तियाँ",
             .donateTitle: "hop का समर्थन करें",
             .donateBody: "आपका समर्थन hop में नई सुविधाएँ लाने और उसे बेहतर बनाने में मदद करेगा",
+            .donateAction: "सहयोग करें",
             .menuShareHop: "hop शेयर करें…",
             .shareTitle: "hop शेयर करें",
             .shareBody: "hop उसे भेजें जिसके काम आ सके",
@@ -13936,6 +14107,14 @@ enum L10n {
 
     private static let idTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .id),
+            .featurePrompterTitle: "modul baru: prompter",
+            .featureTry: "coba",
+            .featurePrompterBody: patchNewsText("menampilkan teks untuk dibaca di atas layar saat siaran atau presentasi", lang: .id),
+            .news26Steady: release26Text(.id)[1],
+            .news26Fixes: release26Text(.id)[2],
+            .prompterLabel: PrompterCopy.text(.title, .id),
+            .purposePrompter: PrompterCopy.text(.purpose, .id),
+            .docPrompterFull: PrompterCopy.text(.how, .id),
             .news25Cooling: news25Text(.id, 0),
             .news25Lid: news25Text(.id, 1),
             .news25Clipboard: news25Text(.id, 2),
@@ -13979,6 +14158,7 @@ enum L10n {
             .hardwareBusy: HangingWords.glued("Mode tutup tertutup atau pendinginan sedang digunakan. Jika dipakai Hop lain, matikan di sana lalu coba lagi.", shortWords: shortWords(.id), trailing: trailingWords(.id)),
             .hardwareFailure: "Perubahan gagal. Periksa layanan dan coba lagi.",
             .hardwareConnection: "Layanan kipas dan operasi dengan tutup tertutup tidak merespons.",
+            .hardwareReconnect: "sambungkan ulang",
             .hardwareSignedRequired: "Layanan memerlukan Hop yang ditandatangani.",
             .coolingExternal: "dikontrol aplikasi lain",
             .soundOtherSources: "sumber lain",
@@ -14831,6 +15011,7 @@ enum L10n {
             .visibleRowsLabel: "baris terlihat",
             .donateTitle: "dukung hop",
             .donateBody: "dukunganmu akan membantu menghadirkan fitur baru dan terus membuat hop lebih baik",
+            .donateAction: "dukung",
             .menuShareHop: "bagikan hop…",
             .shareTitle: "bagikan hop",
             .shareBody: "kirim hop ke orang yang bakal terbantu",
@@ -14879,6 +15060,14 @@ enum L10n {
 
     private static let trTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .tr),
+            .featurePrompterTitle: "yeni modül: prompter",
+            .featureTry: "dene",
+            .featurePrompterBody: patchNewsText("yayın ya da sunum sırasında ekranın üstünde okunacak metni gösterir", lang: .tr),
+            .news26Steady: release26Text(.tr)[1],
+            .news26Fixes: release26Text(.tr)[2],
+            .prompterLabel: PrompterCopy.text(.title, .tr),
+            .purposePrompter: PrompterCopy.text(.purpose, .tr),
+            .docPrompterFull: PrompterCopy.text(.how, .tr),
             .news25Cooling: news25Text(.tr, 0),
             .news25Lid: news25Text(.tr, 1),
             .news25Clipboard: news25Text(.tr, 2),
@@ -14922,6 +15111,7 @@ enum L10n {
             .hardwareBusy: HangingWords.glued("Kapak kapalı modu veya soğutma meşgul. Başka bir Hop kopyası kullanıyorsa orada kapatıp tekrar deneyin.", shortWords: shortWords(.tr), trailing: trailingWords(.tr)),
             .hardwareFailure: "Değişiklik başarısız. Servisi kontrol edip tekrar deneyin.",
             .hardwareConnection: "Fan ve kapak kapalı çalışma servisi yanıt vermiyor.",
+            .hardwareReconnect: "yeniden bağlan",
             .hardwareSignedRequired: "Servis imzalı bir Hop sürümü gerektirir.",
             .coolingExternal: "başka uygulama kontrolünde",
             .soundOtherSources: "diğer kaynaklar",
@@ -15774,6 +15964,7 @@ enum L10n {
             .visibleRowsLabel: "görünür satır",
             .donateTitle: "hop'a destek ol",
             .donateBody: "desteğin yeni özellikleri hayata geçirmeye ve hop'u sürekli daha iyi yapmaya yardımcı olacak",
+            .donateAction: "destekle",
             .menuShareHop: "hop'u paylaş…",
             .shareTitle: "hop'u paylaş",
             .shareBody: "hop'u işine yarayacak birine gönder",
@@ -15822,6 +16013,14 @@ enum L10n {
 
     private static let plTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .pl),
+            .featurePrompterTitle: "nowy moduł: prompter",
+            .featureTry: "wypróbuj",
+            .featurePrompterBody: patchNewsText("pokazuje tekst do czytania nad ekranem podczas transmisji lub prezentacji", lang: .pl),
+            .news26Steady: release26Text(.pl)[1],
+            .news26Fixes: release26Text(.pl)[2],
+            .prompterLabel: PrompterCopy.text(.title, .pl),
+            .purposePrompter: PrompterCopy.text(.purpose, .pl),
+            .docPrompterFull: PrompterCopy.text(.how, .pl),
             .news25Cooling: news25Text(.pl, 0),
             .news25Lid: news25Text(.pl, 1),
             .news25Clipboard: news25Text(.pl, 2),
@@ -15865,6 +16064,7 @@ enum L10n {
             .hardwareBusy: HangingWords.glued("Tryb zamkniętej pokrywy lub chłodzenie są zajęte. Jeśli używa ich inna kopia Hop, wyłącz je tam i spróbuj ponownie.", shortWords: shortWords(.pl), trailing: trailingWords(.pl)),
             .hardwareFailure: "Zmiana nie powiodła się. Sprawdź usługę i spróbuj ponownie.",
             .hardwareConnection: "Usługa wentylatorów i pracy przy zamkniętej pokrywie nie odpowiada.",
+            .hardwareReconnect: "połącz ponownie",
             .hardwareSignedRequired: "Usługa wymaga podpisanej wersji Hop.",
             .coolingExternal: "sterowanie zewnętrzne",
             .soundOtherSources: "inne źródła",
@@ -16717,6 +16917,7 @@ enum L10n {
             .visibleRowsLabel: "widoczne wiersze",
             .donateTitle: "wesprzyj hop",
             .donateBody: "twoje wsparcie pomoże wprowadzać nowe funkcje i\u{00A0}sprawiać, że hop będzie coraz lepszy",
+            .donateAction: "wesprzyj",
             .menuShareHop: "udostępnij hop…",
             .shareTitle: "udostępnij hop",
             .shareBody: "wyślij hop komuś, komu się przyda",
@@ -16765,6 +16966,14 @@ enum L10n {
 
     private static let arTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ar),
+            .featurePrompterTitle: "وحدة جديدة: الملقّن",
+            .featureTry: "جرّب",
+            .featurePrompterBody: patchNewsText("تعرض نصًا للقراءة فوق الشاشة أثناء البث أو العرض التقديمي", lang: .ar),
+            .news26Steady: release26Text(.ar)[1],
+            .news26Fixes: release26Text(.ar)[2],
+            .prompterLabel: PrompterCopy.text(.title, .ar),
+            .purposePrompter: PrompterCopy.text(.purpose, .ar),
+            .docPrompterFull: PrompterCopy.text(.how, .ar),
             .news25Cooling: news25Text(.ar, 0),
             .news25Lid: news25Text(.ar, 1),
             .news25Clipboard: news25Text(.ar, 2),
@@ -16808,6 +17017,7 @@ enum L10n {
             .hardwareBusy: HangingWords.glued("وضع الغطاء المغلق أو التبريد مشغول. إذا كانت نسخة أخرى من Hop تستخدمه، فأوقفه فيها ثم أعد المحاولة.", shortWords: shortWords(.ar), trailing: trailingWords(.ar)),
             .hardwareFailure: "فشل التغيير. تحقق من الخدمة وحاول مجددًا.",
             .hardwareConnection: "خدمة المراوح والعمل مع الغطاء المغلق لا تستجيب.",
+            .hardwareReconnect: "إعادة الاتصال",
             .hardwareSignedRequired: "تتطلب الخدمة إصدار Hop موقّعًا.",
             .coolingExternal: "تحكم خارجي",
             .soundOtherSources: "مصادر أخرى",
@@ -17729,6 +17939,7 @@ enum L10n {
             .visibleRowsLabel: "الصفوف الظاهرة",
             .donateTitle: "ادعم hop",
             .donateBody: "دعمك يساعد على إطلاق ميزات جديدة ومواصلة تحسين hop",
+            .donateAction: "ادعم",
             .menuShareHop: "مشاركة hop…",
             .shareTitle: "مشاركة hop",
             .shareBody: "أرسل hop إلى من قد يحتاجه",
@@ -17767,6 +17978,14 @@ enum L10n {
 
     private static let heTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .he),
+            .featurePrompterTitle: "מודול חדש: טלפרומפטר",
+            .featureTry: "לנסות",
+            .featurePrompterBody: patchNewsText("מציג טקסט לקריאה מעל המסך בזמן שידור או מצגת", lang: .he),
+            .news26Steady: release26Text(.he)[1],
+            .news26Fixes: release26Text(.he)[2],
+            .prompterLabel: PrompterCopy.text(.title, .he),
+            .purposePrompter: PrompterCopy.text(.purpose, .he),
+            .docPrompterFull: PrompterCopy.text(.how, .he),
             .news25Cooling: news25Text(.he, 0),
             .news25Lid: news25Text(.he, 1),
             .news25Clipboard: news25Text(.he, 2),
@@ -17810,6 +18029,7 @@ enum L10n {
             .hardwareBusy: HangingWords.glued("מצב מכסה סגור או הקירור תפוסים. אם עותק אחר של Hop משתמש בהם, כבה אותם שם ונסה שוב.", shortWords: shortWords(.he), trailing: trailingWords(.he)),
             .hardwareFailure: "השינוי נכשל. בדוק את השירות ונסה שוב.",
             .hardwareConnection: "שירות המאווררים והעבודה עם מכסה סגור אינו מגיב.",
+            .hardwareReconnect: "התחבר מחדש",
             .hardwareSignedRequired: "לשירות דרושה גרסה חתומה של Hop.",
             .coolingExternal: "בקרה חיצונית",
             .soundOtherSources: "מקורות נוספים",
@@ -18731,6 +18951,7 @@ enum L10n {
             .visibleRowsLabel: "שורות גלויות",
             .donateTitle: "תמכו ב-hop",
             .donateBody: "התמיכה שלכם תעזור להוציא תכונות חדשות ולהמשיך לשפר את hop",
+            .donateAction: "תמכו",
             .menuShareHop: "שיתוף hop…",
             .shareTitle: "שיתוף hop",
             .shareBody: "שלחו את hop למי שזה יעזור לו",
@@ -18769,6 +18990,14 @@ enum L10n {
 
     private static let faTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .fa),
+            .featurePrompterTitle: "ماژول تازه: تله‌پرامپتر",
+            .featureTry: "امتحان کن",
+            .featurePrompterBody: patchNewsText("هنگام پخش زنده یا ارائه، متنی برای خواندن روی صفحه نشان می‌دهد", lang: .fa),
+            .news26Steady: release26Text(.fa)[1],
+            .news26Fixes: release26Text(.fa)[2],
+            .prompterLabel: PrompterCopy.text(.title, .fa),
+            .purposePrompter: PrompterCopy.text(.purpose, .fa),
+            .docPrompterFull: PrompterCopy.text(.how, .fa),
             .news25Cooling: news25Text(.fa, 0),
             .news25Lid: news25Text(.fa, 1),
             .news25Clipboard: news25Text(.fa, 2),
@@ -18812,6 +19041,7 @@ enum L10n {
             .hardwareBusy: HangingWords.glued("حالت درِ بسته یا خنک‌سازی مشغول است. اگر نسخهٔ دیگری از Hop از آن استفاده می‌کند، آنجا خاموشش کنید و دوباره تلاش کنید.", shortWords: shortWords(.fa), trailing: trailingWords(.fa)),
             .hardwareFailure: "تغییر ناموفق بود. سرویس را بررسی و دوباره تلاش کنید.",
             .hardwareConnection: "سرویس فن‌ها و کار با درِ بسته پاسخ نمی‌دهد.",
+            .hardwareReconnect: "اتصال دوباره",
             .hardwareSignedRequired: "سرویس به نسخهٔ امضاشدهٔ Hop نیاز دارد.",
             .coolingExternal: "کنترل بیرونی",
             .soundOtherSources: "منابع دیگر",
@@ -19733,6 +19963,7 @@ enum L10n {
             .visibleRowsLabel: "ردیف‌های نمایان",
             .donateTitle: "از hop پشتیبانی کنید",
             .donateBody: "پشتیبانی شما به عرضهٔ قابلیت‌های تازه و\u{00A0}بهتر شدن hop کمک می‌کند",
+            .donateAction: "حمایت",
             .menuShareHop: "اشتراک‌گذاری hop…",
             .shareTitle: "اشتراک‌گذاری hop",
             .shareBody: "\u{200F}hop را برای کسی بفرستید که به کارش می‌آید",
@@ -19771,6 +20002,14 @@ enum L10n {
 
     private static let urTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ur),
+            .featurePrompterTitle: "نیا ماڈیول: پرامپٹر",
+            .featureTry: "آزمائیں",
+            .featurePrompterBody: patchNewsText("لائیو نشریے یا پریزنٹیشن کے دوران اسکرین کے اوپر پڑھنے کے لیے متن دکھاتا ہے", lang: .ur),
+            .news26Steady: release26Text(.ur)[1],
+            .news26Fixes: release26Text(.ur)[2],
+            .prompterLabel: PrompterCopy.text(.title, .ur),
+            .purposePrompter: PrompterCopy.text(.purpose, .ur),
+            .docPrompterFull: PrompterCopy.text(.how, .ur),
             .news25Cooling: news25Text(.ur, 0),
             .news25Lid: news25Text(.ur, 1),
             .news25Clipboard: news25Text(.ur, 2),
@@ -19814,6 +20053,7 @@ enum L10n {
             .hardwareBusy: HangingWords.glued("بند ڈھکن والا موڈ یا کولنگ مصروف ہے۔ اگر Hop کی دوسری کاپی اسے استعمال کر رہی ہے تو وہاں اسے بند کر کے دوبارہ کوشش کریں۔", shortWords: shortWords(.ur), trailing: trailingWords(.ur)),
             .hardwareFailure: "تبدیلی ناکام ہوئی۔ سروس دیکھ کر دوبارہ کوشش کریں۔",
             .hardwareConnection: "پنکھوں اور بند ڈھکن کے ساتھ کام کرنے کی سروس جواب نہیں دے رہی۔",
+            .hardwareReconnect: "دوبارہ جوڑیں",
             .hardwareSignedRequired: "سروس کے لیے دستخط شدہ Hop درکار ہے۔",
             .coolingExternal: "بیرونی کنٹرول",
             .soundOtherSources: "دیگر ذرائع",
@@ -20735,6 +20975,7 @@ enum L10n {
             .visibleRowsLabel: "نظر آنے والی قطاریں",
             .donateTitle: "\u{200F}hop کی مدد کریں",
             .donateBody: "آپ کی مدد سے نئی خاصیتیں آئیں گی اور\u{00A0}hop بہتر ہوتا رہے گا",
+            .donateAction: "حمایت کریں",
             .menuShareHop: "\u{200F}hop شیئر کریں…",
             .shareTitle: "\u{200F}hop شیئر کریں",
             .shareBody: "\u{200F}hop اُسے بھیجیں جس کے کام آ سکے",
@@ -20773,6 +21014,14 @@ enum L10n {
 
     private static let srTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .sr),
+            .featurePrompterTitle: "нови модул: телепромптер",
+            .featureTry: "испробај",
+            .featurePrompterBody: patchNewsText("приказује текст за читање преко екрана током стримовања или презентације", lang: .sr),
+            .news26Steady: release26Text(.sr)[1],
+            .news26Fixes: release26Text(.sr)[2],
+            .prompterLabel: PrompterCopy.text(.title, .sr),
+            .purposePrompter: PrompterCopy.text(.purpose, .sr),
+            .docPrompterFull: PrompterCopy.text(.how, .sr),
             .news25Cooling: news25Text(.sr, 0),
             .news25Lid: news25Text(.sr, 1),
             .news25Clipboard: news25Text(.sr, 2),
@@ -20816,6 +21065,7 @@ enum L10n {
             .hardwareBusy: HangingWords.glued("Режим поклопца или хлађење су заузети. Ако их користи друга копија Hop-а, искључи их тамо и покушај поново.", shortWords: shortWords(.sr), trailing: trailingWords(.sr)),
             .hardwareFailure: "Промена није успела. Провери сервис и покушај поново.",
             .hardwareConnection: "Сервис вентилатора и рада са затвореним поклопцем не одговара.",
+            .hardwareReconnect: "повежи поново",
             .hardwareSignedRequired: "За сервис је потребна потписана верзија Hop-а.",
             .coolingExternal: "спољно управљање",
             .soundOtherSources: "други извори",
@@ -21293,6 +21543,7 @@ enum L10n {
             .visibleRowsLabel: "видљивих редова",
             .donateTitle: "подржите hop",
             .donateBody: "ваша подршка помаже да\u{00A0}стигну нове могућности и\u{00A0}да\u{00A0}hop буде све бољи",
+            .donateAction: "подржи",
             .menuShareHop: "поделите hop…",
             .shareTitle: "поделите hop",
             .shareBody: "пошаљите hop некоме коме ће користити",

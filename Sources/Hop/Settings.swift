@@ -87,6 +87,12 @@ enum SettingsKey {
     /// inactive bucket and would simply appear in everyone's panel — which is
     /// exactly what the sweep exists to prevent.
     static let optInModulesSeeded170 = "optInModulesSeeded170"
+    /// The prompter's script (its file name without extension), reading speed in
+    /// lines a minute, and how far into the script the reader had got (0...1).
+    static let prompterScript = "prompterScript"
+    static let prompterSampleSeeded = "prompterSampleSeeded"
+    static let prompterSpeed = "prompterSpeed"
+    static let prompterProgress = "prompterProgress"
     /// One-shot flag: decoded legacy models (and any state left mid-shuffled
     /// by the older per-module seeds this superseded) get their whole active
     /// layout rebuilt into the canonical three-tab shape exactly once. Set on

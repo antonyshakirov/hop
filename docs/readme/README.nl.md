@@ -4,6 +4,13 @@
 
 # Hop
 
+**2.6.0**
+
+- Nieuwe module prompter: toont tekst om voor te lezen boven je scherm tijdens een stream of presentatie.
+- Fouten met gesloten klep en koeling verholpen.
+- Het verwijderen werkt voor apps uit de App Store: Hop vraagt om het beheerderswachtwoord in plaats van volledige schijftoegang.
+- Andere kleine fouten verholpen.
+
 **2.5.10**
 
 - De klepmodus blijft aan als je de klep weer opent, hoe lang hij ook dicht was.

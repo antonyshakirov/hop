@@ -59,9 +59,37 @@ typealias SoundMixerScanner = @Sendable (_ cleanStale: Bool) -> SoundMixerScan
 enum SoundMixerScanQueue {
     private static let queue = DispatchQueue(label: "com.antonshakirov.hop.sound-scan", qos: .userInitiated)
 
-    static func run<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
-        await withCheckedContinuation { continuation in
-            queue.async { continuation.resume(returning: work()) }
+    // Enqueued before returning, so scans run in the order they were asked for: a newer
+    // refresh sequence never receives an older scan.
+    static func submit<T: Sendable>(_ work: @escaping @Sendable () -> T) -> SoundMixerScanResult<T> {
+        let result = SoundMixerScanResult<T>()
+        queue.async { result.fulfill(work()) }
+        return result
+    }
+}
+
+final class SoundMixerScanResult<T: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: T?
+    private var waiters: [CheckedContinuation<T, Never>] = []
+
+    fileprivate func fulfill(_ value: T) {
+        lock.lock()
+        stored = value
+        let pending = waiters
+        waiters = []
+        lock.unlock()
+        pending.forEach { $0.resume(returning: value) }
+    }
+
+    var value: T {
+        get async {
+            await withCheckedContinuation { continuation in
+                lock.lock()
+                if let stored { lock.unlock(); continuation.resume(returning: stored); return }
+                waiters.append(continuation)
+                lock.unlock()
+            }
         }
     }
 }

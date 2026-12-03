@@ -24,8 +24,8 @@ enum NoiseTile {
     }()
 }
 
-struct NoiseOverlay: View {
-    var body: some View {
+struct NoiseOverlay: ThemeScoped {
+    var scopedBody: some View {
         Rectangle()
             // scale 0.5 — grain at physical Retina pixels, finer and quieter
             .fill(ImagePaint(image: Image(nsImage: NoiseTile.image), scale: 0.5))

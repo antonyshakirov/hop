@@ -65,6 +65,7 @@ final class HotkeyManager: ObservableObject {
             UInt32(kVK_ANSI_3): "3", UInt32(kVK_ANSI_4): "4", UInt32(kVK_ANSI_5): "5",
             UInt32(kVK_ANSI_6): "6", UInt32(kVK_ANSI_7): "7", UInt32(kVK_ANSI_8): "8",
             UInt32(kVK_ANSI_9): "9",
+            UInt32(kVK_ANSI_Equal): "=", UInt32(kVK_ANSI_Minus): "−",
             UInt32(kVK_Space): "Space", UInt32(kVK_Return): "↩", UInt32(kVK_Tab): "⇥",
             UInt32(kVK_UpArrow): "↑", UInt32(kVK_DownArrow): "↓",
             UInt32(kVK_LeftArrow): "←", UInt32(kVK_RightArrow): "→",
@@ -84,6 +85,10 @@ final class HotkeyManager: ObservableObject {
     /// Whether the drawing layer is on screen. Its mode key is registered only
     /// while it is: SPEC: docs/spec.md — "Which combination may be claimed".
     private var drawingLayerUp = false
+
+    /// Whether the prompter is open in full. Its play and speed keys are
+    /// registered only while it is, like the drawing layer's mode key.
+    private var prompterExpanded = false
 
     private var handlers: [UInt32: () -> Void] = [:]
     private var refs: [UInt32: EventHotKeyRef] = [:]
@@ -127,6 +132,13 @@ final class HotkeyManager: ObservableObject {
         refreshModuleHotkeys()
     }
 
+    /// The prompter opening in full or leaving that state: its text keys follow.
+    func setPrompterExpanded(_ expanded: Bool) {
+        guard prompterExpanded != expanded else { return }
+        prompterExpanded = expanded
+        refreshModuleHotkeys()
+    }
+
     func refreshModuleHotkeys() {
         installIfNeeded()
         let allowed = registrableActions()
@@ -146,7 +158,8 @@ final class HotkeyManager: ObservableObject {
         Set(HotkeyActivation.registrable(
             windowZones: UserDefaults.standard.object(forKey: Self.snapHotkeysKey) as? Bool ?? true,
             inactiveModules: ModuleActivation.inactiveModules(),
-            drawingLayerUp: drawingLayerUp
+            drawingLayerUp: drawingLayerUp,
+            prompterExpanded: prompterExpanded
         ))
     }
 

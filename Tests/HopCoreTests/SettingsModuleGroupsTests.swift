@@ -10,7 +10,7 @@ final class SettingsModuleGroupsTests: XCTestCase {
         XCTAssertEqual(Set(ids), Set(ModuleCatalog.allIDs))
         XCTAssertEqual(groups.first { $0.id == "time" }?.modules, ["timer", "tracker", "todos"])
         XCTAssertEqual(Set(groups.first { $0.id == "screen" }?.modules ?? []),
-                       ["color", "ocr", "shot", "annotate", "windows"])
+                       ["color", "ocr", "shot", "annotate", "prompter", "windows"])
     }
 
     func testPanelOrderWinsWithinEachGroupWithoutMovingBetweenGroups() {

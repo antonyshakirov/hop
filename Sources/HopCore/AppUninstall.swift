@@ -223,6 +223,42 @@ public enum AppUninstall {
             || path.hasPrefix("/Users/Shared/")
     }
 
+    /// Whether a bundle macOS refused to move should go through the administrator
+    /// step. App Store and installer packages put the bundle in /Applications owned
+    /// by root: Full Disk Access does not open that, an administrator does.
+    public static func retriesAsAdmin(path: String, kind: Kind) -> Bool {
+        kind == .app && adminMovable(path: path)
+    }
+
+    /// The only paths the administrator step accepts. In /Applications that is a
+    /// bundle at any folder depth, never a bundle nested in another app.
+    public static func adminMovable(path: String) -> Bool {
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+        guard !parts.contains(".."), !parts.contains(".") else { return false }
+        if ["/Library/", "/var/db/receipts/", "/Users/Shared/"].contains(where: path.hasPrefix) {
+            return true
+        }
+        guard parts.first == "", parts.count >= 3, parts[1] == "Applications",
+              parts.last?.hasSuffix(".app") == true, parts.last != ".app" else { return false }
+        return !parts.dropFirst(2).dropLast().contains { $0.isEmpty || $0.hasSuffix(".app") }
+    }
+
+    /// `adminMovable`, and still so once the folder's symlinks are resolved: root's
+    /// `mv` follows them, so a linked folder must not reach into another bundle.
+    public static func adminMovable(path: String, resolvingFolder resolve: (String) -> String?) -> Bool {
+        guard adminMovable(path: path) else { return false }
+        let name = (path as NSString).lastPathComponent
+        guard var folder = resolve((path as NSString).deletingLastPathComponent) else { return false }
+        if folder.hasPrefix("/private/var/") { folder.removeFirst("/private".count) }
+        return adminMovable(path: folder + "/" + name)
+    }
+
+    public static func realFolder(_ path: String) -> String? {
+        guard let resolved = realpath(path, nil) else { return nil }
+        defer { free(resolved) }
+        return String(cString: resolved)
+    }
+
     public static func candidate(
         directory: String, entry: String, kind: Kind,
         identifier id: String, appName name: String

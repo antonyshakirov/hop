@@ -4,6 +4,13 @@
 
 # Hop
 
+**2.6.0**
+
+- Nuovo modulo teleprompter: mostra un testo da leggere sopra lo schermo durante una diretta o una presentazione.
+- Errori corretti del coperchio chiuso e del raffreddamento.
+- Il programma di disinstallazione rimuove le app dell’App Store: chiede la password di amministratore invece dell’accesso completo al disco.
+- Altri piccoli errori corretti.
+
 **2.5.10**
 
 - La modalità coperchio resta attiva quando riapri il coperchio, per quanto a lungo sia rimasto chiuso.

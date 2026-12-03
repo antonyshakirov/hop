@@ -15,7 +15,19 @@ enum Theme {
     /// Kept up to date by the system theme change observer.
     static var systemDark = true
 
+    /// Set only while a view inside a `\.themeDark` subtree builds its body (see `ThemeScope`).
+    private(set) static var scopedDark: Bool?
+
+    static func scoped<V>(_ dark: Bool?, _ build: () -> V) -> V {
+        guard let dark else { return build() }
+        let outer = scopedDark
+        scopedDark = dark
+        defer { scopedDark = outer }
+        return build()
+    }
+
     static var isDark: Bool {
+        if let scopedDark { return scopedDark }
         switch UserDefaults.standard.string(forKey: themeKey) ?? "auto" {
         case "dark": return true
         case "light": return false
@@ -88,11 +100,11 @@ enum Theme {
 
     // Mini toggle in the panel style (the system Toggle does not render in
     // ImageRenderer and clashes with the dark style)
-    struct MiniSwitch: View {
+    struct MiniSwitch: ThemeScoped {
         @Binding var isOn: Bool
         var tint: Color = Theme.accentGreen
 
-        var body: some View {
+        var scopedBody: some View {
             Button {
                 isOn.toggle()
             } label: {
@@ -127,15 +139,17 @@ enum Theme {
         @State private var hovering = false
 
         func body(content: Content) -> some View {
-            content
-                .background(
-                    RoundedRectangle(cornerRadius: cornerRadius)
-                        .fill(hovering && controlsEnabled ? Theme.hoverBg : .clear)
-                        .padding(.horizontal, -bleed)
-                )
-                .animation(.easeOut(duration: 0.12), value: hovering)
-                .onHover { inside in hovering = inside }
-                .handCursor()
+            ThemeScope {
+                content
+                    .background(
+                        RoundedRectangle(cornerRadius: cornerRadius)
+                            .fill(hovering && controlsEnabled ? Theme.hoverBg : .clear)
+                            .padding(.horizontal, -bleed)
+                    )
+                    .animation(.easeOut(duration: 0.12), value: hovering)
+                    .onHover { inside in hovering = inside }
+                    .handCursor()
+            }
         }
     }
 
@@ -307,4 +321,32 @@ extension Theme {
                 .handCursor()
         }
     }
+}
+
+private struct ThemeDarkKey: EnvironmentKey { static let defaultValue: Bool? = nil }
+
+extension EnvironmentValues {
+    /// A subtree that is dark (or light) whatever the app theme says: the prompter's "Aa" menu.
+    var themeDark: Bool? {
+        get { self[ThemeDarkKey.self] }
+        set { self[ThemeDarkKey.self] = newValue }
+    }
+}
+
+/// Theme colours are read from statics while a body builds, so the override is applied around that build.
+/// A view whose body (or lazy row closure) reads `Theme` and may sit under `\.themeDark` goes through this.
+struct ThemeScope<Content: View>: View {
+    @Environment(\.themeDark) private var dark
+    let build: () -> Content
+
+    var body: some View { Theme.scoped(dark, build) }
+}
+
+protocol ThemeScoped: View {
+    associatedtype Scoped: View
+    @ViewBuilder var scopedBody: Scoped { get }
+}
+
+extension ThemeScoped {
+    var body: some View { ThemeScope { scopedBody } }
 }

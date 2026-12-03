@@ -190,6 +190,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             button.target = self
             button.action = #selector(handleClick)
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            installAccessoryPressMonitor()
             // A decorated icon is a bitmap, so it has to be redrawn when the bar
             // changes colour under it — switching to a full-screen window with
             // the other appearance, or the system flipping at sunset.
@@ -549,8 +550,39 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     // MARK: - Clicks
 
+    /// Set with the accessory: takes a click the button received over the accessory and says whether it used it.
+    var accessoryClick: ((NSPoint, TimeInterval) -> Bool)?
+
+    /// Set with the accessory: told where a left press landed, in the accessory's coordinates.
+    var accessoryPress: ((NSPoint) -> Void)?
+    private var accessoryPressMonitor: Any?
+
+    private func accessoryPoint(for event: NSEvent) -> NSPoint? {
+        guard let button = statusItem.button, let accessory = shownAccessory, event.window === button.window else { return nil }
+        let point = accessory.convert(button.convert(event.locationInWindow, from: nil), from: button)
+        return accessory.bounds.contains(point) ? point : nil
+    }
+
+    private func installAccessoryPressMonitor() {
+        accessoryPressMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
+            MainActor.assumeIsolated {
+                // Outside the accessory counts as a press on the Hop icon.
+                guard let self else { return }
+                self.accessoryPress?(self.accessoryPoint(for: event) ?? NSPoint(x: -1, y: -1))
+            }
+            return event
+        }
+    }
+
     @objc private func handleClick() {
-        if NSApp.currentEvent?.type == .rightMouseUp {
+        let event = NSApp.currentEvent
+        // Only a left click can belong to a glyph; a right click opens the context menu anywhere on the item.
+        if let event, event.type == .leftMouseUp, let button = statusItem.button,
+           let point = accessoryPoint(for: event), accessoryClick?(point, event.timestamp) == true {
+            button.highlight(false)
+            return
+        }
+        if event?.type == .rightMouseUp {
             showContextMenu()
         } else {
             togglePopover()
@@ -586,6 +618,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         PanelFrameLog.write("shouldClose", "pointer=\(pointer) frame=\(String(describing: frame)) explicit=\(explicitPopoverClose) key=\(keyboardEvent) active=\(NSApp.isActive) result=\(result)")
         return result
     }
+
+    func popoverDidClose(_ notification: Notification) { syncAccessory() }
 
     private func closePopover() {
         explicitPopoverClose = true
@@ -926,6 +960,23 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     private var lastLook: Look?
 
+    /// Extra buttons drawn to the right of the icon inside Hop's own item, so they sit next to it whatever
+    /// order the system keeps the other items in. SPEC: docs/spec.md — "Prompter", menu bar controls.
+    /// Waits while the Hop panel is open: a wider item would leave the popover pointing past the icon.
+    var accessory: NSView? {
+        didSet { if !popover.isShown { syncAccessory() } }
+    }
+    private var shownAccessory: NSView?
+
+    private func syncAccessory() {
+        guard accessory !== shownAccessory else { return }
+        shownAccessory?.removeFromSuperview()
+        shownAccessory = accessory
+        if let accessory { statusItem.button?.addSubview(accessory) }
+        lastLook = nil
+        refreshButton()
+    }
+
     func refreshButton() {
         guard let button = statusItem.button else { return }
         if UserDefaults.standard.bool(forKey: SettingsKey.menuBarIconOnly) {
@@ -1138,23 +1189,34 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         let iconWidth = look.iconOnly ? MenuBarIcon.canvasSize.width : MenuBarIcon.canvasSize(for: look.composition).width
         let leadingGap = !look.title.isEmpty && (look.composition.inputMix || look.composition.outputMix)
             ? MenuBarReading.mixerLeadingGap : 0
-        let desiredWidth = frozenReadingWidth ?? contentWidth(for: look)
+        let baseWidth = frozenReadingWidth ?? contentWidth(for: look)
+        let desiredWidth = baseWidth + (shownAccessory?.frame.width ?? 0)
         guard look != lastLook || button.image == nil || abs(statusItem.length - desiredWidth) > 0.5 else { return }
         // SPEC: docs/spec.md — "What a running clock costs": a tick changes the digits, not the icon.
         let iconChanged = button.image == nil || look.composition != lastLook?.composition
             || look.base != lastLook?.base || look.dark != lastLook?.dark || look.iconOnly != lastLook?.iconOnly
+            || look.title.isEmpty != lastLook?.title.isEmpty
         lastLook = look
         button.toolTip = look.tooltip.isEmpty ? "HOP" : look.tooltip
         button.setAccessibilityLabel(button.toolTip)
 
         if iconChanged {
-            button.image = look.iconOnly ? MenuBarIcon.plainDialTemplate : look.base.map {
+            let icon = look.iconOnly ? MenuBarIcon.plainDialTemplate : look.base.map {
                 MenuBarIcon.compose(look.composition, base: $0, dark: look.dark)
             } ?? MenuBarIcon.dialTemplate
+            // WORKAROUND: the status bar cell centres its content whatever `alignment` says, so with an
+            // accessory an icon alone would sit under it. A full-width image keeps the icon in the left part.
+            button.image = shownAccessory != nil && look.title.isEmpty
+                ? Self.leadingPadded(icon, slot: baseWidth, totalWidth: desiredWidth) : icon
             button.imagePosition = .imageLeft
+            button.imageScaling = .scaleNone
         }
 
         statusItem.length = desiredWidth
+        button.alignment = shownAccessory == nil ? .center : .left
+        if let accessory = shownAccessory {
+            accessory.frame.origin = NSPoint(x: baseWidth, y: ((button.bounds.height - accessory.frame.height) / 2).rounded())
+        }
         let mono = MenuBarReading.barFont
         if look.title.isEmpty {
             button.title = ""
@@ -1162,6 +1224,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             button.attributedTitle = Self.barLabel(
                 look.title, glyph: look.glyph, opacity: look.opacity,
                 appearance: button.effectiveAppearance, font: mono, leadingGap: leadingGap)
+            if shownAccessory != nil { padTitleTrailing(button, totalWidth: desiredWidth) }
         }
         #if DEBUG
         if PanelFrameLog.enabled {
@@ -1169,6 +1232,27 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         }
         #endif
 
+    }
+
+    /// The icon drawn in the left `slot` of a transparent canvas as wide as the item.
+    static func leadingPadded(_ icon: NSImage?, slot: CGFloat, totalWidth: CGFloat) -> NSImage? {
+        guard let icon else { return nil }
+        let padded = NSImage(size: NSSize(width: totalWidth, height: icon.size.height), flipped: false) { _ in
+            icon.draw(in: NSRect(x: ((slot - icon.size.width) / 2).rounded(), y: 0, width: icon.size.width, height: icon.size.height))
+            return true
+        }
+        padded.isTemplate = icon.isTemplate
+        return padded
+    }
+
+    /// Image and reading are centred as one group; trailing space as wide as the slack pushes the group to the left edge.
+    private func padTitleTrailing(_ button: NSStatusBarButton, totalWidth: CGFloat) {
+        guard let cell = button.cell, button.attributedTitle.length > 0 else { return }
+        let slack = cell.imageRect(forBounds: NSRect(x: 0, y: 0, width: totalWidth, height: 22)).minX * 2
+        guard slack > 0 else { return }
+        let title = NSMutableAttributedString(attributedString: button.attributedTitle)
+        title.addAttribute(.kern, value: slack, range: NSRange(location: title.length - 1, length: 1))
+        button.attributedTitle = title
     }
 
     private func contentWidth(for look: Look) -> CGFloat {

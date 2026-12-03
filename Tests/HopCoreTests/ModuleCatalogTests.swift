@@ -9,7 +9,7 @@ final class ModuleCatalogTests: XCTestCase {
     func testIdentifiersAreUniqueAndMatchThePanelDefaults() {
         let ids = ModuleCatalog.modules.map(\.id)
         XCTAssertEqual(Set(ids).count, ids.count)
-        XCTAssertEqual(ids.count, 20)
+        XCTAssertEqual(ids.count, 21)
         XCTAssertTrue(ids.contains("timer"))
         XCTAssertTrue(ids.contains("todos"))
         XCTAssertTrue(ids.contains("uninstall"))
@@ -24,7 +24,7 @@ final class ModuleCatalogTests: XCTestCase {
         XCTAssertEqual(
             Set(withActions),
             ["timer", "awake", "color", "ocr", "keyboard", "convert", "archive", "uninstall", "windows",
-             "shot", "annotate", "sound", "clipboard"]
+             "shot", "annotate", "sound", "clipboard", "prompter"]
         )
         for module in ModuleCatalog.modules where !module.actions.isEmpty && module.id != "windows" {
             XCTAssertEqual(module.actions.filter { $0.id == "open" }.count, 1, "module \(module.id)")
@@ -56,7 +56,8 @@ final class ModuleCatalogTests: XCTestCase {
             Set(withDefaults),
             ["hotkey_timer", "hotkey_awake", "hotkey_color", "hotkey_ocr", "hotkey_keyboardLock",
              "hotkey_shot", "hotkey_annotate", "hotkey_annotate_pass", "hotkey_convert",
-             "hotkey_archive", "hotkey_uninstall"]
+             "hotkey_archive", "hotkey_uninstall", "hotkey_prompter", "hotkey_prompter_play",
+             "hotkey_prompter_faster", "hotkey_prompter_slower"]
         )
         XCTAssertNotNil(ModuleCatalog.panelAction.defaultCombo)
     }
@@ -132,6 +133,7 @@ final class ModuleCatalogTests: XCTestCase {
         XCTAssertEqual(letters["color"], "p")
         XCTAssertEqual(letters["todos"], "l", "free letter; the site skips one it does not know")
         XCTAssertEqual(letters["network"], "x", "the site's apps grids hold \"e\"")
+        XCTAssertEqual(letters["prompter"], "q")
         XCTAssertFalse(letters.values.contains("e"))
         XCTAssertEqual(Set(letters.values).count, letters.count)
     }
@@ -180,6 +182,7 @@ final class ModuleCatalogTests: XCTestCase {
         }
         XCTAssertTrue(ModuleCatalog.hasSettings("timer"))
         XCTAssertTrue(ModuleCatalog.hasSettings("ocr"), "the window after a reading is a setting")
+        XCTAssertTrue(ModuleCatalog.hasSettings("prompter"), "the look of the panel is a setting")
         for bare in ["speedtest", "keyboard", "uninstall"] {
             XCTAssertFalse(ModuleCatalog.hasSettings(bare), "\(bare) carries the switch alone")
         }
@@ -224,6 +227,15 @@ final class ModuleCatalogTests: XCTestCase {
     }
 
     /// A combination spoken for twice is dead on a clean install.
+    /// SPEC: docs/spec.md — "Prompter": the text is driven only while it is open in full.
+    func testThePrompterHasKeysForTheTextItself() {
+        XCTAssertEqual(ModuleCatalog.module("prompter")?.actions.map(\.id), ["open", "play", "faster", "slower"])
+        let controlOption = ModuleCombo.control | ModuleCombo.option
+        XCTAssertEqual(ModuleCatalog.prompterPlayAction.defaultCombo, ModuleCombo(keyCode: 49, modifiers: controlOption))
+        XCTAssertEqual(ModuleCatalog.prompterFasterAction.defaultCombo, ModuleCombo(keyCode: 24, modifiers: controlOption))
+        XCTAssertEqual(ModuleCatalog.prompterSlowerAction.defaultCombo, ModuleCombo(keyCode: 27, modifiers: controlOption))
+    }
+
     func testTheNewCombinationsAreFreeOfTheOnesAlreadyThere() {
         let combos = ModuleCatalog.allActions.compactMap(\.defaultCombo)
         XCTAssertEqual(Set(combos).count, combos.count, "two actions claim one combination")
@@ -244,6 +256,7 @@ final class ModuleCatalogTests: XCTestCase {
             "hotkey_uninstall": 32,     // uninstall apps
             "hotkey_keyboardLock": 40,  // keyboard lock
             "hotkey_ocr": 15,           // text Recognition: T is the timer's
+            "hotkey_prompter": 12,      // Cue: P is the drawing layer's
         ]
         for (key, code) in wanted {
             let action = ModuleCatalog.allActions.first { $0.storageKey == key }

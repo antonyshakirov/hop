@@ -4,6 +4,13 @@
 
 # Hop
 
+**2.6.0**
+
+- Modul prompter baru: menampilkan teks untuk dibaca di atas layar saat siaran atau presentasi.
+- Perbaikan bug tutup tertutup dan pendinginan.
+- Penghapus aplikasi kini bisa menghapus app dari App Store: Hop meminta kata sandi administrator, bukan Akses Disk Penuh.
+- Perbaikan bug kecil lainnya.
+
 **2.5.10**
 
 - Mode tutup tetap aktif saat Anda membuka tutup lagi, berapa pun lamanya tertutup.

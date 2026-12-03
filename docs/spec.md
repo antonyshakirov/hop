@@ -1223,7 +1223,18 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
   A lease belongs to the running Hop process (pid and start time), not to one
   XPC connection: a reply timeout or dropped connection after opening the lid
   reconnects to the same lease and renews it, so the lid override stays on
-  until the user turns it off, a cutoff fires, or Hop exits. An exited Hop
+  until the user turns it off, a cutoff fires, or Hop exits. A status or renewal that fails
+  on a connection left over from a helper restart is sent once more on a fresh
+  connection before Hop shows that the service does not answer; a request that
+  changes the helper's state is never sent twice (`CoolingControllerTests`). While the
+  service does not answer, Hop keeps asking it every few seconds on a fresh connection
+  and the lid lease survives the outage. The panel shows "the service is not responding"
+  only after three requests in a row fail and only while the user relies on the service
+  (closed lid on or a manual fan mode); its button reconnects at once instead of opening
+  the cooling window (Anton, 2026-12-03; `CoolingControllerTests`). The service runs
+  as a standard launchd process, not a background one: under a loaded Mac a background
+  daemon was not scheduled for over a minute, every request timed out and Hop
+  reported the service as not answering (Anton, 2026-12-03; `HardwareBundleValidationTests`). An exited Hop
   releases the lease within one 3-second service tick; another Hop process
   stays busy. Only the newest connection of a process may act, so a request
   queued on a closed or replaced connection is refused rather than applied
@@ -4086,9 +4097,10 @@ drawn list of programs with their verdicts rather than the window itself.
   and not a bare letter like the tools: in the mode that lets clicks through the
   keyboard belongs to whatever is underneath, and a letter would land in its
   fields. P because every module and every window zone had already taken its
-  own; it is the ONE non-opening action shipping with a combination, since a key
-  pressed while the layer is up is no use if it has to be found in the settings
-  first. **It is registered only while the layer is on screen**
+  own; it was the first non-opening action shipping with a combination, since a
+  key pressed while the layer is up is no use if it has to be found in the
+  settings first. The prompter's text keys followed it on the same terms
+  (2026-12-01, "Prompter"). **It is registered only while the layer is on screen**
   (`HotkeyManager.setDrawingLayerUp`): a key that answers nothing holds no
   combination away from other apps. The mode key follows its module like every
   other, so a switched-off drawing module claims neither.
@@ -4526,6 +4538,359 @@ Tests: `HoldChordTests`, `HoldGestureTests`.
   Symbols, like every other row in the panel (`camera.viewfinder`,
   `pencil.tip`): the family belongs to the markup toolbar, and a hand-drawn
   glyph beside fifteen system ones reads as a mistake, not as a signature.
+
+### Prompter
+
+A teleprompter for calls and recordings: the script scrolls in a dark island
+under the notch, right next to the camera, so the eyes stay near the lens.
+It is on for everybody (Anton, 2026-12-03): the wizard seeds it on like every
+other module, and people who already have Hop get it on the update that brings
+it, with a feature card that says so and offers to switch it off ("The feature
+card" below). It is not in `hiddenOnFirstRun`.
+
+- **Its own onboarding screen** (Anton, 2026-12-03). Not a fourth card on the
+  screen page: the prompter gets a screen of its own right after Sound, titled
+  with the module's name, like Sound's single card. Every module in the wizard
+  comes with a picture and a short description, and starts switched on, like
+  every other module there. The picture (`PrompterArt`) is one
+  picture shared with the feature card and sized to the width it is given
+  (3.5 : 1): a wide laptop screen outline, a light grey bezel with a soft sheen
+  whose side strokes fade out toward the bottom, the screen a shade lighter than
+  the backdrop, a black notch at the top centre with a small grey camera dot,
+  and right under it (the notch cuts into its top edge, the panel never
+  overlaps the bezel) a translucent grey rounded panel with three light grey
+  lines, the third shorter. Black, grey and white only, identical in both
+  themes (Anton, 2026-12-03, `art-prompter-b.png`). `onboardingSequenceVersion = 2`: a wizard left
+  on version 1 past Sound (index 9 and later) moves one step on, so network,
+  desktop, layout, permissions and completion stay the screen the person left
+  (`OnboardingSoundTests`).
+
+- **Hidden from screen sharing, always.** The panel's window has
+  `sharingType = .none`: Zoom, Meet, QuickTime and the system's own capture see
+  the desktop where the panel is. It is not a setting — a prompter that the
+  audience can see has failed at its one job.
+- **Three states.** Closed, expanded (the island, 700×200 by default) and
+  collapsed (a pill under the notch showing how much has been read). ⌃⌥Q opens
+  a closed or collapsed prompter and collapses an expanded one. The panel never
+  takes the keyboard or focus (`nonactivatingPanel`, `canBecomeKey` false), sits
+  above the menu bar on every Space and over full-screen apps, and lives on the
+  built-in display; without a notch it takes the top centre. Where macOS
+  reports no notch, the black top of the Island is as tall as the menu bar
+  (at least 32 pt), so a camera cut-out that is not described as a notch, like
+  the island-shaped one on the MacBook Pro of October 2026, still sits in the
+  black (`PrompterGeometry.topBlack`; not yet checked on that hardware).
+- **Q for cue.** The prompter's own letter, P, belongs to the drawing layer's
+  mode key, and the keys that already shipped stay where they are (Anton,
+  2026-12-01).
+- **Keys for the text, only while it is open in full**: ⌃⌥Space play and pause,
+  ⌃⌥= faster, ⌃⌥− slower (`ModuleCatalog.prompterExpandedActions`,
+  `HotkeyManager.setPrompterExpanded`). Like the drawing layer's mode key they
+  hold no combination away from other apps while the prompter is closed or
+  collapsed. ⌃⌥Space is the system's "next input source" on Macs with several
+  keyboard layouts; Hop then shows the clash in its hotkeys page and the key can
+  be moved.
+- **Speed** is counted in lines a minute: 4 to 80, in steps of 2 up to 40 and
+  of 4 above it, 14 out of the box (`PrompterSpeed`); the controls' label shows the value. The text
+  moves at speed × line height / 60 points a second (`PrompterScroll`), so a
+  bigger font does not make reading faster. The text is painted
+  once into a strip two viewports tall (`PrompterTextCanvas.strip`) and the scroll only moves that
+  strip, by the exact fractional offset, so a frame does no text drawing and no layout; the strip is
+  painted again when the offset is a quarter viewport off its centre. The offset comes from the display
+  link's timestamps, not from a frame count, and the controller hears the place four times a second
+  and when the text stops (Anton, 2026-12-03: letters skipped on Glass).
+- **The reading level** is 47 % down the text area. The script ends when its
+  last line's middle reaches that level, so the last words are read where every
+  other line was, and playback stops there. Wheel and trackpad scroll the text
+  by hand at any time; a double click goes back to the start. Nothing is written
+  over the text at the end: an "end of text" badge read as a stray caption
+  (Anton, 2026-12-02).
+- **Sample script.** The first time the panel opens with no scripts at all, Hop
+  writes one script in the interface language that explains the prompter (play,
+  reading line, speed, scripts, hidden from screen sharing) and puts it up. It
+  is an ordinary script: once deleted it never comes back.
+- **The soft edges** of the text area are the same at the top and the bottom:
+  an eased (smoothstep) fade 40 pt tall that runs out at the card's own edge
+  on Glass (a 16 pt margin before it read as empty space, Anton, 2026-12-02) (`PrompterPanelView.edgeFadeHeight`; on Island the top one starts
+  under the black), at any panel height. The text starts just under the top
+  band, so at the start of a script the first line is fully bright (Anton,
+  2026-12-02: first the first line sat in the fade; then the bottom fade was
+  abrupt and stopped short of the edge; then the top had to work like the
+  bottom).
+- **The hover controls** sit on their own plate under the card, outside it, in
+  both styles: on Island they lay over the text and the settings got lost in it
+  (Anton, 2026-12-02). The window has a 48 pt strip under the card for the plate
+  (`PrompterGeometry.plateRoom`). Speed and text size are each minus, value,
+  plus, with no gap between the three, and the value's width is the widest it
+  can be, so the plate does not jump. The text does not move when the controls
+  appear or go (Anton, 2026-12-01): the text area keeps its size, so the end of the
+  script, the reading level and the fade stay put. A speed change shows only in the controls' own label, nothing pops up
+  in the middle of the panel.
+- **Control buttons** are all one size, 30×30, with the glyph in the middle and
+  the same rounded hover plate; the plate around them has the same margin on
+  every side (4 pt). The plate is drawn tinted at once and
+  blurs what is behind it (radius 20); a window blur started a beat after the
+  plate was drawn, so its outline showed empty before the buttons (Anton, 2026-12-02). The panel never becomes key, so the
+  system tool tips stay silent there: after half a second over a button the
+  panel shows its own hint above the plate (`PrompterTip`) (Anton, 2026-12-02).
+- **The control bar is black** in both Hop themes and both styles, with light glyphs and visible dividers
+  (Anton, 2026-12-03). It was grey since the plate moved under the card (`ccc00f05`): a 78 % black tint over a
+  blur of whatever is behind it, where before it lay over the black card. Now `PrompterPanelView.controlsTint`
+  is 94 % black and `controlsInk` is white whatever the text tone.
+- **Resize grip.** While the pointer is over the card, each corner that resizes shows one short arc
+  that follows the corner's own rounding (radius 20 on glass, 26 on the island, 0.3 π sweep, 1.5 pt; three
+  diagonals were too heavy, Anton 03.12.2026;
+  `PrompterPanelView.layoutGrips`, vector layers, fade 0.16 s with the controls, hidden otherwise so a stream
+  never shows it). A card that hangs from the notch has the two bottom corners; a floating one only the corners on
+  its free sides (`PrompterResize.handles`). The marks sit inside the 22 pt corner grab square; the side progress
+  bar starts above the bottom-right one and ends below the top-right one when that corner resizes too (the
+  island's flat black top already clears it).
+- **Resizing by the corners and edges.** The text area is resized by dragging a corner
+  (a 22 pt square from the very edge, diagonal resize cursor) or an edge (an 8 pt band,
+  the edge's own cursor; it changes only that side's axis); a 16 pt zone 4 pt in from the
+  edge was too small to find (Anton, 2026-12-02): any corner or edge of a
+  glass card on a side that is free to move, which keeps the point of its place still: a card in a corner
+  keeps that corner, one at the centre or the middle of an edge grows equally
+  to both sides along that axis, so letting go never moves it (re-picking the
+  nearest place on release made it jump); the sides it is held by have no handle, since
+  dragging them would move the opposite side instead; the bottom corners and the
+  bottom, left and right edges of the Island, and of glass hung under the menu bar, which grow down and equally to
+  both sides. The panel follows the mouse; the size is kept in the same width
+  and height as the look settings (280–2560 × 80–1000), and never past the screen's free area. A corner or an edge never starts a drag of the
+  card (`PrompterResize`) (Anton, 2026-12-02). The resize cursor shows as soon as the mouse is over a
+  handle, from every corner and edge alike (each handle has its own tracking area, so the cursor does not
+  depend on mouse-moved events), and stays for the whole drag, even when the window moves under the mouse
+  (Anton, 2026-12-03).
+  Over the rest of a card that moves (Glass), the cursor is an open hand, closed while dragging; buttons
+  keep the arrow, and the Island, which does not move, never shows a hand (Anton, 2026-12-03;
+  `PrompterPanelClickTests`).
+- **Click through.** A button in the controls lets the mouse through the open
+  panel to whatever is under it (`ignoresMouseEvents`); the text keeps running
+  and the controls stop appearing. While the panel is open in full, the
+  prompter's row in the Hop panel shows play/pause and the same click-through
+  toggle, lit while it is on, so the text can be stopped and the mode turned off
+  without reaching the panel; ⌃⌥Space still plays and pauses. The same two
+  controls also stand in the macOS menu bar right of the Hop icon while the
+  panel is open in full (`PrompterMenuBarItems`): play/pause, then
+  click-through, drawn pressed while it is on; they leave the menu bar when the
+  panel collapses or closes. They are drawn inside Hop's own menu bar item
+  (`StatusItemController.accessory`), not as items of their own: the system put
+  separate items far from the icon, one by the Control Centre. The icon is
+  not drawn under them: the status bar cell centres its content, so the icon is drawn in a canvas as wide
+  as the item, pinned to the left, and the controls start where that slot ends (Anton, 2026-12-02).
+  The Hop icon, play/pause and click-through are three separate click targets, each pressed on its
+  own (Anton, 2026-12-03): the two glyphs are one view (`PrompterMenuBarRow`) that owns every click
+  inside it and maps the point to a 24 pt slot, and a click the status button receives over that area
+  is routed to the same slot (`StatusItemController.accessoryClick`), never to the Hop panel. Only a left
+  click counts, and only when the press and the release are in the same slot; a right click anywhere on the
+  item opens Hop's context menu. Each glyph is its own accessibility button (label, press, on/off value for
+  click-through) and is drawn as a template image. Collapsing or
+  closing the prompter turns click-through off, so it never comes back open in
+  a mode that hides its own controls (Anton, 2026-12-02). While click-through is
+  on, an opaque pill under the card (over it when the card is at the bottom of the
+  screen) always takes clicks: play/pause and click-through off
+  (`PrompterEscapeWindow`). The menu bar can hide Hop's items when it is full,
+  and then nothing could stop the text or bring the controls back (Anton, 2026-12-02).
+- **Scripts** are plain `.md` files in a `Prompter` folder inside Hop's
+  Application Support folder (per bundle id, so Hop Dev keeps its own), one per script, named by their title (`PrompterLibrary`): they open in any
+  editor and leave with Hop's other data. The list is newest edit first; a new
+  script is "Untitled", numbered when the name is taken; a rename that meets a
+  taken name gets a number too; characters a file name cannot hold become "-".
+  The editor saves a second after the last keystroke and shows words and reading
+  time at the current speed. In the scripts window each row shows a small ✕ at
+  its trailing side while the pointer is over it (the same `HoverDeleteX` as the
+  Tracker list); it asks the same confirmation as the context menu's Delete
+  before the file goes. The window opens centred on the visible area of the
+  screen the prompter panel is on, and, if that would cover the panel, moves
+  down to sit below it, staying on screen (`PrompterScriptsPlacement`)
+  (Anton, 2026-12-02).
+- **Fonts.** "Auto" reads the script's language and picks the system font that
+  carries it (`PrompterFont`): PingFang for Chinese, Hiragino Sans for Japanese,
+  Apple SD Gothic Neo for Korean, Thonburi for Thai, Kohinoor Devanagari for
+  Hindi, Noto Nastaliq Urdu with taller lines for Urdu; Arabic, Persian and
+  Hebrew run right to left. The default size is 24 pt, line height 1.4× (both are look settings).
+- **Two styles** (`PrompterStyle`, default Island). Island hangs from the top
+  edge as solid black, joined to it by concave shoulders of 12 pt at both top
+  corners the way the notch itself meets the screen edge, with bottom corners
+  of 26 and the window's own shadow (`PrompterGeometry.notchPath`; the window is
+  24 pt wider than the text area to hold the shoulders). It replaced a fade from
+  black to the dimming, which read as a grey cloud instead of part of the notch
+  (Anton, 2026-12-02). Glass is a card 8 pt under the menu bar (radius 20). Glass casts no shadow: the system
+  shapes the window's shadow from every painted pixel, so it drew a dark rim
+  round the card whatever the fill, and with no fill it outlined every letter,
+  which read as bold text and a jump between 0 and 5 % (Anton, 2026-12-02); a
+  drawn shadow needed an empty margin around the card that showed as a grey
+  square and caught the clicks meant for the windows under it. Its edge is the
+  hairline that fades with the fill (`PrompterPanelView.castsShadow`). The Island keeps the window's shadow. Haze, a borderless cloud, and
+  Reading Line were styles too until 2026-12-02: Haze looked bad at every try
+  and went, Reading Line became a switch that works in either style; a saved
+  Haze opens as Glass, a saved Reading Line as Glass with the switch on
+  (`PrompterStyle.stored`, Anton, 2026-12-02).
+- **Reading focus** (`readingLine`, off; called Reading line until 2026-12-02, Anton asked for a name
+  that says the text is followed line by line) shows two marks at the reading level at
+  the card's sides: a line turns fully bright as a whole half a line before
+  its middle reaches the marks (0.3 s), so it is lit by the time the eye gets
+  there (Anton, 2026-12-02), stays bright, and dims again if the text is scrolled back; lines
+  ahead are at 36 % of the text brightness (`PrompterReadingLine`); a line crossing repaints only its own rows
+  of the text strip, so the rest of the text stays untouched while it scrolls. Switching
+  style or the reading line at any moment keeps the place in the text, the speed and the playing
+  state.
+- **Glass look** (`PrompterTone`, `dim`, `blur`): two separate sliders. The
+  background fill sets the tint and the edge's hairline and sheen, so at 0 the
+  card has no border at all; the blur goes from sharp (0) to a 16 pt radius
+  (100). Fill 0 and blur 0 leave only the text on the screen. They replaced the
+  Blur / Frosted / Clear materials, whose weakest blur was still too strong, and
+  "density", a word that said nothing (Anton, 2026-12-02); an old material
+  choice carries over to the blur once. The light tint (80 % of the
+  fill) takes near-black text with no shadow; white text on it washed out and
+  its shadow smeared the lines into each other (Anton, 2026-12-02). The blur is a
+  backdrop layer inside the window (`PrompterBackdrop`, `CABackdropLayer` with a
+  Gaussian filter, looked up at run time), clipped by the plate's own rounded or
+  shape. Not `NSVisualEffectView`: with Reduce Transparency on, which
+  Anton's Mac has, the system materials turn into a solid grey or black fill.
+  Not the window-wide blur either: it blurs every painted pixel fully or not at
+  all, so corners came out jagged and a feathered edge impossible (Anton,
+  2026-12-02). Island has no fill or blur: it is solid black with white text,
+  or with the light tone near-white with black text, its collapsed pill too
+  (Anton, 2026-12-02). The controls' plate is the same tone as the card, only
+  denser, with icons in the text's colour; a black plate on light glass read
+  as a hole (Anton, 2026-12-02).
+- **Placement** (`PrompterAnchor`, default top). Island always stays at the
+  notch. Any other style can be dragged by its card (4 pt before it moves); on
+  release it settles at the nearest of nine points: the four corners, the middle
+  of each edge, or the centre of the screen's free area, 16 pt from its edges
+  (`PrompterGeometry.anchoredFrame`). The collapsed plate stands at the same
+  point, and an open "Aa" menu moves with the card. A card let go on another
+  display returns to the nearest point on the panel's own. Top is the place
+  under the menu bar (Anton, 2026-12-02).
+- **Collapsed** looks like the style: Island a black pill around the notch with
+  the same shoulders and the percentage; Glass a 30 pt plate with the name and a 46×4 bar, its blur
+  and edge following the fill and blur like the card's.
+- **Look settings** (`PrompterAppearance`, kept in UserDefaults, every value
+  clamped on load): style; tone (dark, both styles); place (top); background
+  fill 0-100 % (62) and blur 0-100 % (30), both shown for Glass only; text brightness 50-100 % (88);
+  reading focus, on or off (off); marker visibility 0-100 % (50; 100 is fully visible, 0 hides the marks,
+  the way round Anton expects from a percentage, 2026-12-02;
+  shown only while the line is on: a greyed row showed its slider knob through, Anton, 2026-12-02), drawn like the
+  scrollbar's thumb: 10×2 pt, rounded; a progress bar at the
+  side, on or off (on): a 2 pt scrollbar thumb with no track, 75 % white, the
+  same 8 pt from the top and the bottom of the card (24 pt looked like room
+  for something else at either end, Anton, 2026-12-02), whose length is the share
+  of the script in view and which moves with the progress, hidden when the whole text
+  fits (`PrompterPanelView.sideProgressThumb`; it replaced the old Reading Line
+  style's bar under the text, Anton, 2026-12-02);
+  font: the presets (Auto, SF Pro, SF Pro Rounded, New York, Helvetica Neue, Avenir Next,
+  SF Mono) or any family installed on the Mac (`fontFamily`, empty for a preset;
+  a family that is gone falls back to the preset), picked in a dropdown with
+  search built like Hop's language dropdown, each family shown in its own face
+  (`PrompterFontPicker`, Anton, 2026-12-02). The list holds only the fonts that
+  draw the script's letters (97 % of them, for rare ideographs), or Hop's own
+  language when there is no script, and "Auto" names the font it picked in
+  brackets. The "Aa" menu has the same picker, opening inside the menu: a
+  popover would be a window of its own and take focus from the app being
+  presented (Anton, 2026-12-02); size 8-48 pt (24); weight 300-800 (500); letter width 75-125 %
+  (100, the `wdth` axis of SF Pro, greyed with a caption for fonts without it,
+  installed families among them);
+  line spacing 1.2-1.8 (1.4); panel width 280-2560 pt (700) and height 80-1000 pt
+  (200), as much as the user needs (Anton, 2026-12-03), held to the screen's free area, margins included. The window is
+  never narrower than 640 pt (`PrompterGeometry.minimumWindowWidth`), which holds the control plate with
+  the longest speed label of any language; a narrower card keeps to the side of its anchor, in the middle when it hangs from the top, and the plate stays under it inside the window. A size larger than this screen is shown held to it and stays saved, so it returns on a bigger screen. On the settings page the style is a row of Hop's chips (`SettingChip`),
+  both in sight (Anton, 2026-12-02). Changes show on the open panel at once. "Reset look" restores all of
+  them and leaves the speed and the scripts alone.
+- **Where to change the look.** The look button ("Aa", `textformat.size`;
+  sliders read as general settings, Anton, 2026-12-02) in the hover controls
+  opens Hop's own menu under it (`PrompterLookMenu` in a non-activating panel,
+  so the app being presented from keeps focus): style and tone as
+  rows of Hop's chips, background fill and blur, Hop's switch for the reading focus
+  and a slider for its marker visibility, the font, Hop's switch for the side progress bar, and "All settings…".
+  A system menu with a segmented switcher did not look like Hop (Anton,
+  2026-12-02). The menu is black in both themes (Anton, 2026-12-03: the themed version of 2026-12-02 is
+  undone). It grows with its rows and never scrolls on its own: it stays under the button when the
+  whole menu fits there, else it opens over the button when it fits there, else it is lifted until it
+  fits the screen's visible area. It scrolls only when it is taller than that area (Anton,
+  2026-12-03; before, it kept under the button and scrolled in the room left). The settings page shares the same rows (`PrompterLookRows`). A
+  click outside, Esc or the button again closes it. "All settings…"
+  opens the module's page in Hop's settings with every value above. The
+  controls run play, speed, text size (minus, the size in pt, plus; 2 pt a step
+  from 8 to 48 pt; the reflow keeps the line being read at the reading level, so
+  the text grows around it; the size left the "Aa" menu, which keeps the font,
+  Anton, 2026-12-02), restart, scripts (a page of text,
+  `doc.plaintext`: a bulleted list read as settings, Anton, 2026-12-02), look
+  (scripts first, Anton, 2026-12-02), click-through, collapse, close, mirrored for right-to-left languages.
+  They read as three groups: play, the text and look buttons, and collapse with close, set apart
+  by dividers. The gap beside a divider is the same 4 pt as between any two buttons; the wider gap
+  beside play and beside collapse is gone (Anton, 2026-12-03).
+  Every control on the plate takes its own click at its centre, in every style, and sits inside the
+  panel's window (Anton reported only play answering, 2026-12-02; `PrompterPanelClickTests`).
+- **Place in the text.** The first open of a script starts at the top; so does a script picked
+  from the list. Collapsing, closing and quitting keep the place, and the next open returns to it
+  (Anton, 2026-12-03). The place is held as a share of the text and re-applied at every layout until
+  the text moves; the sizes the panel passes through while it opens used to lose it, and a place
+  from the last run landed in the middle (`PrompterPlaceTests`).
+- **Switching the module off** closes the panel and releases all four keys.
+
+#### The feature card (Anton, 2026-12-03)
+
+- A `FeatureAnnouncement` of the picture kind (`art`), shown above the release
+  card, for the one case the module checklist does not cover: a module that is
+  already on for everybody who updated. Every future feature gets such a card
+  with its own mini picture; add an entry with its `art` and keys.
+- Look: a dark card (`Theme.rowBg`, radius 10) with a thin green outline and a
+  soft green wash fading from the top left (one hue, subtle in the light theme
+  too), no side stripe. The picture on top at the card's full width, then the
+  title "new module: prompter" (semibold mono 13), one grey line ("shows text to
+  read over your screen while you stream or present"), and at the bottom right
+  a quiet "switch off", a grey "try it" pill and a green "okay" pill with
+  black text (`newsDisableNetwork`, `featureTry`, `newsGotIt`; the Russian
+  words are "выключить", "попробовать" and "понятно").
+- "okay" marks `featureSeen.prompter260` and leaves the module as it is.
+  "try it" marks it seen, closes the panel and opens the prompter
+  (`PrompterController.expand`).
+  "switch off" goes through the panel's own switch-off path
+  (`requestModuleOff`: the busy-module confirmation, `stopModuleWork`) and
+  marks it seen.
+- It shows to people who finished the wizard before (`onboardingDone`) and only
+  while every module of the card is active (a picture card skips
+  `FeatureOffer.worthShowing`). If the module is off - the person switched it
+  off elsewhere - `retireSatisfiedAnnouncements` marks the card seen at launch,
+  so it does not come back when the module is switched on later. A fresh
+  install never sees it: finishing the wizard marks every announcement id seen.
+- An early 2.6 build hid the prompter on first launch (`prompterIntroduced`).
+  At launch `undoPrompterSeed` unhides it once on such a Mac and removes the
+  key; after that the person's own choice stands.
+- The release card shows right under it, both at once (a checklist announcement
+  still hides the release card, as before). The donation banner waits until the
+  feature card is closed, then follows.
+- Design review: `--feature-banner-prompter` forces it on under `--snapshot`.
+
+#### The 2.6 release card (Anton, 2026-12-03)
+
+- Card `"2.6"` has two lines: "closed-lid and cooling bugs fixed" and "other
+  small bugs fixed" (the prompter has its own card above). The buttons are the
+  plain ones, "what's new" and "okay". The English release notes open with
+  "2.6.0 – 2026-12-03" and carry three items: the prompter, then the two fixes.
+- A fresh install never sees it: finishing the wizard marks every card in
+  `releaseCardIDs` seen.
+
+#### The donation banner (Anton, 2026-12-03)
+
+- One card in the panel chrome right under the release card: a soft deep-red to
+  coral wash from the left, a red `heart.fill` with a glow, "support hop" and the
+  line from the settings donation card, a quiet × at the top right and a
+  gradient "support" pill at the bottom right. No side stripe, no coloured
+  outline, no promise of perks: a donation is a gift.
+- The pill opens the donation page in the default browser (ru to `/d/Nvp`,
+  every other language to `/d/Nvk`; one helper, `DonationBanner.pageURL`, serves
+  this card, the settings card and the wizard link). × and the pill both set
+  `donateBanner.1.done`, which hides the banner for good: it is shown once in
+  the life of an install, and an update never brings it back. Showing it again
+  is the owner's word and means a new key name, not clearing this one.
+- When: an install that finished its wizard before this release gets
+  `donateBanner.1.dueAt` = launch time on its first launch and sees the banner
+  at once; a fresh install gets dueAt = wizard finish + 14 days. A launch with
+  the wizard unfinished writes nothing, so the wizard's date wins. Once due it
+  stays until × or the pill: no auto-expiry. It waits while the wizard is not
+  done (`DonationBannerTests`) and while a feature announcement is pending.
+- Design review: `--donate-banner` forces it on under `--snapshot`.
 
 ### Archive (drag & drop)
 
@@ -5297,7 +5662,8 @@ Found on 2026-09-17: a film downloaded, moved out of Downloads and removed with
   screenshot, **D** draw on screen, **T** timer, **A** awake, **C** convert and
   compress, **F** file archives, **U** uninstall apps, **K** keyboard lock,
   **H** Hop's own panel. Two take a later letter because the first is spoken
-  for: text recognition keeps **R**, and the colour picker takes the **O** of
+  for: text recognition keeps **R**, the prompter takes the **Q** of cue (its P
+  is the drawing layer's, 2026-12-01), and the colour picker takes the **O** of
   cOlour — the converter is reached far more often than the picker, so it gets
   the C (Anton, 2026-09-08). Every module that can be opened by a key now ships
   with one; nothing is left blank in the list. This reverses the earlier call
@@ -5357,7 +5723,10 @@ Found on 2026-09-17: a film downloaded, moved out of Downloads and removed with
   app signing identifier and Developer ID team; the app verifies the helper's
   exact identifier and team. Each operation requires the active console user.
 - GUI copies cannot steal a live connection's lease. Dev and production share
-  a root-owned 0700 journal directory and advisory lock. Each first override is
+  separate root-owned 0700 journal directories and advisory locks: Hop keeps
+  `/var/db/com.antonshakirov.hop-hardware`, Hop Dev uses
+  `/var/db/com.antonshakirov.hop-hardware.dev` (2026-12-03), so one build holding
+  overrides never makes the other's update busy. Each first override is
   recorded and synced before writing; successful restoration/readback precedes
   clearing. Failed restoration keeps the journal for retries and startup recovery.
 - GUI heartbeat renews at 20 seconds; the service checks cutoffs every 3 seconds
@@ -6076,8 +6445,9 @@ converter (Anton, 2026-07-28).
   (https://t.me/HopSupportBot); both labels are proper nouns, not localized
   (like "GitHub"). Below the footer sits the donation block (see "Donation
   block").
-- Donation block: the ONLY donation surface in the whole product — the landing
-  and README deliberately have none, and nothing else in the app does either. It
+- Donation block: the settings donation surface — the landing and README
+  deliberately have none; the only other in-app ones are the one-time panel
+  banner (see "The donation banner") and the wizard link. It
   sits below the general-tab footer, set apart in its own faint card (chipBg,
   rounded). The WHOLE card is a single button that opens the donation link — one
   obvious place to click, with the house whole-row hover (a hoverBg lift plus the
@@ -6587,6 +6957,21 @@ drag-and-drop onto that window or through a "+" that opens Finder.
   the user empties it, which is the difference between a tool and a story about a
   tool. `FileManager.trashItem` for user-level items; the admin sweep moves its
   files into `~/.Trash` in ONE authorised step rather than deleting them.
+- **A bundle macOS refuses to move joins the admin step.** App Store apps and
+  installer packages put the bundle in /Applications owned by root, so the user's
+  `trashItem` fails with a permission error. Full Disk Access cannot open that, so
+  the bundle is NOT reported under Full Disk Access: it is moved in the same
+  authorised step as the system paths. A cancelled password prompt is a failure.
+  The admin step counts only the paths that are gone afterwards, and a name already
+  in the Trash gets a time suffix instead of failing the move. For an app bundle a
+  refusal is Cocoa's permission code or POSIX EPERM/EACCES (App Management). For
+  any other path only Cocoa's code counts and goes under Full Disk Access; a bare
+  POSIX refusal there, such as a locked file, is a plain failure. The remove button
+  already says it needs an administrator when the bundle is not writable.
+- **What the admin step accepts.** /Library, /var/db/receipts, /Users/Shared, and
+  in /Applications a bundle at any folder depth that is not inside another app.
+  The folder is resolved through its symlinks first and must still pass, because
+  root's `mv` follows them. A path it refuses fails on its own; the rest still move.
 - **The app is quit first** (`NSRunningApplication.terminate()`), and its launch
   agents are booted out (`launchctl bootout`) before their plists move — otherwise
   launchd writes them back a second later. An app that refuses to quit stops the
@@ -7052,7 +7437,8 @@ its own database of known apps may do better on real software than it did here.
   extra `windowsHotkeysOn` question on top of their module's, silencing all
   eighteen at once while the module is on. The drawing layer's mode key carries
   a question of its own on top of its module's — whether the layer is on screen
-  (`drawingLayerUp`, 2026-09-08). `HotkeyManager` claims
+  (`drawingLayerUp`, 2026-09-08), and the prompter's text keys whether it is
+  open in full (`prompterExpanded`, 2026-12-01). `HotkeyManager` claims
   nothing for an action with no handler — a global shortcut that swallows the
   key and does nothing is worse than no shortcut. The hotkeys page lists only
   what a key can reach: a switched-off module's row is not drawn, and the whole
@@ -7406,9 +7792,18 @@ Anton's primary install must always remain fully functional.
     plugin runtime's empty container, which macOS may keep. Only names equal
     to `com.antonshakirov.minimo.dev` or starting with it and a dot are deleted.
   - A failed system step keeps the app, since only it can retry the removal.
-  - The hardware journal is shared with Hop.app. Removal never writes to a lease
-    and clears only Hop Dev's own maintenance marker, which nobody could clear
-    later and which would keep Hop's service busy.
+  - Hop Dev has its own hardware journal directory (2026-12-03). Removal never
+    writes to a lease and clears only Hop Dev's own maintenance marker.
+  - Legacy recovery: before 2026-12-03 both apps shared Hop's journal. The Hop Dev
+    helper makes one pass over that shared directory at start, never creating
+    anything there and never waiting for its lock. If it takes the lock, nobody is
+    using the record, so it runs the launch recovery on it (restores sleep, lid and
+    fans left by a crashed older Hop Dev helper) and removes Hop Dev's own
+    maintenance marker; another application's marker stays. A held lock belongs to
+    Hop's helper: the pass is repeated once a minute, at most 30 times. Any other
+    failure is logged once and not retried. A finished pass is never repeated.
+  - Removal cannot delete the root-owned `/var/db/com.antonshakirov.hop-hardware.dev`
+    (an empty lock after the service stops); it reports the path instead of failing.
   - **macOS asks for the administrator password to remove a network filter
     extension.** Only the plain command asks, and gives up after 5 minutes.
     `--no-password` and `--if-idle` never show that window: they remove
@@ -7436,7 +7831,7 @@ Anton's primary install must always remain fully functional.
   notes now live (`model.settingsSectionRequest`, consumed once by the window,
   which otherwise remembers the page it was left on).
 - **The page answers "what is this and who do I write to"** (Anton, 2026-09-02):
-  the donation card (still the only donation surface in the product), then
+  the donation card (besides the one-time panel banner and the wizard link), then
   support — the mail address and the Telegram bot, in a card of their own rather
   than a line of footer nobody reads — then "how hop works" (`aboutHowTitle` /
   `aboutHowBody`, ×10): four short paragraphs saying where Hop lives, that the

@@ -147,6 +147,42 @@ final class AppUninstallTests: XCTestCase {
         XCTAssertTrue(AppUninstall.needsAdmin(path: "/var/db/receipts/x.bom", kind: .receipt))
     }
 
+    func testARootOwnedAppBundleGoesToTheAdministratorNotFullDiskAccess() {
+        XCTAssertTrue(AppUninstall.retriesAsAdmin(path: "/Applications/Clockify Desktop.app", kind: .app))
+        XCTAssertTrue(AppUninstall.retriesAsAdmin(path: "/Applications/Utilities/Tool.app", kind: .app))
+        XCTAssertFalse(AppUninstall.retriesAsAdmin(path: "/Users/t/Library/Containers/com.x", kind: .container),
+                       "a container is opened by Full Disk Access")
+        XCTAssertFalse(AppUninstall.retriesAsAdmin(path: "/Users/t/Applications/X.app", kind: .app))
+    }
+
+    func testTheAdministratorStepTakesOnlySystemPlacesAndAppBundles() {
+        XCTAssertTrue(AppUninstall.adminMovable(path: "/Library/Application Support/X"))
+        XCTAssertTrue(AppUninstall.adminMovable(path: "/var/db/receipts/x.bom"))
+        XCTAssertTrue(AppUninstall.adminMovable(path: "/Applications/X.app"))
+        XCTAssertFalse(AppUninstall.adminMovable(path: "/Applications"))
+        XCTAssertFalse(AppUninstall.adminMovable(path: "/Applications/Folder"))
+        XCTAssertFalse(AppUninstall.adminMovable(path: "/Applications/../System/X.app"))
+        XCTAssertFalse(AppUninstall.adminMovable(path: "/System/Applications/Notes.app"))
+        XCTAssertFalse(AppUninstall.adminMovable(path: "/Users/t/Documents"))
+        XCTAssertTrue(AppUninstall.adminMovable(path: "/Applications/Utilities/Tool.app"))
+        XCTAssertTrue(AppUninstall.adminMovable(path: "/Applications/Vendor Suite/Utilities/Tool.app"))
+        XCTAssertFalse(AppUninstall.adminMovable(path: "/Applications/Other.app/Contents/Library/LoginItems/X.app"),
+                       "a helper inside another app is never moved out by root")
+        XCTAssertFalse(AppUninstall.adminMovable(path: "/Applications/Other.app/X.app"))
+        XCTAssertFalse(AppUninstall.adminMovable(path: "/Applications/.app"))
+        XCTAssertFalse(AppUninstall.adminMovable(path: "/Applications//X.app"))
+    }
+
+    func testALinkedFolderCannotLeadTheAdministratorIntoAnotherBundle() {
+        let links = ["/Applications/Vendor/link": "/Applications/Other.app/Contents/Library/LoginItems",
+                     "/var/db/receipts": "/private/var/db/receipts"]
+        let resolve = { (folder: String) in links[folder] ?? folder }
+        XCTAssertFalse(AppUninstall.adminMovable(path: "/Applications/Vendor/link/Helper.app", resolvingFolder: resolve))
+        XCTAssertTrue(AppUninstall.adminMovable(path: "/Applications/Vendor/Tool.app", resolvingFolder: resolve))
+        XCTAssertTrue(AppUninstall.adminMovable(path: "/var/db/receipts/x.bom", resolvingFolder: resolve))
+        XCTAssertFalse(AppUninstall.adminMovable(path: "/Applications/Gone/X.app", resolvingFolder: { _ in nil }))
+    }
+
     func testTheThingsWeCannotRemoveAreNamed() {
         XCTAssertEqual(Set(AppUninstall.Remainder.allCases.map(\.rawValue)),
                        ["spotlight", "systemLogs", "keychain", "systemExtension"],

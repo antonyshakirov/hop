@@ -37,6 +37,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let shotWindows = ShotEditorWindows()
     private var archiveWindow: ConverterWindow?
     private var uninstallWindow: NSWindow?
+    private var prompterScriptsWindow: NSWindow?
+    private var prompterScriptsModel: PrompterScriptsModel?
+    private var prompterWindow: PrompterWindowController?
+    private var prompterMenuBarItems: PrompterMenuBarItems?
+    private var prompterActivationObserver: NSObjectProtocol?
     private var networkWindow: NSWindow?
     private var soundWindow: NSWindow?
     private var clipboardPicker: ClipboardPickerWindow?
@@ -80,7 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// the same reason — it lives for a second and answers one question.
     private var dockWindows: [NSWindow] {
         var list = [settingsWindow, torrentAddWindow, converterWindow,
-                    archiveWindow, uninstallWindow, screenTextWindow,
+                    archiveWindow, uninstallWindow, screenTextWindow, prompterScriptsWindow,
                     networkWindow, soundWindow, coolingWindow, onboardingWindow].compactMap { $0 }
         list.append(contentsOf: finderArchiveWindows.values.map(\.window))
         list.append(contentsOf: shotWindows.windows)
@@ -324,6 +329,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hotkeys.setHandler(ModuleCatalog.annotatePassAction) { [weak self] in
             self?.model.annotate.togglePassing()
         }
+        hotkeys.setHandler(ModuleCatalog.prompterPlayAction) { [weak self] in
+            self?.model.prompter.playKey()
+        }
+        hotkeys.setHandler(ModuleCatalog.prompterFasterAction) { [weak self] in
+            self?.model.prompter.fasterKey()
+        }
+        hotkeys.setHandler(ModuleCatalog.prompterSlowerAction) { [weak self] in
+            self?.model.prompter.slowerKey()
+        }
         for action in ModuleCatalog.zoneActions {
             guard let name = action.zoneName,
                   let position = WindowSnapController.Position(rawValue: name) else { continue }
@@ -401,6 +415,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.openUninstallWindow = { [weak self] in
             self?.showUninstallWindow()
         }
+        let prompterWindow = PrompterWindowController(controller: model.prompter)
+        self.prompterWindow = prompterWindow
+        model.prompter.windowing = prompterWindow
+        let menuBarItems = PrompterMenuBarItems(controller: model.prompter) { [weak self] in self?.statusController?.accessory = $0 }
+        prompterMenuBarItems = menuBarItems
+        statusController?.accessoryPress = { [weak menuBarItems] in menuBarItems?.notePress(at: $0) }
+        statusController?.accessoryClick = { [weak menuBarItems] in menuBarItems?.handleButtonClick(at: $0, timestamp: $1) ?? false }
+        model.prompter.openModuleSettings = { [weak self] in
+            self?.model.settingsSectionRequest = SettingsSelection.module(PrompterController.moduleID).id
+            self?.showSettingsWindow()
+        }
+        model.prompter.openScriptsWindow = { [weak self] in
+            self?.showPrompterScriptsWindow()
+        }
+        model.openPrompterScriptsWindow = model.prompter.openScriptsWindow
+        prompterActivationObserver = NotificationCenter.default.addObserver(
+            forName: ModuleActivation.didChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.model.prompter.moduleActivationChanged() }
+        }
         model.openNetworkWindow = { [weak self] in
             self?.showNetworkWindow()
         }
@@ -442,7 +476,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // app's own layer while another app is active — the window came
             // back UNDER the frontmost app instead of on top with the panel.
             let ours = Set([converterWindow, settingsWindow, torrentAddWindow,
-                            archiveWindow, uninstallWindow,
+                            archiveWindow, uninstallWindow, prompterScriptsWindow,
                             screenTextWindow].compactMap { $0 }
                 + finderArchiveWindows.values.map(\.presentedWindow))
             // Raise them WITHOUT reshuffling: walk the current front-to-back
@@ -577,6 +611,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             defaults.set("grid", forKey: "windowsLayout")
         }
 
+        // SPEC: docs/spec.md — "The donation banner": an updater's is due at once;
+        // a fresh install's date is written when its wizard finishes.
+        DonationBanner.stampForUpdater(defaults, onboardingDone: defaults.bool(forKey: "onboardingDone"), now: Date())
+
         if !defaults.bool(forKey: "onboardingDone") {
             showOnboarding()
         }
@@ -593,6 +631,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // An offer to switch on modules that are already on reads as if the app
         // had forgotten the user; it is retired before the panel can draw it.
+        PanelView.undoPrompterSeed()
         PanelView.retireSatisfiedAnnouncements()
 
         // Launch finished: the model is built, the crash-loop guard has passed and
@@ -661,6 +700,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             "convert": { [weak self] in self?.showConverterWindow() },
             "archive": { [weak self] in self?.showArchiveWindow() },
             "uninstall": { [weak self] in self?.showUninstallWindow() },
+            "prompter": { [weak self] in self?.model.prompter.openKey() },
         ]
     }
 
@@ -1262,6 +1302,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         adjustUninstallHeight()
     }
 
+    /// Scripts: a plain window beside the panel, where text is written and picked.
+    private func showPrompterScriptsWindow() {
+        guard ModuleActivation.isOn("prompter") else { return }
+        model.activity.note()
+        if prompterScriptsWindow == nil {
+            let scriptsModel = PrompterScriptsModel(prompter: model.prompter)
+            prompterScriptsModel = scriptsModel
+            let window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 760, height: 480),
+                styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                backing: .buffered, defer: false
+            )
+            window.titlebarAppearsTransparent = true
+            window.titleVisibility = .hidden
+            window.isReleasedWhenClosed = false
+            window.title = PrompterCopy.text(.windowTitle)
+            let host = NSHostingController(
+                rootView: PrompterScriptsView(model: scriptsModel, prompter: model.prompter, lang: L10n.current)
+                    .environmentObject(model)
+                    .hopLayoutDirection()
+            )
+            host.sizingOptions = []
+            window.contentViewController = host
+            window.contentMinSize = NSSize(width: 560, height: 320)
+            // Assigning the controller shrinks the window to the view's zero fitting size.
+            window.setContentSize(PrompterScriptsPlacement.contentSize)
+            window.center()
+            prompterScriptsWindow = window
+            NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.prompterScriptsModel?.flush() }
+            }
+        }
+        guard let window = prompterScriptsWindow else { return }
+        if !window.isVisible { PrompterScriptsPlacement.place(window) }
+        window.appearance = NSAppearance(named: Theme.isDark ? .darkAqua : .aqua)
+        prompterScriptsModel?.select(prompterScriptsModel?.selectedID ?? model.prompter.scripts.first?.id)
+        enterDockMode()
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+    }
+
     /// The uninstaller window follows its content: with only the drop plate on
     /// screen a fixed height leaves a dark void under it. Same shape as the
     /// archive window's fit, including "stop once the user has resized it".
@@ -1441,6 +1522,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        prompterScriptsModel?.flush()
+        if statusController != nil { model.prompter.rememberPlaceOnQuit() }
         if appDidFinishLaunching { model.plugins.shutdown() }
         LaunchGuard.markStable()
         // Kill the torrent engine on a clean quit: rqbit is a child process that

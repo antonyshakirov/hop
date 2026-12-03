@@ -230,7 +230,7 @@ struct FooterLink: View {
 /// constant background, the same hover everywhere.
 /// Panel-style slider: the system Slider doesn't render in snapshots
 /// and clashes with the dot-matrix style.
-struct MiniSlider: View {
+struct MiniSlider: ThemeScoped {
     @Binding var value: Int
     let range: ClosedRange<Int>
     var width: CGFloat? = 110
@@ -244,37 +244,11 @@ struct MiniSlider: View {
     @State private var edited = false
     @State private var focused = false
 
-    var body: some View {
+    var scopedBody: some View {
         HStack(spacing: 8) {
             GeometryReader { geo in
-                let span = CGFloat(range.upperBound - range.lowerBound)
-                let fraction = CGFloat(value - range.lowerBound) / span
-                ZStack(alignment: .leading) {
-                    Capsule()
-                        .fill(controlsEnabled ? Theme.switchOffBg : Theme.disabledTrack)
-                        .frame(height: 3)
-                    Capsule()
-                        .fill(controlsEnabled ? Theme.textSecondary : Theme.disabledFill)
-                        .frame(width: max(0, fraction * geo.size.width), height: 3)
-                    Circle()
-                        .fill(controlsEnabled ? Theme.sliderThumb(dimmed: subdued) : Theme.disabledForeground)
-                        .frame(width: 11, height: 11)
-                        .shadow(color: .black.opacity(0.3), radius: 1, y: 0.5)
-                        .offset(x: fraction * (geo.size.width - 11))
-                }
-                .frame(maxHeight: .infinity)
-                .contentShape(Rectangle())
-                .gesture(
-                    DragGesture(minimumDistance: 0)
-                        .onChanged { gesture in
-                            guard controlsEnabled else { return }
-                            onEditingChanged(true)
-                            if focused { edited = false; focused = false }
-                            let f = min(1, max(0, gesture.location.x / geo.size.width))
-                            value = range.lowerBound + Int((f * span).rounded())
-                        }
-                        .onEnded { _ in onEditingChanged(false) }
-                )
+                // The reader's closure runs outside the body, so it takes the scope itself.
+                ThemeScope { track(geo) }
             }
             .frame(width: width, height: 14)
             .accessibilityElement(children: .ignore)
@@ -291,6 +265,37 @@ struct MiniSlider: View {
             }
             if showsNumber { number }
         }
+    }
+
+    @ViewBuilder private func track(_ geo: GeometryProxy) -> some View {
+        let span = CGFloat(range.upperBound - range.lowerBound)
+        let fraction = CGFloat(value - range.lowerBound) / span
+        ZStack(alignment: .leading) {
+            Capsule()
+                .fill(controlsEnabled ? Theme.switchOffBg : Theme.disabledTrack)
+                .frame(height: 3)
+            Capsule()
+                .fill(controlsEnabled ? Theme.textSecondary : Theme.disabledFill)
+                .frame(width: max(0, fraction * geo.size.width), height: 3)
+            Circle()
+                .fill(controlsEnabled ? Theme.sliderThumb(dimmed: subdued) : Theme.disabledForeground)
+                .frame(width: 11, height: 11)
+                .shadow(color: .black.opacity(0.3), radius: 1, y: 0.5)
+                .offset(x: fraction * (geo.size.width - 11))
+        }
+        .frame(maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { gesture in
+                    guard controlsEnabled else { return }
+                    onEditingChanged(true)
+                    if focused { edited = false; focused = false }
+                    let f = min(1, max(0, gesture.location.x / geo.size.width))
+                    value = range.lowerBound + Int((f * span).rounded())
+                }
+                .onEnded { _ in onEditingChanged(false) }
+        )
     }
 
     // ImageRenderer draws no NSViewRepresentable — it paints a yellow 🚫 in its
@@ -439,7 +444,7 @@ struct LinePath: Shape {
 /// "timer size": height 28, corner radius 5, mono 10 text / 13 icon.
 /// New chips go ONLY through this: local copies already drifted apart
 /// in sizes (22 vs 28) and borders — hence "two different tab sizes".
-struct SettingChip<Content: View>: View {
+struct SettingChip<Content: View>: ThemeScoped {
     let active: Bool
     /// A choice that exists but cannot be made here — an upscale the source has
     /// no pixels for, say. It stays in its place, dimmed: a row of chips that
@@ -459,7 +464,7 @@ struct SettingChip<Content: View>: View {
         self.content = content()
     }
 
-    var body: some View {
+    var scopedBody: some View {
         Button(action: action) {
             content
                 .textSelection(.disabled)
@@ -992,13 +997,15 @@ struct HoverIconButton: View {
     /// it, so it is a parameter of the shared component rather than something
     /// each call site remembers.
     var help: String?
+    /// A toggle that is on stays bright.
+    var isOn = false
     @State private var hovering = false
 
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: size, weight: .semibold))
-                .foregroundStyle(hovering ? Theme.textPrimary : Theme.textTertiary)
+                .foregroundStyle(hovering || isOn ? Theme.textPrimary : Theme.textTertiary)
                 // 18pt — the floor for a comfortable hit target; sized so the
                 // tracker's inline-edit fields (nameField/totalField) fit the
                 // task row's untouched 22pt content budget without growing it

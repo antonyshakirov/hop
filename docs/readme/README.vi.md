@@ -4,6 +4,13 @@
 
 # Hop
 
+**2.6.0**
+
+- Mô-đun máy nhắc chữ mới: hiện văn bản để đọc ngay trên màn hình khi bạn phát trực tiếp hoặc thuyết trình.
+- Sửa lỗi đóng nắp và làm mát.
+- Trình gỡ cài đặt xóa được ứng dụng từ App Store: Hop hỏi mật khẩu quản trị viên thay vì quyền truy cập toàn bộ ổ đĩa.
+- Sửa các lỗi nhỏ khác.
+
 **2.5.10**
 
 - Chế độ gập nắp vẫn bật khi bạn mở nắp lại, dù nắp đã đóng bao lâu.
