@@ -7422,11 +7422,16 @@ Anton's primary install must always remain fully functional.
   - A failed system step keeps the app, since only it can retry the removal.
   - Hop Dev has its own hardware journal directory (2026-12-03). Removal never
     writes to a lease and clears only Hop Dev's own maintenance marker.
-  - Legacy cleanup: before 2026-12-03 both apps shared Hop's journal. The Hop Dev
-    helper, at start and then every 3 seconds until it succeeds, inspects that
-    shared journal without waiting for its lock and removes only a maintenance
-    marker whose application is Hop Dev. Overrides carry no application tag, so
-    they and Hop's own records are never touched; a locked journal is retried.
+  - Legacy recovery: before 2026-12-03 both apps shared Hop's journal. The Hop Dev
+    helper makes one pass over that shared directory at start, never creating
+    anything there and never waiting for its lock. If it takes the lock, nobody is
+    using the record, so it runs the launch recovery on it (restores sleep, lid and
+    fans left by a crashed older Hop Dev helper) and removes Hop Dev's own
+    maintenance marker; another application's marker stays. A held lock belongs to
+    Hop's helper: the pass is repeated once a minute, at most 30 times. Any other
+    failure is logged once and not retried. A finished pass is never repeated.
+  - Removal cannot delete the root-owned `/var/db/com.antonshakirov.hop-hardware.dev`
+    (an empty lock after the service stops); it reports the path instead of failing.
   - **macOS asks for the administrator password to remove a network filter
     extension.** Only the plain command asks, and gives up after 5 minutes.
     `--no-password` and `--if-idle` never show that window: they remove

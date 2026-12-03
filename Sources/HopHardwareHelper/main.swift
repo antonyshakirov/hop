@@ -17,18 +17,34 @@ final class HardwareService: NSObject, NSXPCListenerDelegate {
     let clients = ClientRegistry(alive: { HardwareService.process($0.pid) == $0 })
     static let log = Logger(subsystem: "com.antonshakirov.minimo.hardware", category: "lease")
 
-    init(appID: String, requirement: String) {
+    init?(appID: String, requirement: String) {
+        guard let journal = FileHardwareJournal(application: appID) else { return nil }
         self.appID = appID; self.requirement = requirement
-        legacyPending = appID != HardwareIdentity.releaseApplication
-        coordinator = HardwareCoordinator(backend: SystemHardwareBackend(), journal: FileHardwareJournal(application: appID), application: appID)
+        let backend = SystemHardwareBackend()
+        self.backend = backend
+        legacyPending = appID == HardwareIdentity.devApplication
+        coordinator = HardwareCoordinator(backend: backend, journal: journal, application: appID)
     }
 
+    private let backend: SystemHardwareBackend
     private var legacyPending: Bool
+    private var legacyAttempts = 0
+    private var legacyNext = DispatchTime.now()
 
-    // SPEC: docs/spec.md — Parallel dev build, legacy shared journal cleanup.
+    // SPEC: docs/spec.md — Parallel dev build, legacy shared journal recovery.
     private func clearLegacy() {
-        guard legacyPending else { return }
-        if FileHardwareJournal.clearLegacyMaintenance(application: appID) { legacyPending = false }
+        guard legacyPending, DispatchTime.now() >= legacyNext else { return }
+        switch FileHardwareJournal.recoverLegacy(backend: backend, application: appID) {
+        case .finished: legacyPending = false
+        case .busy:
+            // The release helper holds the lock; look again later, but not forever.
+            legacyAttempts += 1
+            legacyNext = .now() + .seconds(60)
+            if legacyAttempts >= 30 { legacyPending = false; Self.log.notice("legacy journal stayed locked, gave up") }
+        case .failed(let reason):
+            legacyPending = false
+            Self.log.error("legacy journal recovery failed: \(reason.rawValue, privacy: .public)")
+        }
     }
 
     func start() {
@@ -164,6 +180,6 @@ guard geteuid() == 0,
       let team = HardwareIdentity.ownTeam() else { exit(1) }
 let appID = String(identifier.dropLast(HardwareIdentity.helperSuffix.count))
 guard let requirement = HardwareIdentity.requirement(identifier: appID, team: team) else { exit(1) }
-let service = HardwareService(appID: appID, requirement: requirement)
+guard let service = HardwareService(appID: appID, requirement: requirement) else { exit(1) }
 service.start()
 dispatchMain()

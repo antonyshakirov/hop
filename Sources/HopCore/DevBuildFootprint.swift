@@ -6,6 +6,8 @@ public enum DevBuildFootprint {
     public static let bundleName = "Hop Dev.app"
     public static let filterIdentifier = identifier + ".netfilter"
     public static let hardwarePlist = identifier + ".hardware.plist"
+    /// Root-owned, so the app cannot delete it; it holds only an empty lock once the service is stopped.
+    public static let hardwareJournal = "/var/db/com.antonshakirov.hop-hardware.dev"
 
     static let listedFolders = ["Application Support", "Caches", "HTTPStorages", "Logs",
                                 "Preferences", "Saved Application State", "WebKit"]

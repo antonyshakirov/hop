@@ -3,14 +3,20 @@ import Security
 
 public enum HardwareIdentity {
     public static let applications = ["com.antonshakirov.minimo", "com.antonshakirov.minimo.dev"]
+    public static let devApplication = "com.antonshakirov.minimo.dev"
     public static let helperSuffix = ".hardware-helper"
     public static let releaseApplication = "com.antonshakirov.minimo"
     /// Shared directory used by every build before per-app journals; the release app keeps it.
     public static let legacyJournalPath = "/var/db/com.antonshakirov.hop-hardware"
 
     // SPEC: docs/spec.md — Parallel dev build, per-app hardware journals.
-    public static func journalPath(application: String) -> String {
-        application == releaseApplication ? legacyJournalPath : legacyJournalPath + ".dev"
+    /// Nil for an identifier that is not one of `applications`.
+    public static func journalPath(application: String, base: String = legacyJournalPath) -> String? {
+        switch application {
+        case releaseApplication: return base
+        case devApplication: return base + ".dev"
+        default: return nil
+        }
     }
 
     public static func requirement(identifier: String, team: String) -> String? {

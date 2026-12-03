@@ -7,36 +7,44 @@ public final class FileHardwareJournal: HardwareJournal {
     private let expectedUID: uid_t
     private var directory: Int32 = -1
     private var lockFile: Int32 = -1
+    private let createsMissing: Bool
 
-    public convenience init(application: String) {
-        self.init(path: HardwareIdentity.journalPath(application: application), expectedUID: 0)
+    /// Nil for an application without a journal of its own.
+    public convenience init?(application: String) {
+        self.init(application: application, base: HardwareIdentity.legacyJournalPath, expectedUID: 0)
     }
-    init(path: String, expectedUID: uid_t) { self.path = path; self.expectedUID = expectedUID }
+    convenience init?(application: String, base: String, expectedUID: uid_t) {
+        guard let path = HardwareIdentity.journalPath(application: application, base: base) else { return nil }
+        self.init(path: path, expectedUID: expectedUID)
+    }
+    init(path: String, expectedUID: uid_t, createsMissing: Bool = true) {
+        self.path = path; self.expectedUID = expectedUID; self.createsMissing = createsMissing
+    }
     deinit { release(); if directory >= 0 { close(directory) } }
 
-    /// Removes this application's maintenance marker from the shared pre-split journal.
-    /// Overrides are never tagged with an application, so they are left to the release helper.
-    /// Returns true when nothing is left to do; false when the journal is busy or unreadable (retry later).
-    public static func clearLegacyMaintenance(path: String = HardwareIdentity.legacyJournalPath, expectedUID: uid_t = 0,
-                                              application: String) -> Bool {
+    public enum LegacyResult: Equatable { case finished, busy, failed(HardwareReason) }
+
+    /// One pass over the pre-split shared journal for a build that now has its own.
+    /// Never creates anything there and never waits for the lock: a held lock means the release
+    /// helper owns the record (`.busy`). Otherwise leftover overrides are restored like at launch
+    /// and this application's maintenance marker is removed. Other applications' markers stay.
+    public static func recoverLegacy(path: String = HardwareIdentity.legacyJournalPath, expectedUID: uid_t = 0,
+                                     backend: HardwareBackend, application: String) -> LegacyResult {
         var metadata = stat()
-        if lstat(path, &metadata) != 0 { return errno == ENOENT }
-        let journal = FileHardwareJournal(path: path, expectedUID: expectedUID)
-        do {
-            try journal.acquire()
-            defer { journal.release() }
-            guard var record = try journal.load(), record.maintenance?.application == application else { return true }
-            record.maintenance = nil
-            if record.empty { try journal.clear() } else { try journal.save(record) }
-            return true
-        } catch { return false }
+        guard lstat(path, &metadata) == 0, lstat(path + "/owner.lock", &metadata) == 0 else {
+            return errno == ENOENT ? .finished : .failed(.commandFailed)
+        }
+        let journal = FileHardwareJournal(path: path, expectedUID: expectedUID, createsMissing: false)
+        let coordinator = HardwareCoordinator(backend: backend, journal: journal, application: application)
+        if let reason = coordinator.recoverForeignJournal() { return reason == .busy ? .busy : .failed(reason) }
+        return .finished
     }
 
     public func acquire() throws {
         guard geteuid() == expectedUID else { throw HardwareReason.unauthorized }
         if lockFile >= 0 { return }
         if directory < 0 {
-            if mkdir(path, 0o700) != 0 && errno != EEXIST { throw HardwareReason.commandFailed }
+            if createsMissing, mkdir(path, 0o700) != 0 && errno != EEXIST { throw HardwareReason.commandFailed }
             let descriptor = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
             guard descriptor >= 0 else { throw HardwareReason.commandFailed }
             var metadata = stat()
@@ -44,7 +52,7 @@ public final class FileHardwareJournal: HardwareJournal {
                   metadata.st_mode & 0o777 == 0o700 else { close(descriptor); throw HardwareReason.unauthorized }
             directory = descriptor
         }
-        let descriptor = openat(directory, "owner.lock", O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0o600)
+        let descriptor = openat(directory, "owner.lock", O_RDWR | (createsMissing ? O_CREAT : 0) | O_NOFOLLOW | O_CLOEXEC, 0o600)
         guard descriptor >= 0 else { throw HardwareReason.commandFailed }
         do { try validate(descriptor, maximum: nil) }
         catch { close(descriptor); throw error }
