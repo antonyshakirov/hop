@@ -68,6 +68,8 @@ final class PrompterPanelView: NSView {
     /// A remembered place, re-applied at every layout until the text moves by itself or by hand, so
     /// the sizes passed through while the panel opens cannot lose it.
     private var pendingPlace: Double?
+    /// Playback may start while the window is still growing; the place is released only once the size holds still.
+    private var placeHold = PrompterPlaceHold()
 
     init(controller: PrompterController) {
         self.controller = controller
@@ -198,7 +200,7 @@ final class PrompterPanelView: NSView {
             applyLook()
         }
         loadScriptIfNeeded()
-        if active, let place = controller.takeRestoredProgress() { pendingPlace = place }
+        if active, let place = controller.takeRestoredProgress() { pendingPlace = place; placeHold = PrompterPlaceHold() }
         let empty = controller.current == nil
         canvas.isHidden = empty
         emptyLabel.isHidden = !empty
@@ -562,7 +564,10 @@ final class PrompterPanelView: NSView {
         defer { lastTimestamp = link.timestamp }
         guard lastTimestamp > 0 else { return }
         let seconds = min(0.1, link.timestamp - lastTimestamp)
-        pendingPlace = nil
+        if pendingPlace != nil {
+            guard placeHold.settled(at: viewport.bounds.size) else { return }
+            pendingPlace = nil
+        }
         let atEnd = scroll.advance(seconds: seconds, speed: controller.speed)
         publishScroll()
         if atEnd { controller.reachedEnd() }
@@ -818,4 +823,14 @@ final class PrompterDecorView: NSView {
     required init?(coder: NSCoder) { fatalError() }
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+/// Tells when a window that is still resizing has stopped: the same size twice in a row.
+struct PrompterPlaceHold {
+    private var last: CGSize?
+
+    mutating func settled(at size: CGSize) -> Bool {
+        defer { last = size }
+        return last == size
+    }
 }

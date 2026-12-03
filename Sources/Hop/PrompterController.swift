@@ -100,11 +100,13 @@ final class PrompterController: ObservableObject {
 
     func close() {
         guard state != .closed else { return }
+        // A collapsed prompter already remembered its place; the text it shows now may have moved since.
+        let wasExpanded = state == .expanded
         isPlaying = false
         clickThrough = false
         state = .closed
         holdKeys(false)
-        rememberPlace()
+        if wasExpanded { rememberPlace() }
         windowing?.render()
     }
 
@@ -206,6 +208,11 @@ final class PrompterController: ObservableObject {
         offset = 0
         progress = 0
         restoredProgress = nil
+    }
+
+    /// Quitting with the panel open keeps the place like closing it does.
+    func rememberPlaceOnQuit() {
+        if state == .expanded { rememberPlace() }
     }
 
     private func rememberPlace() {

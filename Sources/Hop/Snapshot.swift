@@ -268,7 +268,10 @@ enum Snapshot {
                 UserDefaults.standard.set(args[li + 1], forKey: SettingsKey.appLanguage)
             }
             if let ti = args.firstIndex(of: "--theme"), args.count > ti + 1 {
-                UserDefaults.standard.set(args[ti + 1], forKey: Theme.themeKey)
+                // The argument domain outranks the stored theme and is never written to disk.
+                var arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+                arguments[Theme.themeKey] = args[ti + 1]
+                UserDefaults.standard.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
                 Theme.systemDark = args[ti + 1] != "light"
             }
             PrompterShots.run(into: args[i + 1])

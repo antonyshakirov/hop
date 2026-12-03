@@ -7,15 +7,18 @@ import HopCore
 final class PrompterPlaceTests: XCTestCase {
     private var directory: URL!
     private var defaults: UserDefaults!
+    private var suite = ""
 
     override func setUp() {
         super.setUp()
         directory = FileManager.default.temporaryDirectory.appendingPathComponent("prompter-place-\(UUID().uuidString)")
-        defaults = UserDefaults(suiteName: "prompter-place-\(UUID().uuidString)")
+        suite = "prompter-place-\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: suite)
     }
 
     override func tearDown() {
         try? FileManager.default.removeItem(at: directory)
+        defaults.removePersistentDomain(forName: suite)
         super.tearDown()
     }
 
@@ -126,6 +129,40 @@ final class PrompterPlaceTests: XCTestCase {
         window.setFrame(full, display: true)
         panel.layoutSubtreeIfNeeded()
         XCTAssertEqual(controller.progress, 0.4, accuracy: 0.01)
+    }
+
+    func testPlaceIsHeldUntilTheSizeStopsChanging() {
+        var hold = PrompterPlaceHold()
+        XCTAssertFalse(hold.settled(at: CGSize(width: 100, height: 40)))
+        XCTAssertFalse(hold.settled(at: CGSize(width: 300, height: 120)))
+        XCTAssertTrue(hold.settled(at: CGSize(width: 300, height: 120)))
+    }
+
+    func testClosingFromCollapsedKeepsTheRememberedPlace() throws {
+        let script = try PrompterLibrary(directory: directory).create(title: "A", text: longText)
+        defaults.set(true, forKey: SettingsKey.prompterSampleSeeded)
+        defaults.set(script.id, forKey: SettingsKey.prompterScript)
+        defaults.set(0.4, forKey: SettingsKey.prompterProgress)
+        let controller = make()
+        let (_, window) = open(controller)
+        defer { window.close() }
+        controller.collapse()
+        controller.report(offset: 10, progress: 0.9)
+        controller.close()
+        XCTAssertEqual(defaults.double(forKey: SettingsKey.prompterProgress), 0.4, accuracy: 0.01)
+    }
+
+    func testQuittingWithThePanelOpenSavesThePlace() throws {
+        let script = try PrompterLibrary(directory: directory).create(title: "A", text: longText)
+        defaults.set(true, forKey: SettingsKey.prompterSampleSeeded)
+        defaults.set(script.id, forKey: SettingsKey.prompterScript)
+        defaults.set(0.4, forKey: SettingsKey.prompterProgress)
+        let controller = make()
+        let (_, window) = open(controller)
+        defer { window.close() }
+        controller.report(offset: 10, progress: 0.7)
+        controller.rememberPlaceOnQuit()
+        XCTAssertEqual(defaults.double(forKey: SettingsKey.prompterProgress), 0.7, accuracy: 0.01)
     }
 
     func testSwitchingScriptStartsAtTheTop() throws {

@@ -1520,6 +1520,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         prompterScriptsModel?.flush()
+        if statusController != nil { model.prompter.rememberPlaceOnQuit() }
         if appDidFinishLaunching { model.plugins.shutdown() }
         LaunchGuard.markStable()
         // Kill the torrent engine on a clean quit: rqbit is a child process that
