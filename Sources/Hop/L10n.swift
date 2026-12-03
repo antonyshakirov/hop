@@ -801,7 +801,7 @@ enum L10n {
         case .de: text = ["neues modul teleprompter: zeigt text zum ablesen über dem bildschirm, während du streamst oder präsentierst", "fehler bei geschlossenem deckel und kühlung behoben", "weitere kleine fehler behoben"]
         case .es: text = ["nuevo módulo teleprompter: muestra texto para leer sobre la pantalla mientras transmites o presentas", "errores corregidos de la tapa cerrada y la refrigeración", "otros pequeños errores corregidos"]
         case .pt: text = ["novo módulo teleprompter: mostra texto para ler sobre o ecrã durante uma transmissão ou apresentação", "erros corrigidos da tampa fechada e do arrefecimento", "outros pequenos erros corrigidos"]
-        case .fr: text = ["nouveau module prompteur : affiche un texte à lire par-dessus l’écran pendant un direct ou une présentation", "erreurs corrigées du capot fermé et du refroidissement", "autres petites erreurs corrigées"]
+        case .fr: text = ["nouveau module prompteur : affiche un texte à lire par-dessus l’écran pendant un direct ou une présentation", "erreurs corrigées : capot fermé, refroidissement", "autres petites erreurs corrigées"]
         case .it: text = ["nuovo modulo teleprompter: mostra un testo da leggere sopra lo schermo durante una diretta o una presentazione", "errori corretti del coperchio chiuso e del raffreddamento", "altri piccoli errori corretti"]
         case .zh: text = ["新模块提词器：直播或演示时在屏幕上方显示供朗读的文字", "修复了合盖和散热的问题", "修复了其他小问题"]
         case .ja: text = ["新モジュール・プロンプター：配信やプレゼン中に、読み上げ用のテキストを画面の上に表示します", "ふたを閉じたモードと冷却の不具合を修正", "その他の細かな不具合を修正"]
