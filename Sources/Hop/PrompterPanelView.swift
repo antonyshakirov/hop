@@ -469,7 +469,7 @@ final class PrompterPanelView: NSView {
     static let sideProgressInset: CGFloat = 8
 
     static let gripMargin: CGFloat = 6
-    static let gripReach: CGFloat = 20
+    static let gripReach: CGFloat = 24
 
     private var gripHandles: [PrompterResize.Handle] {
         PrompterResize.handles(pinned: PrompterResize.pinned(anchor: look.anchor, hanging: hangs)).filter(\.isCorner)
@@ -483,7 +483,7 @@ final class PrompterPanelView: NSView {
         for (handle, grip) in grips {
             grip.isHidden = !active.contains(handle)
             guard active.contains(handle) else { continue }
-            let radius = gripRadius(handle)
+            let radius = min(gripRadius, rect.width / 2, rect.height / 2)
             let cx = handle.isRight ? rect.maxX : rect.minX, cy = handle.isTop ? rect.maxY : rect.minY
             let ix: CGFloat = handle.isRight ? -1 : 1, iy: CGFloat = handle.isTop ? -1 : 1
             let center = CGPoint(x: cx + ix * radius, y: cy + iy * radius)
@@ -499,7 +499,7 @@ final class PrompterPanelView: NSView {
     static let gripSweep: CGFloat = 0.3
     static let glassRadius: CGFloat = 20
 
-    private func gripRadius(_ handle: PrompterResize.Handle) -> CGFloat {
+    private var gripRadius: CGFloat {
         switch look.style {
         case .glass: return Self.glassRadius
         case .island: return PrompterGeometry.cornerRadius

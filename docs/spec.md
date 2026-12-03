@@ -4627,8 +4627,8 @@ card" below). It is not in `hiddenOnFirstRun`.
   is 94 % black and `controlsInk` is white whatever the text tone.
 - **Resize grip.** While the pointer is over the card, each corner that resizes shows one short arc
   that follows the corner's own rounding (radius 20 on glass, 26 on the island, 0.3 π sweep, 1.5 pt; three
-  diagonals were too heavy, Anton 03.12.2026)
-  (`PrompterPanelView.layoutGrips`, vector layers, fade 0.16 s with the controls, hidden otherwise so a stream
+  diagonals were too heavy, Anton 03.12.2026;
+  `PrompterPanelView.layoutGrips`, vector layers, fade 0.16 s with the controls, hidden otherwise so a stream
   never shows it). A card that hangs from the notch has the two bottom corners; a floating one only the corners on
   its free sides (`PrompterResize.handles`). The marks sit inside the 22 pt corner grab square; the side progress
   bar starts above the bottom-right one and ends below the top-right one when that corner resizes too (the
