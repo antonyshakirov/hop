@@ -6955,6 +6955,13 @@ drag-and-drop onto that window or through a "+" that opens Finder.
   the user empties it, which is the difference between a tool and a story about a
   tool. `FileManager.trashItem` for user-level items; the admin sweep moves its
   files into `~/.Trash` in ONE authorised step rather than deleting them.
+- **A bundle macOS refuses to move joins the admin step.** App Store apps and
+  installer packages put the bundle in /Applications owned by root, so the user's
+  `trashItem` fails with a permission error. Full Disk Access cannot open that, so
+  the bundle is NOT reported under Full Disk Access: it is moved in the same
+  authorised step as the system paths. A cancelled password prompt is a failure.
+  The admin step counts only the paths that are gone afterwards, and a name already
+  in the Trash gets a time suffix instead of failing the move.
 - **The app is quit first** (`NSRunningApplication.terminate()`), and its launch
   agents are booted out (`launchctl bootout`) before their plists move — otherwise
   launchd writes them back a second later. An app that refuses to quit stops the

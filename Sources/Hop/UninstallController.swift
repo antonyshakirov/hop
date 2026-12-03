@@ -1190,7 +1190,13 @@ final class UninstallController: ObservableObject {
         state = .done
     }
 
-    nonisolated static func removeFromDisk(_ chosen: [Trace]) -> TrashOutcome {
+    nonisolated static func removeFromDisk(
+        _ chosen: [Trace],
+        trash: (String) throws -> Void = {
+            try FileManager.default.trashItem(at: URL(fileURLWithPath: $0), resultingItemURL: nil)
+        },
+        asAdmin: ([String]) -> Set<String> = { UninstallController.moveWithAdmin($0) }
+    ) -> TrashOutcome {
         for trace in chosen where trace.kind == .launchAgent || trace.kind == .systemLaunchAgent
             || trace.kind == .launchDaemon {
             bootout(trace)
@@ -1205,14 +1211,16 @@ final class UninstallController: ObservableObject {
                 continue
             }
             do {
-                try FileManager.default.trashItem(at: URL(fileURLWithPath: trace.path),
-                                                 resultingItemURL: nil)
+                try trash(trace.path)
                 outcome.trashed += 1
                 outcome.bytes += trace.bytes
             } catch {
                 Self.log.error("trash failed: \(trace.path, privacy: .public)")
-                if (error as NSError).code == NSFileWriteNoPermissionError
-                    || (error as NSError).code == NSFileReadNoPermissionError {
+                let code = (error as NSError).code
+                let refused = code == NSFileWriteNoPermissionError || code == NSFileReadNoPermissionError
+                if refused && AppUninstall.retriesAsAdmin(path: trace.path, kind: trace.kind) {
+                    admin.append(trace.path)
+                } else if refused {
                     outcome.protected.append(trace.path)
                 } else {
                     outcome.failed.append(trace.path)
@@ -1223,11 +1231,14 @@ final class UninstallController: ObservableObject {
         // Everything that needs an administrator goes in ONE authorised step, and
         // still into the trash rather than to /dev/null.
         if !admin.isEmpty {
-            if moveWithAdmin(admin) {
-                outcome.trashed += admin.count
-                outcome.bytes += chosen.filter { admin.contains($0.path) }.reduce(0) { $0 + $1.bytes }
-            } else {
-                outcome.failed.append(contentsOf: admin)
+            let moved = asAdmin(admin)
+            for trace in chosen where admin.contains(trace.path) {
+                if moved.contains(trace.path) {
+                    outcome.trashed += 1
+                    outcome.bytes += trace.bytes
+                } else {
+                    outcome.failed.append(trace.path)
+                }
             }
         }
         return outcome
@@ -1276,12 +1287,12 @@ final class UninstallController: ObservableObject {
     /// file that only `xargs -0` reads. Building that string by interpolation is a
     /// local privilege escalation waiting to happen: a folder in /Library whose
     /// name contains a quote would close the literal and run as root.
-    private nonisolated static func moveWithAdmin(_ paths: [String]) -> Bool {
-        // Defence in depth: this path only ever handles system locations, and
-        // anything else has no business being here.
-        let allowed = ["/Library/", "/var/db/receipts/", "/Users/Shared/"]
-        let system = paths.filter { path in allowed.contains { path.hasPrefix($0) } }
-        guard !system.isEmpty, system.count == paths.count else { return false }
+    /// Returns the paths that are gone afterwards: one refused move must not
+    /// hide the ones that went through.
+    private nonisolated static func moveWithAdmin(_ paths: [String]) -> Set<String> {
+        // Defence in depth: system locations and root-owned app bundles only.
+        let system = paths.filter(AppUninstall.adminMovable)
+        guard !system.isEmpty, system.count == paths.count else { return [] }
 
         let temp = FileManager.default.temporaryDirectory
         let listURL = temp.appendingPathComponent("hop-uninstall-\(UUID().uuidString)")
@@ -1295,11 +1306,22 @@ final class UninstallController: ObservableObject {
         #!/bin/bash
         trash="$1"
         list="$2"
-        /usr/bin/xargs -0 -I{} /bin/mv -f {} "$trash/" < "$list"
+        status=0
+        while IFS= read -r -d '' path; do
+            name="${path##*/}"
+            target="$trash/$name"
+            if [ -e "$target" ]; then
+                stem="${name%.*}"; ext=""
+                [ "$stem" != "$name" ] && ext=".${name##*.}"
+                target="$trash/$stem $(/bin/date +%H.%M.%S)$ext"
+            fi
+            /bin/mv -n "$path" "$target" || status=1
+        done < "$list"
+        exit $status
         """
         guard (try? list.write(to: listURL, options: [.atomic])) != nil,
               (try? Data(script.utf8).write(to: scriptURL, options: [.atomic])) != nil
-        else { return false }
+        else { return [] }
         try? FileManager.default.setAttributes([.posixPermissions: 0o600],
                                                ofItemAtPath: listURL.path)
         try? FileManager.default.setAttributes([.posixPermissions: 0o700],
@@ -1324,9 +1346,9 @@ final class UninstallController: ObservableObject {
         do {
             try task.run()
         } catch {
-            return false
+            return []
         }
         task.waitUntilExit()
-        return task.terminationStatus == 0
+        return Set(system.filter { (try? FileManager.default.attributesOfItem(atPath: $0)) == nil })
     }
 }

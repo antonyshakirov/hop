@@ -147,6 +147,25 @@ final class AppUninstallTests: XCTestCase {
         XCTAssertTrue(AppUninstall.needsAdmin(path: "/var/db/receipts/x.bom", kind: .receipt))
     }
 
+    func testARootOwnedAppBundleGoesToTheAdministratorNotFullDiskAccess() {
+        XCTAssertTrue(AppUninstall.retriesAsAdmin(path: "/Applications/Clockify Desktop.app", kind: .app))
+        XCTAssertTrue(AppUninstall.retriesAsAdmin(path: "/Applications/Utilities/Tool.app", kind: .app))
+        XCTAssertFalse(AppUninstall.retriesAsAdmin(path: "/Users/t/Library/Containers/com.x", kind: .container),
+                       "a container is opened by Full Disk Access")
+        XCTAssertFalse(AppUninstall.retriesAsAdmin(path: "/Users/t/Applications/X.app", kind: .app))
+    }
+
+    func testTheAdministratorStepTakesOnlySystemPlacesAndAppBundles() {
+        XCTAssertTrue(AppUninstall.adminMovable(path: "/Library/Application Support/X"))
+        XCTAssertTrue(AppUninstall.adminMovable(path: "/var/db/receipts/x.bom"))
+        XCTAssertTrue(AppUninstall.adminMovable(path: "/Applications/X.app"))
+        XCTAssertFalse(AppUninstall.adminMovable(path: "/Applications"))
+        XCTAssertFalse(AppUninstall.adminMovable(path: "/Applications/Folder"))
+        XCTAssertFalse(AppUninstall.adminMovable(path: "/Applications/../System/X.app"))
+        XCTAssertFalse(AppUninstall.adminMovable(path: "/System/Applications/Notes.app"))
+        XCTAssertFalse(AppUninstall.adminMovable(path: "/Users/t/Documents"))
+    }
+
     func testTheThingsWeCannotRemoveAreNamed() {
         XCTAssertEqual(Set(AppUninstall.Remainder.allCases.map(\.rawValue)),
                        ["spotlight", "systemLogs", "keychain", "systemExtension"],
