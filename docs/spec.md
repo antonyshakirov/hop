@@ -4616,6 +4616,15 @@ card" below). It is not in `hiddenOnFirstRun`.
   plate was drawn, so its outline showed empty before the buttons (Anton, 2026-12-02). The panel never becomes key, so the
   system tool tips stay silent there: after half a second over a button the
   panel shows its own hint above the plate (`PrompterTip`) (Anton, 2026-12-02).
+- **The control bar is black** in both Hop themes and both styles, with light glyphs and visible dividers
+  (Anton, 2026-12-03). It was grey since the plate moved under the card (`ccc00f05`): a 78 % black tint over a
+  blur of whatever is behind it, where before it lay over the black card. Now `PrompterPanelView.controlsTint`
+  is 94 % black and `controlsInk` is white whatever the text tone.
+- **Resize grip.** While the pointer is over the card, each corner that resizes shows three short diagonals
+  (`PrompterPanelView.layoutGrips`, vector layers, fade 0.16 s with the controls, hidden otherwise so a stream
+  never shows it). A card that hangs from the notch has the two bottom corners; a floating one only the corners on
+  its free sides (`PrompterResize.handles`). The marks sit inside the 22 pt corner grab square; the side progress
+  bar starts above the bottom-right one (Anton, 2026-12-03).
 - **Resizing by the corners and edges.** The text area is resized by dragging a corner
   (a 22 pt square from the very edge, diagonal resize cursor) or an edge (an 8 pt band,
   the edge's own cursor; it changes only that side's axis); a 16 pt zone 4 pt in from the
