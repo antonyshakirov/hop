@@ -2,9 +2,9 @@
 
 ## 2.6.0 - 2026-12-03
 
-- Prompter: text under the camera that scrolls by itself, as glass or an island at the notch.
-- Closed-lid mode and cooling are steadier: the service reconnects by itself.
-- Small bug fixes.
+- New prompter module: shows text to read over your screen while you stream or present.
+- Fixed closed-lid and cooling bugs.
+- Fixed other small bugs.
 
 ## 2.5.10 - 2026-11-30
 

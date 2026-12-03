@@ -161,6 +161,7 @@ struct PanelView: View {
     @AppStorage("featureSeen.torrent") private var torrentFeatureSeen = false
     @AppStorage("featureSeen.tools150") private var toolsFeatureSeen = false
     @AppStorage("featureSeen.modules160") private var modulesFeatureSeen = false
+    @AppStorage("featureSeen.prompter260") private var prompterFeatureSeen = false
     /// The one permission three modules share.
     @ObservedObject private var permissions = AccessibilityWatch.shared
     @State private var hardwareIssue: HardwarePermissionIssue?
@@ -178,9 +179,7 @@ struct PanelView: View {
     @State private var releaseCardCounted = false
     // Two-step "what's new" card: step 1 = opt-in (enable/hide), step 2 = the
     // follow-up toggles while the engine fetches in the background.
-    // "--feature-banner-step2" renders step 2 directly for design review.
-    @State private var bannerEnabled =
-        Snapshot.active && CommandLine.arguments.contains("--feature-banner-step2")
+    @State private var bannerEnabled = false
     @State private var bannerMakeDefault = false   // step-2 toggle: make Hop default handler
     /// What the user ticked in a checklist card, per module key. Everything
     /// starts off: a new module appears only when it is asked for.
@@ -412,10 +411,16 @@ struct PanelView: View {
         /// The card lists its modules with a switch each and a save button, so
         /// nothing appears in the panel that the user did not tick.
         var checklist = false
+        /// A picture card: a mini picture on top, a title, one line, and two
+        /// buttons. For a module that is ALREADY on for everybody who updated;
+        /// it informs and offers to switch it off, so it shows even though the
+        /// module is active, and never retires itself.
+        var art: Art?
+        enum Art { case prompter }
     }
     // New features are appended here as the app gains them; each shows a one-time
     // top-of-panel banner to users who updated into it.
-    /// Announcements, and there are none.
+    /// Announcements: the picture card for the prompter, and nothing else.
     ///
     /// A card offering to switch a module on has exactly one honest reader: a
     /// person who was using Hop before that module existed. Everybody else has
@@ -430,7 +435,10 @@ struct PanelView: View {
     /// then; it retires itself once every module in it is in the panel
     /// (`retireSatisfiedAnnouncements`).
     /// SPEC: docs/spec.md - "What's-new card (module checklist)".
-    private static let featureAnnouncements: [FeatureAnnouncement] = []
+    private static let featureAnnouncements: [FeatureAnnouncement] = [
+        .init(id: "prompter260", moduleKeys: ["prompter"], title: .featurePrompterTitle,
+              body: .featurePrompterBody, art: .prompter),
+    ]
 
     /// An offer whose modules are all in the panel already has nothing to say.
     /// Marked seen at launch rather than merely hidden, so switching one of them
@@ -446,11 +454,28 @@ struct PanelView: View {
         }
         for announcement in featureAnnouncements {
             let key = "featureSeen.\(announcement.id)"
-            guard !defaults.bool(forKey: key),
-                  !FeatureOffer.worthShowing(announcement.moduleKeys, active: active)
-            else { continue }
-            defaults.set(true, forKey: key)
+            guard !defaults.bool(forKey: key) else { continue }
+            // A picture card shows a module that is on; once it is off there is
+            // nothing to show, and it must not come back when it is switched on.
+            let retired = announcement.art != nil
+                ? !announcement.moduleKeys.allSatisfy { active.contains($0) }
+                : !FeatureOffer.worthShowing(announcement.moduleKeys, active: active)
+            if retired { defaults.set(true, forKey: key) }
         }
+    }
+
+    /// One-time undo of an early 2.6 build that hid the prompter on first launch.
+    /// SPEC: docs/spec.md - "The feature card".
+    static func undoPrompterSeed(defaults: UserDefaults = .standard) {
+        let flag = "prompterIntroduced"
+        guard defaults.object(forKey: flag) != nil else { return }
+        defer { defaults.removeObject(forKey: flag) }
+        guard var model = PanelTabsModel.decode(defaults.string(forKey: SettingsKey.panelTabs) ?? "")
+        else { return }
+        model.liftInactiveIntoHidden()
+        guard model.isHidden("prompter") else { return }
+        model.setHidden("prompter", hidden: false)
+        defaults.set(model.encoded(), forKey: SettingsKey.panelTabs)
     }
 
     /// Every announcement's id — onboarding marks them all seen, since a fresh
@@ -498,7 +523,7 @@ struct PanelView: View {
                     destination: .menuBar, action: .news245Action),
         ReleaseCard(id: "2.5", lines: [.news25Cooling, .news25Lid, .news25Clipboard]),
         ReleaseCard(id: "2.5.3", lines: [.news26Plugins]),
-        ReleaseCard(id: "2.6", lines: [.news26Prompter, .news26Steady, .news26Fixes], enables: "prompter"),
+        ReleaseCard(id: "2.6", lines: [.news26Steady, .news26Fixes]),
     ]
 
     /// Every release card's id — onboarding marks them seen for the same reason
@@ -560,7 +585,9 @@ struct PanelView: View {
         _ = news245Seen
         _ = news25Seen
         _ = news26Seen
-        guard pendingAnnouncement == nil else { return nil }
+        // A picture card only informs, so the release card sits right under it;
+        // a question still goes alone.
+        if let announcement = pendingAnnouncement, announcement.art == nil { return nil }
         let defaults = UserDefaults.standard
         guard defaults.bool(forKey: "onboardingDone") else { return nil }
         let state = Self.releaseCards.map { card in
@@ -769,15 +796,6 @@ struct PanelView: View {
         setModuleHidden(module, false)
         if module == "network" { model.networkFilter.switchOn() }
         markReleaseSeen(card)
-        if module == "prompter" { openPrompter() }
-    }
-
-    /// SPEC: docs/spec.md — "Prompter", the 2.6 release card. Same opening as the panel row's.
-    private func openPrompter() {
-        model.closePanel?()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [prompter = model.prompter] in
-            prompter.expand()
-        }
     }
 
     private func disableFromCard(_ module: String, _ card: ReleaseCard) {
@@ -874,19 +892,15 @@ struct PanelView: View {
     /// snapshot it's forced on by `--feature-banner` so the design can be reviewed.
     private var pendingAnnouncement: FeatureAnnouncement? {
         if Snapshot.active {
-            // --feature-banner renders the first announcement, --feature-banner-tools
-            // the newest one, so either card can be reviewed on its own.
+            // --feature-banner renders the first announcement, --feature-banner-latest
+            // the newest one, --feature-banner-prompter the picture card.
             if CommandLine.arguments.contains("--feature-banner-latest") {
                 return Self.featureAnnouncements.last
             }
-            if CommandLine.arguments.contains("--feature-banner-modules") {
-                return Self.featureAnnouncements.first { $0.id == "modules160" }
-            }
-            if CommandLine.arguments.contains("--feature-banner-tools") {
-                return Self.featureAnnouncements.first { $0.id == "tools150" }
+            if CommandLine.arguments.contains("--feature-banner-prompter") {
+                return Self.featureAnnouncements.first { $0.art == .prompter }
             }
             let wantsBanner = CommandLine.arguments.contains("--feature-banner")
-                || CommandLine.arguments.contains("--feature-banner-step2")
             return wantsBanner ? Self.featureAnnouncements.first : nil
         }
         // Nothing is announced until the wizard has been through: it asks the
@@ -896,10 +910,12 @@ struct PanelView: View {
         guard UserDefaults.standard.bool(forKey: "onboardingDone") else { return nil }
         // The @AppStorage flags are read here so SwiftUI re-renders when one
         // flips; the lookup itself goes through UserDefaults by id.
-        _ = (torrentFeatureSeen, toolsFeatureSeen, modulesFeatureSeen)
+        _ = (torrentFeatureSeen, toolsFeatureSeen, modulesFeatureSeen, prompterFeatureSeen)
         return Self.featureAnnouncements.first {
             !UserDefaults.standard.bool(forKey: "featureSeen.\($0.id)")
-                && FeatureOffer.worthShowing($0.moduleKeys, active: activeOfferKeys)
+                && ($0.art != nil
+                    ? $0.moduleKeys.allSatisfy { moduleIsActive($0) }
+                    : FeatureOffer.worthShowing($0.moduleKeys, active: activeOfferKeys))
         }
     }
 
@@ -922,7 +938,9 @@ struct PanelView: View {
     ///           swaps to the follow-up settings: show-when-empty and
     ///           default-handler toggles + save.
     @ViewBuilder private var featureBanner: some View {
-        if let ann = pendingAnnouncement {
+        if let ann = pendingAnnouncement, ann.art != nil {
+            pictureBanner(ann)
+        } else if let ann = pendingAnnouncement {
             VStack(alignment: .leading, spacing: 0) {
                 // "new · <feature>" in ONE type size
                 HStack(spacing: 6) {
@@ -952,6 +970,62 @@ struct PanelView: View {
             .overlay(RoundedRectangle(cornerRadius: 10)
                 .stroke(Theme.accentGreen.opacity(0.35), lineWidth: 1))
         }
+    }
+
+    /// SPEC: docs/spec.md — "The feature card".
+    private func pictureBanner(_ ann: FeatureAnnouncement) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 10)
+        return VStack(alignment: .leading, spacing: 0) {
+            Group {
+                switch ann.art {
+                case .prompter: PrompterArt()
+                case nil: EmptyView()
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 7))
+            Text(t(ann.title))
+                .font(Theme.mono(13, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+                .padding(.top, 12)
+            Text(t(ann.body))
+                .font(Theme.mono(11))
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 4)
+            HStack(spacing: 14) {
+                Spacer(minLength: 0)
+                quietCardButton(t(.newsDisableNetwork)) {
+                    ann.moduleKeys.forEach { requestModuleOff($0) }
+                    markSeen(ann)
+                }
+                filledGreenCardButton(t(.newsGotIt)) { markSeen(ann) }
+            }
+            .padding(.top, 12)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            ZStack {
+                Theme.rowBg
+                LinearGradient(colors: [Theme.accentGreen.opacity(Theme.isDark ? 0.16 : 0.12), .clear],
+                               startPoint: .topLeading, endPoint: .center)
+            }
+            .clipShape(shape))
+        .overlay(shape.stroke(Theme.accentGreen.opacity(0.35), lineWidth: 1))
+    }
+
+    private func filledGreenCardButton(_ title: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(Theme.mono(10, weight: .bold))
+                .foregroundStyle(Color(white: 0.06))
+                .padding(.horizontal, 16)
+                .padding(.vertical, 6)
+                .background(Theme.accentGreen, in: RoundedRectangle(cornerRadius: 7))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(title)
     }
 
     /// A release that brought several modules: each one gets a switch, all of
@@ -1086,6 +1160,7 @@ struct PanelView: View {
         torrentFeatureSeen = UserDefaults.standard.bool(forKey: "featureSeen.torrent")
         toolsFeatureSeen = UserDefaults.standard.bool(forKey: "featureSeen.tools150")
         modulesFeatureSeen = UserDefaults.standard.bool(forKey: "featureSeen.modules160")
+        prompterFeatureSeen = UserDefaults.standard.bool(forKey: "featureSeen.prompter260")
         bannerEnabled = false
     }
 
@@ -1201,9 +1276,6 @@ struct PanelView: View {
     /// the engine is in place. The snapshot variant fakes mid-download so the
     /// state can be design-reviewed.
     private var bannerEngineProgress: String? {
-        if Snapshot.active, CommandLine.arguments.contains("--feature-banner-step2") {
-            return "\(t(.torrentGetting)) · 26 MB · 45%"
-        }
         switch model.torrent.installer.state {
         case .downloading(let p):
             return "\(t(.torrentGetting)) · \(Int(p * 100))%"
@@ -2984,7 +3056,7 @@ struct PanelView: View {
     /// developers) and must be a deliberate opt-in: an ordinary user should not
     /// find them cluttering the panel after an update. Torrent is not here, it
     /// is handled by its own toggle below.
-    private static let optInModules = ["color", "ocr", "vpn", "prompter"]
+    private static let optInModules = ["color", "ocr", "vpn"]
 
     /// Modules INTRODUCED in this release that must NOT appear until they are
     /// asked for. Empty for the markup pair by Anton's decision (2026-09-09):
@@ -3039,7 +3111,6 @@ struct PanelView: View {
             // space must already be hidden when the layout is rebuilt, or the
             // rebuild would carry it onto space 1 for good.
             seedOptInModules(&model)
-            seedPrompter(&model)
             seedCanonicalLayout(&model)
             return model
         }
@@ -3064,18 +3135,7 @@ struct PanelView: View {
         UserDefaults.standard.set(true, forKey: SettingsKey.canonicalLayoutSeeded)
         UserDefaults.standard.set(true, forKey: SettingsKey.optInModulesSeeded)
         UserDefaults.standard.set(true, forKey: SettingsKey.optInModulesSeeded170)
-        UserDefaults.standard.set(true, forKey: SettingsKey.prompterIntroduced)
         return model
-    }
-
-    /// One-shot: the prompter arrives hidden on a Mac that already had Hop, so
-    /// an update does not put a new module on anyone's panel.
-    private static func seedPrompter(_ model: inout PanelTabsModel) {
-        let defaults = UserDefaults.standard
-        guard !defaults.bool(forKey: SettingsKey.prompterIntroduced) else { return }
-        model.setHidden("prompter", hidden: true)
-        defaults.set(true, forKey: SettingsKey.prompterIntroduced)
-        defaults.set(model.encoded(), forKey: SettingsKey.panelTabs)
     }
 
     /// Hide every opt-in module. Deterministic, so it can run on EVERY
