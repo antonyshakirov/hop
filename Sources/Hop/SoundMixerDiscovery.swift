@@ -71,14 +71,15 @@ enum SoundMixerScanQueue {
 final class SoundMixerScanResult<T: Sendable>: @unchecked Sendable {
     private let lock = NSLock()
     private var stored: T?
-    private var waiter: CheckedContinuation<T, Never>?
+    private var waiters: [CheckedContinuation<T, Never>] = []
 
     fileprivate func fulfill(_ value: T) {
         lock.lock()
-        guard let waiter else { stored = value; lock.unlock(); return }
-        self.waiter = nil
+        stored = value
+        let pending = waiters
+        waiters = []
         lock.unlock()
-        waiter.resume(returning: value)
+        pending.forEach { $0.resume(returning: value) }
     }
 
     var value: T {
@@ -86,7 +87,7 @@ final class SoundMixerScanResult<T: Sendable>: @unchecked Sendable {
             await withCheckedContinuation { continuation in
                 lock.lock()
                 if let stored { lock.unlock(); continuation.resume(returning: stored); return }
-                waiter = continuation
+                waiters.append(continuation)
                 lock.unlock()
             }
         }
