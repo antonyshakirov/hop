@@ -4808,7 +4808,7 @@ card" below). It is not in `hiddenOnFirstRun`.
   title "new module: prompter" (semibold mono 13), one grey line ("shows text to
   read over your screen while you stream or present"), and at the bottom right
   a quiet "switch off", a grey "try it" pill and a green "okay" pill with
-  white text (`newsDisableNetwork`, `featureTry`, `newsGotIt`; the Russian
+  black text (`newsDisableNetwork`, `featureTry`, `newsGotIt`; the Russian
   words are "выключить", "попробовать" and "понятно").
 - "okay" marks `featureSeen.prompter260` and leaves the module as it is.
   "try it" marks it seen, closes the panel and opens the prompter

@@ -1029,7 +1029,7 @@ struct PanelView: View {
         Button(action: action) {
             Text(title)
                 .font(Theme.mono(10, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color(white: 0.06))
                 .padding(.horizontal, 16)
                 .padding(.vertical, 6)
                 .background(Theme.accentGreen, in: RoundedRectangle(cornerRadius: 7))
