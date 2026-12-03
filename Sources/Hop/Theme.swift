@@ -15,7 +15,11 @@ enum Theme {
     /// Kept up to date by the system theme change observer.
     static var systemDark = true
 
+    /// Set while a window that is black in both themes is open (the prompter's "Aa" menu).
+    static var forcedDark = false
+
     static var isDark: Bool {
+        if forcedDark { return true }
         switch UserDefaults.standard.string(forKey: themeKey) ?? "auto" {
         case "dark": return true
         case "light": return false

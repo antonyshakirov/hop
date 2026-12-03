@@ -196,8 +196,9 @@ final class PrompterLookMenuWindow: NSPanel {
 
     /// Under `anchor` (screen coordinates), or above it when there is no room below.
     func show(below anchor: NSRect, on screen: NSScreen) {
-        // Hop's theme, not the system's: system colours in the rows follow the window's appearance.
-        appearance = NSAppearance(named: Theme.isDark ? .darkAqua : .aqua)
+        // Black in both themes (Anton, 2026-12-03).
+        Theme.forcedDark = true
+        appearance = NSAppearance(named: .darkAqua)
         place(below: anchor, on: screen)
         orderFrontRegardless()
         // The menu never takes the keyboard, so Esc is watched rather than received.
@@ -231,21 +232,21 @@ final class PrompterLookMenuWindow: NSPanel {
         setFrame(Self.frame(content: content, below: anchor, area: screen.visibleFrame), display: true)
     }
 
-    static let minimumHeight: CGFloat = 240
-
-    /// Under the button, shortened to the room below; over it only when less than `minimumHeight` is left
-    /// below and there is more room above, so the menu does not cover the text it changes. `area` is the screen's visible frame.
+    /// Under the button when the whole menu fits there, else over it when it fits there; otherwise the menu
+    /// is lifted until it fits the screen. It scrolls only when it is taller than the screen's visible
+    /// area `area`.
     static func frame(content: CGSize, below anchor: NSRect, area: NSRect) -> NSRect {
         let gap: CGFloat = 6, margin: CGFloat = 4
         let below = anchor.minY - gap - (area.minY + margin)
         let above = area.maxY - margin - (anchor.maxY + gap)
-        let height: CGFloat, y: CGFloat
-        if below >= min(content.height, minimumHeight) || below >= above {
-            height = max(0, min(content.height, below))
+        let height = max(0, min(content.height, area.height - margin * 2))
+        let y: CGFloat
+        if height <= below {
             y = anchor.minY - gap - height
-        } else {
-            height = max(0, min(content.height, above))
+        } else if height <= above {
             y = anchor.maxY + gap
+        } else {
+            y = area.minY + margin
         }
         let x = min(max(area.minX + margin, anchor.midX - content.width / 2), area.maxX - content.width - margin)
         return NSRect(x: x, y: y, width: content.width, height: height)
@@ -254,6 +255,7 @@ final class PrompterLookMenuWindow: NSPanel {
     func dismiss() {
         monitors.forEach(NSEvent.removeMonitor)
         monitors = []
+        Theme.forcedDark = false
         guard isVisible else { return }
         orderOut(nil)
         onClose()

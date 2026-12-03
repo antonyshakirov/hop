@@ -267,6 +267,10 @@ enum Snapshot {
             if let li = args.firstIndex(of: "--lang"), args.count > li + 1 {
                 UserDefaults.standard.set(args[li + 1], forKey: SettingsKey.appLanguage)
             }
+            if let ti = args.firstIndex(of: "--theme"), args.count > ti + 1 {
+                UserDefaults.standard.set(args[ti + 1], forKey: Theme.themeKey)
+                Theme.systemDark = args[ti + 1] != "light"
+            }
             PrompterShots.run(into: args[i + 1])
         }
 
