@@ -89,7 +89,6 @@ final class PrompterControllerTests: XCTestCase {
         prompter.expand()
         XCTAssertTrue(items.isShown)
         XCTAssertTrue(placed === items.view)
-        XCTAssertEqual(items.view.subviews.count, 2)
         let script = prompter.createScript(title: "a", text: "one two three")
         prompter.show(id: script!.id)
         prompter.togglePlay()
@@ -102,6 +101,77 @@ final class PrompterControllerTests: XCTestCase {
         prompter.close()
         XCTAssertFalse(items.isShown)
         XCTAssertNil(placed)
+    }
+
+    func testMenuBarGlyphsAreSeparateClickTargets() {
+        let prompter = make()
+        let items = PrompterMenuBarItems(controller: prompter) { _ in }
+        prompter.expand()
+        let row = items.view
+        let host = NSView(frame: NSRect(x: 0, y: 0, width: 80, height: 22))
+        host.addSubview(row)
+        row.frame.origin = NSPoint(x: 20, y: 0)
+        for slot in PrompterMenuBarRow.Slot.allCases {
+            let center = NSPoint(x: row.frame.minX + PrompterMenuBarRow.frame(of: slot).midX, y: 11)
+            XCTAssertTrue(host.hitTest(center) === row)
+            XCTAssertEqual(PrompterMenuBarRow.slot(atX: PrompterMenuBarRow.frame(of: slot).midX, width: row.bounds.width), slot)
+        }
+        XCTAssertFalse(host.hitTest(NSPoint(x: 10, y: 11)) === row)
+        XCTAssertNil(PrompterMenuBarRow.slot(atX: row.bounds.width, width: row.bounds.width))
+        let through = PrompterMenuBarRow.frame(of: .clickThrough).midX
+        XCTAssertFalse(prompter.clickThrough)
+        // A release over a glyph with no press recorded in it (press began on the Hop icon) only consumes the click.
+        items.notePress(at: NSPoint(x: -1, y: 11))
+        XCTAssertTrue(items.handleButtonClick(at: NSPoint(x: through, y: 11), timestamp: 1))
+        XCTAssertFalse(prompter.clickThrough)
+        // Press in the other glyph, release in this one: nothing.
+        items.notePress(at: NSPoint(x: PrompterMenuBarRow.frame(of: .play).midX, y: 11))
+        XCTAssertTrue(items.handleButtonClick(at: NSPoint(x: through, y: 11), timestamp: 2))
+        XCTAssertFalse(prompter.clickThrough)
+        items.notePress(at: NSPoint(x: through, y: 11))
+        XCTAssertTrue(items.handleButtonClick(at: NSPoint(x: through, y: 11), timestamp: 3))
+        XCTAssertTrue(prompter.clickThrough)
+        XCTAssertFalse(prompter.isPlaying)
+        // The same event reaching both paths toggles once.
+        items.notePress(at: NSPoint(x: through, y: 11))
+        _ = items.handleButtonClick(at: NSPoint(x: through, y: 11), timestamp: 3)
+        XCTAssertTrue(prompter.clickThrough)
+    }
+
+    func testMenuBarGlyphsAreAccessibilityButtons() {
+        let prompter = make()
+        let items = PrompterMenuBarItems(controller: prompter) { _ in }
+        prompter.expand()
+        let children = items.view.accessibilityChildren() as? [NSAccessibilityElement]
+        XCTAssertEqual(children?.count, 2)
+        XCTAssertEqual(children?.map { $0.accessibilityRole() }, [.button, .button])
+        XCTAssertEqual(children?[1].accessibilityLabel(), PrompterCopy.text(.clickThrough, L10n.current))
+        XCTAssertEqual(children?[1].accessibilityValue() as? Int, 0)
+        XCTAssertTrue(children?[1].accessibilityPerformPress() ?? false)
+        XCTAssertTrue(prompter.clickThrough)
+        XCTAssertEqual(children?[1].accessibilityValue() as? Int, 1)
+    }
+
+    func testCollapseAndCloseTakeTheCurrentPlaceFirst() {
+        let prompter = make()
+        let window = CountingWindow()
+        window.onReportPlace = { [unowned prompter] in prompter.report(offset: 50, progress: 0.5) }
+        prompter.windowing = window
+        prompter.expand()
+        prompter.report(offset: 10, progress: 0.1)
+        prompter.collapse()
+        XCTAssertEqual(prompter.progress, 0.5, accuracy: 0.0001)
+        prompter.expand()
+        prompter.report(offset: 10, progress: 0.2)
+        prompter.rememberPlaceOnQuit()
+        XCTAssertEqual(prompter.progress, 0.5, accuracy: 0.0001)
+    }
+
+    func testSideBarGivesWayToARightHandGrip() {
+        XCTAssertEqual(PrompterPanelView.sideProgressReserve(gripped: false, clearance: 0), 0)
+        XCTAssertEqual(PrompterPanelView.sideProgressReserve(gripped: true, clearance: 0),
+                       PrompterPanelView.gripReach - PrompterPanelView.sideProgressInset)
+        XCTAssertEqual(PrompterPanelView.sideProgressReserve(gripped: true, clearance: 37), 0)
     }
 
     func testClickThroughMenuBarImageDiffersWhenOn() {
@@ -462,5 +532,41 @@ final class PrompterControllerTests: XCTestCase {
 @MainActor
 private final class CountingWindow: PrompterWindowing {
     var renders = 0
+    var place: (offset: Double, progress: Double)?
+    var onReportPlace: (() -> Void)?
     func render() { renders += 1 }
+    func reportPlace() { onReportPlace?() }
+}
+
+@MainActor
+final class PrompterScrollStripTests: XCTestCase {
+    private func canvas() -> PrompterTextCanvas {
+        let canvas = PrompterTextCanvas(frame: NSRect(x: 0, y: 0, width: 300, height: 200))
+        let text = (1...200).map { "Line number \($0)" }.joined(separator: "\n")
+        canvas.configure(text: text, font: .systemFont(ofSize: 20), lineHeight: 30, paragraphSpacing: 0,
+                         rightToLeft: false, width: 300)
+        return canvas
+    }
+
+    func testScrollMovesTheStripWithoutPaintingAgain() {
+        let canvas = canvas()
+        let origin = canvas.stripOrigin
+        var offset = 0.0
+        for _ in 0..<120 {
+            offset += 0.13
+            canvas.offset = offset
+        }
+        XCTAssertEqual(canvas.stripOrigin, origin, "a slow scroll inside the strip repaints nothing")
+        XCTAssertEqual(canvas.strip.frame.origin.y, canvas.stripOrigin - offset, accuracy: 1e-9)
+        XCTAssertNotEqual(canvas.strip.frame.origin.y.rounded(), canvas.strip.frame.origin.y, "the move keeps its fraction")
+    }
+
+    func testStripIsPaintedAgainAfterAQuarterViewport() {
+        let canvas = canvas()
+        let origin = canvas.stripOrigin
+        canvas.offset = 120
+        XCTAssertNotEqual(canvas.stripOrigin, origin)
+        XCTAssertLessThanOrEqual(canvas.stripOrigin, canvas.offset)
+        XCTAssertGreaterThanOrEqual(canvas.stripOrigin + canvas.strip.frame.height, canvas.offset + canvas.bounds.height)
+    }
 }

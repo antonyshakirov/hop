@@ -12,6 +12,8 @@ enum PrompterPanelState: Equatable {
 @MainActor
 protocol PrompterWindowing: AnyObject {
     func render()
+    /// Hands the controller the scroll place now, not at the next throttled report.
+    func reportPlace()
 }
 
 /// SPEC: docs/spec.md — "Prompter".
@@ -216,6 +218,7 @@ final class PrompterController: ObservableObject {
     }
 
     private func rememberPlace() {
+        windowing?.reportPlace()
         defaults.set(progress, forKey: SettingsKey.prompterProgress)
         if current != nil { restoredProgress = progress }
     }

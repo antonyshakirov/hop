@@ -2768,7 +2768,7 @@ enum L10n {
             .settingsAuto: "авто",
             .visibleRowsLabel: "видимых строк",
             .donateTitle: "поддержать hop",
-            .donateBody: "ваш вклад поможет выпускать новые возможности и\u{00A0}делать hop лучше",
+            .donateBody: "ваш вклад поможет улучшать hop и\u{00A0}выпускать новые функции",
             .donateAction: "поддержать",
             .menuShareHop: "поделиться hop…",
             .shareTitle: "поделиться hop",

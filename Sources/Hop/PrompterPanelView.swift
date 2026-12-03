@@ -24,6 +24,8 @@ final class PrompterPanelView: NSView {
     private let decor = PrompterDecorView()
     private var progressTrack = CGRect.zero
     private let progressFill = CALayer()
+    /// A mark in each corner that resizes; shown with the controls, so it never sits in a stream.
+    private var grips: [PrompterResize.Handle: CAShapeLayer] = [:]
     private var plate: PrompterPlate
     private let controls = NSStackView()
     private let emptyLabel = NSTextField(labelWithString: "")
@@ -97,6 +99,15 @@ final class PrompterPanelView: NSView {
         progressFill.backgroundColor = NSColor.white.withAlphaComponent(Self.sideProgressAlpha).cgColor
         progressFill.cornerRadius = Self.barThickness / 2
         decor.layer?.addSublayer(progressFill)
+        for handle in PrompterResize.Handle.allCases where handle.isCorner {
+            let grip = CAShapeLayer()
+            grip.fillColor = nil
+            grip.lineWidth = 1.5
+            grip.lineCap = .round
+            grip.opacity = 0
+            grips[handle] = grip
+            decor.layer?.addSublayer(grip)
+        }
         addSubview(decor)
 
         emptyLabel.font = .systemFont(ofSize: 16, weight: .medium)
@@ -232,10 +243,10 @@ final class PrompterPanelView: NSView {
         progressFill.backgroundColor = Self.ink(look).withAlphaComponent(Self.sideProgressAlpha).cgColor
         emptyLabel.textColor = Self.ink(look).withAlphaComponent(0.75)
         emptyButton.contentTintColor = Self.ink(look)
-        for case let button as PrompterButton in controls.arrangedSubviews { button.ink = Self.ink(look) }
-        speedLabel.textColor = Self.ink(look).withAlphaComponent(0.75)
+        for case let button as PrompterButton in controls.arrangedSubviews { button.ink = Self.controlsInk }
+        speedLabel.textColor = Self.controlsInk.withAlphaComponent(0.8)
         sizeLabel.textColor = speedLabel.textColor
-        separators.forEach { $0.layer?.backgroundColor = Self.ink(look).withAlphaComponent(0.18).cgColor }
+        separators.forEach { $0.layer?.backgroundColor = Self.controlsInk.withAlphaComponent(0.26).cgColor }
         canvas.textAlpha = look.textAlpha
         canvas.animatesColour = !reduceMotion
         canvas.aheadFactor = 0.36
@@ -243,6 +254,7 @@ final class PrompterPanelView: NSView {
             mark.isHidden = !look.readingLine || look.marks == 0
             mark.backgroundColor = Self.ink(look).withAlphaComponent(look.marksAlpha).cgColor
         }
+        grips.values.forEach { $0.strokeColor = Self.ink(look).withAlphaComponent(0.55).cgColor }
         invalidateTrackingRect()
     }
 
@@ -268,15 +280,11 @@ final class PrompterPanelView: NSView {
     /// ignores the fill, and with no fill it outlines each letter. Glass keeps only its own hairline.
     static func castsShadow(_ look: PrompterAppearance) -> Bool { look.style == .island }
 
-    /// The controls sit under the card on their own glass, dense enough to read over whatever is behind.
-    static func controlsTint(_ look: PrompterAppearance) -> NSColor {
-        switch (look.style, look.tone) {
-        case (.island, .dark): NSColor.black.withAlphaComponent(0.78)
-        case (.island, .light): NSColor(white: 0.97, alpha: 0.9)
-        case (.glass, .dark): NSColor(red: 22 / 255, green: 22 / 255, blue: 26 / 255, alpha: 0.72)
-        case (.glass, .light): NSColor(white: 0.97, alpha: 0.72)
-        }
-    }
+    /// The control bar is black in every look and theme: it sits under the card over whatever is behind, and a
+    /// translucent grey one read as a different, weaker surface (Anton, 2026-12-03). Its glyphs are always light.
+    static func controlsTint(_ look: PrompterAppearance) -> NSColor { NSColor.black.withAlphaComponent(0.94) }
+
+    static let controlsInk = NSColor.white
 
     /// The same on every side, so a hovered button sits in the plate like in a frame.
     private let platePadding = NSSize(width: 4, height: 4)
@@ -439,6 +447,7 @@ final class PrompterPanelView: NSView {
         decor.frame = bounds
         layoutReadingLineParts(rect)
         layoutSideProgress(rect)
+        layoutGrips(rect)
         CATransaction.commit()
 
         layoutText()
@@ -459,13 +468,53 @@ final class PrompterPanelView: NSView {
     static let sideProgressAlpha: CGFloat = 0.75
     static let sideProgressInset: CGFloat = 8
 
+    static let gripMargin: CGFloat = 6
+    static let gripReach: CGFloat = 20
+
+    private var gripHandles: [PrompterResize.Handle] {
+        PrompterResize.handles(pinned: PrompterResize.pinned(anchor: look.anchor, hanging: hangs)).filter(\.isCorner)
+    }
+
+    private var rightBottomGrips: Bool { gripHandles.contains(.bottomRight) }
+
+    /// Three short diagonals in the corner, inside the corner's grab square.
+    private func layoutGrips(_ rect: NSRect) {
+        let active = Set(gripHandles), m = Self.gripMargin
+        for (handle, grip) in grips {
+            grip.isHidden = !active.contains(handle)
+            guard active.contains(handle) else { continue }
+            let cx = handle.isRight ? rect.maxX : rect.minX, cy = handle.isTop ? rect.maxY : rect.minY
+            let ix: CGFloat = handle.isRight ? -1 : 1, iy: CGFloat = handle.isTop ? -1 : 1
+            let path = CGMutablePath()
+            for d: CGFloat in [4, 8, 12] {
+                path.move(to: CGPoint(x: cx + ix * (m + d), y: cy + iy * m))
+                path.addLine(to: CGPoint(x: cx + ix * m, y: cy + iy * (m + d)))
+            }
+            grip.frame = decor.bounds
+            grip.path = path
+        }
+    }
+
     private func layoutSideProgress(_ rect: NSRect) {
         let x = rect.maxX - 10
         let span = look.style == .island ? NSRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height - topBlack) : rect
         let inset = Self.sideProgressInset
-        progressTrack = CGRect(x: x, y: span.minY + inset, width: Self.barThickness,
-                               height: max(0, span.height - inset * 2))
+        let lift = Self.sideProgressReserve(gripped: rightBottomGrips, clearance: 0)
+        let drop = Self.sideProgressReserve(gripped: gripHandles.contains(.topRight),
+                                            clearance: look.style == .island ? topBlack : 0)
+        progressTrack = CGRect(x: x, y: span.minY + inset + lift, width: Self.barThickness,
+                               height: max(0, span.height - inset * 2 - lift - drop))
         updateProgress()
+    }
+
+    /// How much a right-hand corner grip shortens the side bar; `clearance` is room the card already leaves there.
+    static func sideProgressReserve(gripped: Bool, clearance: CGFloat) -> CGFloat {
+        gripped ? max(0, gripReach - sideProgressInset - clearance) : 0
+    }
+
+    /// Writes the current place to the controller at once, ahead of the next throttled report.
+    func reportPlace() {
+        controller.report(offset: scroll.offset, progress: scroll.progress)
     }
 
     private func updateProgress() {
@@ -541,11 +590,16 @@ final class PrompterPanelView: NSView {
 
     // MARK: Scrolling
 
-    private func publishScroll() {
+    /// `report` false while the link runs: the controller hears about the place a few times a second, not
+    /// on every frame (`reportInterval`), and at once when the text stops or is moved by hand.
+    private func publishScroll(report: Bool = true) {
         canvas.offset = scroll.offset
-        controller.report(offset: scroll.offset, progress: scroll.progress)
+        if report { controller.report(offset: scroll.offset, progress: scroll.progress) }
         updateProgress()
     }
+
+    static let reportInterval: CFTimeInterval = 0.25
+    private var lastReport: CFTimeInterval = 0
 
     private func updateLink() {
         let shouldRun = active && controller.isPlaying && !isHovering && window != nil
@@ -557,6 +611,7 @@ final class PrompterPanelView: NSView {
         } else if !shouldRun, let link {
             link.invalidate()
             self.link = nil
+            reportPlace()
         }
     }
 
@@ -569,7 +624,9 @@ final class PrompterPanelView: NSView {
             pendingPlace = nil
         }
         let atEnd = scroll.advance(seconds: seconds, speed: controller.speed)
-        publishScroll()
+        let due = atEnd || link.timestamp - lastReport >= Self.reportInterval
+        if due { lastReport = link.timestamp }
+        publishScroll(report: due)
         if atEnd { controller.reachedEnd() }
     }
 
@@ -746,6 +803,15 @@ final class PrompterPanelView: NSView {
         }
         let target: CGFloat = value ? 1 : 0
         let shown = plate
+        for grip in grips.values {
+            if reduceMotion || window == nil { grip.opacity = Float(target) } else {
+                let fade = CABasicAnimation(keyPath: "opacity")
+                fade.fromValue = grip.presentation()?.opacity ?? grip.opacity
+                fade.duration = 0.16
+                grip.opacity = Float(target)
+                grip.add(fade, forKey: "fade")
+            }
+        }
         if value { shown.isHidden = false; controls.isHidden = false }
         if reduceMotion || window == nil {
             shown.alphaValue = target

@@ -4592,7 +4592,12 @@ card" below). It is not in `hiddenOnFirstRun`.
 - **Speed** is counted in lines a minute: 4 to 80, in steps of 2 up to 40 and
   of 4 above it, 14 out of the box (`PrompterSpeed`); the controls' label shows the value. The text
   moves at speed × line height / 60 points a second (`PrompterScroll`), so a
-  bigger font does not make reading faster.
+  bigger font does not make reading faster. The text is painted
+  once into a strip two viewports tall (`PrompterTextCanvas.strip`) and the scroll only moves that
+  strip, by the exact fractional offset, so a frame does no text drawing and no layout; the strip is
+  painted again when the offset is a quarter viewport off its centre. The offset comes from the display
+  link's timestamps, not from a frame count, and the controller hears the place four times a second
+  and when the text stops (Anton, 2026-12-03: letters skipped on Glass).
 - **The reading level** is 47 % down the text area. The script ends when its
   last line's middle reaches that level, so the last words are read where every
   other line was, and playback stops there. Wheel and trackpad scroll the text
@@ -4627,6 +4632,16 @@ card" below). It is not in `hiddenOnFirstRun`.
   plate was drawn, so its outline showed empty before the buttons (Anton, 2026-12-02). The panel never becomes key, so the
   system tool tips stay silent there: after half a second over a button the
   panel shows its own hint above the plate (`PrompterTip`) (Anton, 2026-12-02).
+- **The control bar is black** in both Hop themes and both styles, with light glyphs and visible dividers
+  (Anton, 2026-12-03). It was grey since the plate moved under the card (`ccc00f05`): a 78 % black tint over a
+  blur of whatever is behind it, where before it lay over the black card. Now `PrompterPanelView.controlsTint`
+  is 94 % black and `controlsInk` is white whatever the text tone.
+- **Resize grip.** While the pointer is over the card, each corner that resizes shows three short diagonals
+  (`PrompterPanelView.layoutGrips`, vector layers, fade 0.16 s with the controls, hidden otherwise so a stream
+  never shows it). A card that hangs from the notch has the two bottom corners; a floating one only the corners on
+  its free sides (`PrompterResize.handles`). The marks sit inside the 22 pt corner grab square; the side progress
+  bar starts above the bottom-right one and ends below the top-right one when that corner resizes too (the
+  island's flat black top already clears it).
 - **Resizing by the corners and edges.** The text area is resized by dragging a corner
   (a 22 pt square from the very edge, diagonal resize cursor) or an edge (an 8 pt band,
   the edge's own cursor; it changes only that side's axis); a 16 pt zone 4 pt in from the
@@ -4657,10 +4672,16 @@ card" below). It is not in `hiddenOnFirstRun`.
   click-through, drawn pressed while it is on; they leave the menu bar when the
   panel collapses or closes. They are drawn inside Hop's own menu bar item
   (`StatusItemController.accessory`), not as items of their own: the system put
-  separate items far from the icon, one by the Control Centre. Play/pause is a
-  button of its own beside the icon, not drawn over it: the status bar cell
-  centres its content, so the icon is drawn in a canvas as wide as the item,
-  pinned to the left, and the buttons start where that slot ends (Anton, 2026-12-02). Collapsing or
+  separate items far from the icon, one by the Control Centre. The icon is
+  not drawn under them: the status bar cell centres its content, so the icon is drawn in a canvas as wide
+  as the item, pinned to the left, and the controls start where that slot ends (Anton, 2026-12-02).
+  The Hop icon, play/pause and click-through are three separate click targets, each pressed on its
+  own (Anton, 2026-12-03): the two glyphs are one view (`PrompterMenuBarRow`) that owns every click
+  inside it and maps the point to a 24 pt slot, and a click the status button receives over that area
+  is routed to the same slot (`StatusItemController.accessoryClick`), never to the Hop panel. Only a left
+  click counts, and only when the press and the release are in the same slot; a right click anywhere on the
+  item opens Hop's context menu. Each glyph is its own accessibility button (label, press, on/off value for
+  click-through) and is drawn as a template image. Collapsing or
   closing the prompter turns click-through off, so it never comes back open in
   a mode that hides its own controls (Anton, 2026-12-02). While click-through is
   on, an opaque pill under the card (over it when the card is at the bottom of the
@@ -4707,7 +4728,8 @@ card" below). It is not in `hiddenOnFirstRun`.
   the card's sides: a line turns fully bright as a whole half a line before
   its middle reaches the marks (0.3 s), so it is lit by the time the eye gets
   there (Anton, 2026-12-02), stays bright, and dims again if the text is scrolled back; lines
-  ahead are at 36 % of the text brightness (`PrompterReadingLine`). Switching
+  ahead are at 36 % of the text brightness (`PrompterReadingLine`); a line crossing repaints only its own rows
+  of the text strip, so the rest of the text stays untouched while it scrolls. Switching
   style or the reading line at any moment keeps the place in the text, the speed and the playing
   state.
 - **Glass look** (`PrompterTone`, `dim`, `blur`): two separate sliders. The
