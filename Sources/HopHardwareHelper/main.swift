@@ -19,11 +19,20 @@ final class HardwareService: NSObject, NSXPCListenerDelegate {
 
     init(appID: String, requirement: String) {
         self.appID = appID; self.requirement = requirement
-        coordinator = HardwareCoordinator(backend: SystemHardwareBackend(), journal: FileHardwareJournal(), application: appID)
+        legacyPending = appID != HardwareIdentity.releaseApplication
+        coordinator = HardwareCoordinator(backend: SystemHardwareBackend(), journal: FileHardwareJournal(application: appID), application: appID)
+    }
+
+    private var legacyPending: Bool
+
+    // SPEC: docs/spec.md — Parallel dev build, legacy shared journal cleanup.
+    private func clearLegacy() {
+        guard legacyPending else { return }
+        if FileHardwareJournal.clearLegacyMaintenance(application: appID) { legacyPending = false }
     }
 
     func start() {
-        queue.sync { coordinator.recoverAtLaunch() }
+        queue.sync { coordinator.recoverAtLaunch(); clearLegacy() }
         let listener = NSXPCListener(machServiceName: appID + ".hardware")
         listener.setConnectionCodeSigningRequirement(requirement)
         listener.delegate = self
@@ -39,6 +48,7 @@ final class HardwareService: NSObject, NSXPCListenerDelegate {
                 }
                 self.releaseDeparted()
                 self.coordinator.tick()
+                self.clearLegacy()
             }
         }
         timer.resume(); self.timer = timer

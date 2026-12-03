@@ -8,9 +8,29 @@ public final class FileHardwareJournal: HardwareJournal {
     private var directory: Int32 = -1
     private var lockFile: Int32 = -1
 
-    public convenience init() { self.init(path: "/var/db/com.antonshakirov.hop-hardware", expectedUID: 0) }
+    public convenience init(application: String) {
+        self.init(path: HardwareIdentity.journalPath(application: application), expectedUID: 0)
+    }
     init(path: String, expectedUID: uid_t) { self.path = path; self.expectedUID = expectedUID }
     deinit { release(); if directory >= 0 { close(directory) } }
+
+    /// Removes this application's maintenance marker from the shared pre-split journal.
+    /// Overrides are never tagged with an application, so they are left to the release helper.
+    /// Returns true when nothing is left to do; false when the journal is busy or unreadable (retry later).
+    public static func clearLegacyMaintenance(path: String = HardwareIdentity.legacyJournalPath, expectedUID: uid_t = 0,
+                                              application: String) -> Bool {
+        var metadata = stat()
+        if lstat(path, &metadata) != 0 { return errno == ENOENT }
+        let journal = FileHardwareJournal(path: path, expectedUID: expectedUID)
+        do {
+            try journal.acquire()
+            defer { journal.release() }
+            guard var record = try journal.load(), record.maintenance?.application == application else { return true }
+            record.maintenance = nil
+            if record.empty { try journal.clear() } else { try journal.save(record) }
+            return true
+        } catch { return false }
+    }
 
     public func acquire() throws {
         guard geteuid() == expectedUID else { throw HardwareReason.unauthorized }

@@ -13,6 +13,58 @@ final class HardwareJournalTests: XCTestCase {
         return url
     }
 
+    private let release = HardwareIdentity.releaseApplication, dev = "com.antonshakirov.minimo.dev"
+
+    func testJournalPathsAreSeparatePerApplication() {
+        XCTAssertEqual(HardwareIdentity.journalPath(application: release), "/var/db/com.antonshakirov.hop-hardware")
+        XCTAssertEqual(HardwareIdentity.journalPath(application: dev), "/var/db/com.antonshakirov.hop-hardware.dev")
+    }
+
+    func testReleaseLockWithOverridesDoesNotBlockDevUpdate() throws {
+        let releaseJournal = FileHardwareJournal(path: try directory().path, expectedUID: geteuid())
+        let devJournal = FileHardwareJournal(path: try directory().path, expectedUID: geteuid())
+        try releaseJournal.acquire()
+        try releaseJournal.save(HardwareRecovery(sleepDisabledBefore: false, lidOverrideApplied: true))
+        let coordinator = HardwareCoordinator(backend: IdleBackend(), journal: devJournal, application: dev)
+        let status = coordinator.handle(.init(.prepareUpdate, transaction: UUID()), owner: UUID(), user: 501)
+        XCTAssertNotEqual(status.reason, .busy); XCTAssertTrue(status.maintenance)
+        XCTAssertNil(try releaseJournal.load()?.maintenance)
+    }
+
+    func testLegacyCleanupRemovesOnlyDevMarker() throws {
+        let url = try directory(), uid = geteuid()
+        let journal = FileHardwareJournal(path: url.path, expectedUID: uid)
+        let devMarker = HardwareMaintenance(transaction: UUID(), application: dev, user: 501)
+        try journal.acquire()
+        try journal.save(HardwareRecovery(maintenance: devMarker)); journal.release()
+        XCTAssertTrue(FileHardwareJournal.clearLegacyMaintenance(path: url.path, expectedUID: uid, application: dev))
+        try journal.acquire(); XCTAssertNil(try journal.load())
+
+        let releaseMarker = HardwareMaintenance(transaction: UUID(), application: release, user: 501)
+        let overrides = HardwareRecovery(sleepDisabledBefore: false, fans: [1], maintenance: releaseMarker, lidOverrideApplied: true)
+        try journal.save(overrides); journal.release()
+        XCTAssertTrue(FileHardwareJournal.clearLegacyMaintenance(path: url.path, expectedUID: uid, application: dev))
+        try journal.acquire(); XCTAssertEqual(try journal.load(), overrides)
+        var mixed = overrides; mixed.maintenance = devMarker
+        try journal.save(mixed); journal.release()
+        XCTAssertTrue(FileHardwareJournal.clearLegacyMaintenance(path: url.path, expectedUID: uid, application: dev))
+        try journal.acquire()
+        var expected = overrides; expected.maintenance = nil
+        XCTAssertEqual(try journal.load(), expected)
+    }
+
+    func testLegacyCleanupSkipsBusyAndMissingJournals() throws {
+        let url = try directory(), uid = geteuid()
+        let holder = FileHardwareJournal(path: url.path, expectedUID: uid)
+        let devMarker = HardwareMaintenance(transaction: UUID(), application: dev, user: 501)
+        try holder.acquire(); try holder.save(HardwareRecovery(maintenance: devMarker))
+        XCTAssertFalse(FileHardwareJournal.clearLegacyMaintenance(path: url.path, expectedUID: uid, application: dev))
+        XCTAssertEqual(try holder.load()?.maintenance, devMarker)
+        let missing = url.appendingPathComponent("absent").path
+        XCTAssertTrue(FileHardwareJournal.clearLegacyMaintenance(path: missing, expectedUID: uid, application: dev))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: missing))
+    }
+
     func testJournalPersistsAcrossReopenAndExcludesAnotherOwner() throws {
         let url = try directory()
         let journal = FileHardwareJournal(path: url.path, expectedUID: geteuid())
@@ -90,4 +142,14 @@ final class HardwareJournalTests: XCTestCase {
         XCTAssertNil(HardwareIdentity.requirement(identifier: "another.app", team: "ABCDEFGHIJ"))
         XCTAssertNil(HardwareIdentity.requirement(identifier: HardwareIdentity.applications[0], team: "A\" or true"))
     }
+}
+
+private final class IdleBackend: HardwareBackend {
+    var fanDiagnostic: FanFailure? { nil }
+    func observe() -> HardwareObservation { HardwareObservation() }
+    func sleepDisabled() throws -> Bool { false }
+    func setSleepDisabled(_ disabled: Bool) throws {}
+    func restoreClosedLidBehavior() throws {}
+    func setFans(_ targets: [Int: Double]) throws {}
+    func restoreFans(_ indices: [Int]) throws {}
 }

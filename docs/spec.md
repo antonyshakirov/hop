@@ -5368,7 +5368,10 @@ Found on 2026-09-17: a film downloaded, moved out of Downloads and removed with
   app signing identifier and Developer ID team; the app verifies the helper's
   exact identifier and team. Each operation requires the active console user.
 - GUI copies cannot steal a live connection's lease. Dev and production share
-  a root-owned 0700 journal directory and advisory lock. Each first override is
+  separate root-owned 0700 journal directories and advisory locks: Hop keeps
+  `/var/db/com.antonshakirov.hop-hardware`, Hop Dev uses
+  `/var/db/com.antonshakirov.hop-hardware.dev` (2026-12-03), so one build holding
+  overrides never makes the other's update busy. Each first override is
   recorded and synced before writing; successful restoration/readback precedes
   clearing. Failed restoration keeps the journal for retries and startup recovery.
 - GUI heartbeat renews at 20 seconds; the service checks cutoffs every 3 seconds
@@ -7417,9 +7420,13 @@ Anton's primary install must always remain fully functional.
     plugin runtime's empty container, which macOS may keep. Only names equal
     to `com.antonshakirov.minimo.dev` or starting with it and a dot are deleted.
   - A failed system step keeps the app, since only it can retry the removal.
-  - The hardware journal is shared with Hop.app. Removal never writes to a lease
-    and clears only Hop Dev's own maintenance marker, which nobody could clear
-    later and which would keep Hop's service busy.
+  - Hop Dev has its own hardware journal directory (2026-12-03). Removal never
+    writes to a lease and clears only Hop Dev's own maintenance marker.
+  - Legacy cleanup: before 2026-12-03 both apps shared Hop's journal. The Hop Dev
+    helper, at start and then every 3 seconds until it succeeds, inspects that
+    shared journal without waiting for its lock and removes only a maintenance
+    marker whose application is Hop Dev. Overrides carry no application tag, so
+    they and Hop's own records are never touched; a locked journal is retried.
   - **macOS asks for the administrator password to remove a network filter
     extension.** Only the plain command asks, and gives up after 5 minutes.
     `--no-password` and `--if-idle` never show that window: they remove
