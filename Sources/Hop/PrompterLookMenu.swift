@@ -3,7 +3,7 @@ import HopCore
 import SwiftUI
 
 /// A titled row of chips, the way Hop's settings offer a choice.
-struct PrompterChoices<Option: Hashable>: View {
+struct PrompterChoices<Option: Hashable>: ThemeScoped {
     let title: String
     let options: [Option]
     let selected: Option
@@ -12,7 +12,7 @@ struct PrompterChoices<Option: Hashable>: View {
     let id: (Option) -> String
     let pick: (Option) -> Void
 
-    var body: some View {
+    var scopedBody: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(Theme.mono(12)).foregroundStyle(enabled ? Theme.textPrimary : Theme.disabledForeground)
             HStack(spacing: 6) {
@@ -26,12 +26,12 @@ struct PrompterChoices<Option: Hashable>: View {
     }
 }
 
-struct PrompterSwitchRow: View {
+struct PrompterSwitchRow: ThemeScoped {
     let title: String
     let isOn: Binding<Bool>
     let id: String
 
-    var body: some View {
+    var scopedBody: some View {
         HStack {
             Text(title).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
             Spacer(minLength: 8)
@@ -41,7 +41,7 @@ struct PrompterSwitchRow: View {
     }
 }
 
-struct PrompterSliderRow: View {
+struct PrompterSliderRow: ThemeScoped {
     let title: String
     let shown: String
     let range: ClosedRange<Int>
@@ -49,7 +49,7 @@ struct PrompterSliderRow: View {
     let id: String
     var enabled = true
 
-    var body: some View {
+    var scopedBody: some View {
         HStack(spacing: 8) {
             Text(title).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
             Spacer(minLength: 8)
@@ -110,7 +110,7 @@ struct PrompterLookRows: View {
 }
 
 /// The panel's "Aa" menu: Hop's chips, sliders and switch on Hop's panel background.
-struct PrompterLookMenu: View {
+struct PrompterLookMenu: ThemeScoped {
     @ObservedObject var prompter: PrompterController
     var lang: AppLanguage
     var openAllSettings: () -> Void
@@ -119,7 +119,7 @@ struct PrompterLookMenu: View {
 
     private func t(_ key: PrompterText) -> String { PrompterCopy.text(key, lang) }
 
-    var body: some View {
+    var scopedBody: some View {
         VStack(alignment: .leading, spacing: 14) {
             PrompterLookRows(prompter: prompter, lang: lang)
             PrompterFontPicker(prompter: prompter, lang: lang, inline: true)
@@ -155,7 +155,9 @@ final class PrompterLookMenuWindow: NSPanel {
     private var content: CGSize
     var onClose: () -> Void = {}
 
-    init(content: some View) {
+    init(content menu: some View) {
+        // Black in both themes (Anton, 2026-12-03), from the first measurement on and for this window only.
+        let content = menu.environment(\.themeDark, true)
         // The first size, before the rows have been laid out in the window: a scroll view has no height of its own.
         self.content = NSHostingView(rootView: AnyView(content)).fittingSize
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -167,6 +169,7 @@ final class PrompterLookMenuWindow: NSPanel {
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         sharingType = .none
+        appearance = NSAppearance(named: .darkAqua)
         // The rows scroll when the space under the panel is shorter than the menu.
         let host = NSHostingView(rootView: AnyView(ScrollView(.vertical) {
             content.background(GeometryReader { Color.clear.preference(key: PrompterMenuSize.self, value: $0.size) })
@@ -196,8 +199,7 @@ final class PrompterLookMenuWindow: NSPanel {
 
     /// Under `anchor` (screen coordinates), or above it when there is no room below.
     func show(below anchor: NSRect, on screen: NSScreen) {
-        // Hop's theme, not the system's: system colours in the rows follow the window's appearance.
-        appearance = NSAppearance(named: Theme.isDark ? .darkAqua : .aqua)
+        appearance = NSAppearance(named: .darkAqua)
         place(below: anchor, on: screen)
         orderFrontRegardless()
         // The menu never takes the keyboard, so Esc is watched rather than received.
@@ -231,21 +233,21 @@ final class PrompterLookMenuWindow: NSPanel {
         setFrame(Self.frame(content: content, below: anchor, area: screen.visibleFrame), display: true)
     }
 
-    static let minimumHeight: CGFloat = 240
-
-    /// Under the button, shortened to the room below; over it only when less than `minimumHeight` is left
-    /// below and there is more room above, so the menu does not cover the text it changes. `area` is the screen's visible frame.
+    /// Under the button when the whole menu fits there, else over it when it fits there; otherwise the menu
+    /// is lifted until it fits the screen. It scrolls only when it is taller than the screen's visible
+    /// area `area`.
     static func frame(content: CGSize, below anchor: NSRect, area: NSRect) -> NSRect {
         let gap: CGFloat = 6, margin: CGFloat = 4
         let below = anchor.minY - gap - (area.minY + margin)
         let above = area.maxY - margin - (anchor.maxY + gap)
-        let height: CGFloat, y: CGFloat
-        if below >= min(content.height, minimumHeight) || below >= above {
-            height = max(0, min(content.height, below))
+        let height = max(0, min(content.height, area.height - margin * 2))
+        let y: CGFloat
+        if height <= below {
             y = anchor.minY - gap - height
-        } else {
-            height = max(0, min(content.height, above))
+        } else if height <= above {
             y = anchor.maxY + gap
+        } else {
+            y = area.minY + margin
         }
         let x = min(max(area.minX + margin, anchor.midX - content.width / 2), area.maxX - content.width - margin)
         return NSRect(x: x, y: y, width: content.width, height: height)

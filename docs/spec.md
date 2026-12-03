@@ -4779,9 +4779,11 @@ card" below). It is not in `hiddenOnFirstRun`.
   rows of Hop's chips, background fill and blur, Hop's switch for the reading focus
   and a slider for its marker visibility, the font, Hop's switch for the side progress bar, and "All settings…".
   A system menu with a segmented switcher did not look like Hop (Anton,
-  2026-12-02). The menu stays under the button and scrolls when the room below is
-  short; it opens over the button only when less than 240 pt is left below and there is more room above, because a
-  menu over the card hides the text it changes (Anton, 2026-12-02). The settings page shares the same rows (`PrompterLookRows`). A
+  2026-12-02). The menu is black in both themes (Anton, 2026-12-03: the themed version of 2026-12-02 is
+  undone). It grows with its rows and never scrolls on its own: it stays under the button when the
+  whole menu fits there, else it opens over the button when it fits there, else it is lifted until it
+  fits the screen's visible area. It scrolls only when it is taller than that area (Anton,
+  2026-12-03; before, it kept under the button and scrolled in the room left). The settings page shares the same rows (`PrompterLookRows`). A
   click outside, Esc or the button again closes it. "All settings…"
   opens the module's page in Hop's settings with every value above. The
   controls run play, speed, text size (minus, the size in pt, plus; 2 pt a step
@@ -4790,10 +4792,16 @@ card" below). It is not in `hiddenOnFirstRun`.
   Anton, 2026-12-02), restart, scripts (a page of text,
   `doc.plaintext`: a bulleted list read as settings, Anton, 2026-12-02), look
   (scripts first, Anton, 2026-12-02), click-through, collapse, close, mirrored for right-to-left languages.
-  They read as three groups: play, set apart by a divider with 10 pt on both sides; the text and look
-  buttons; and collapse with close, behind a second divider with the same gaps (Anton, 2026-12-03).
+  They read as three groups: play, the text and look buttons, and collapse with close, set apart
+  by dividers. The gap beside a divider is the same 4 pt as between any two buttons; the wider gap
+  beside play and beside collapse is gone (Anton, 2026-12-03).
   Every control on the plate takes its own click at its centre, in every style, and sits inside the
   panel's window (Anton reported only play answering, 2026-12-02; `PrompterPanelClickTests`).
+- **Place in the text.** The first open of a script starts at the top; so does a script picked
+  from the list. Collapsing, closing and quitting keep the place, and the next open returns to it
+  (Anton, 2026-12-03). The place is held as a share of the text and re-applied at every layout until
+  the text moves; the sizes the panel passes through while it opens used to lose it, and a place
+  from the last run landed in the middle (`PrompterPlaceTests`).
 - **Switching the module off** closes the panel and releases all four keys.
 
 #### The feature card (Anton, 2026-12-03)

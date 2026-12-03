@@ -31,7 +31,7 @@ final class PrompterController: ObservableObject {
     /// Points scrolled, kept by the window's scroll; written every frame, so not published.
     var offset: Double = 0
     private(set) var progress: Double = 0
-    /// Place remembered from the last run, taken by the window when it first lays the text out.
+    /// Place remembered from the last run or the last collapse, taken by the window when it next opens.
     private var restoredProgress: Double?
     /// Set by every rewind; the window applies it to its own scroll and clears it.
     private var rewindRequested = false
@@ -100,11 +100,13 @@ final class PrompterController: ObservableObject {
 
     func close() {
         guard state != .closed else { return }
+        // A collapsed prompter already remembered its place; the text it shows now may have moved since.
+        let wasExpanded = state == .expanded
         isPlaying = false
         clickThrough = false
         state = .closed
         holdKeys(false)
-        rememberPlace()
+        if wasExpanded { rememberPlace() }
         windowing?.render()
     }
 
@@ -208,8 +210,14 @@ final class PrompterController: ObservableObject {
         restoredProgress = nil
     }
 
+    /// Quitting with the panel open keeps the place like closing it does.
+    func rememberPlaceOnQuit() {
+        if state == .expanded { rememberPlace() }
+    }
+
     private func rememberPlace() {
         defaults.set(progress, forKey: SettingsKey.prompterProgress)
+        if current != nil { restoredProgress = progress }
     }
 
     // MARK: Scripts

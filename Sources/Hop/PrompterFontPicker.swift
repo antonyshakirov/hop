@@ -7,7 +7,7 @@ import SwiftUI
 /// Built like `LanguagePicker`, Hop's dropdown. Inline, the list opens inside the "Aa" menu:
 /// a popover would be a window of its own and take focus from the app being presented.
 /// SPEC: docs/spec.md — "Prompter", fonts.
-struct PrompterFontPicker: View {
+struct PrompterFontPicker: ThemeScoped {
     @ObservedObject var prompter: PrompterController
     var lang: AppLanguage
     var inline = false
@@ -45,7 +45,7 @@ struct PrompterFontPicker: View {
         return family.hasPrefix(".") ? "SF Pro" : family
     }
 
-    var body: some View {
+    @ViewBuilder var scopedBody: some View {
         if inline {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
@@ -159,6 +159,10 @@ struct PrompterFontPicker: View {
     }
 
     private func row(_ title: String, face: Font, selected: Bool, pick: @escaping () -> Void) -> some View {
+        ThemeScope { rowButton(title, face: face, selected: selected, pick: pick) }
+    }
+
+    private func rowButton(_ title: String, face: Font, selected: Bool, pick: @escaping () -> Void) -> some View {
         Button {
             pick()
             open = false
