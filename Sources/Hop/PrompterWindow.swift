@@ -171,6 +171,8 @@ final class PrompterWindowController: NSObject, PrompterWindowing {
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
     }
 
+    func reportPlace() { expanded.reportPlace() }
+
     func render() {
         guard controller.state != .closed, let screen = PrompterGeometry.targetScreen() else {
             expanded.apply(active: false, screen: nil)

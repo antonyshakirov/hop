@@ -190,6 +190,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             button.target = self
             button.action = #selector(handleClick)
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            installAccessoryPressMonitor()
             // A decorated icon is a bitmap, so it has to be redrawn when the bar
             // changes colour under it — switching to a full-screen window with
             // the other appearance, or the system flipping at sunset.
@@ -552,15 +553,36 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     /// Set with the accessory: takes a click the button received over the accessory and says whether it used it.
     var accessoryClick: ((NSPoint, TimeInterval) -> Bool)?
 
-    @objc private func handleClick() {
-        if let event = NSApp.currentEvent, let button = statusItem.button, let accessory = shownAccessory {
-            let point = accessory.convert(button.convert(event.locationInWindow, from: nil), from: button)
-            if accessory.bounds.contains(point), accessoryClick?(point, event.timestamp) == true {
-                button.highlight(false)
-                return
+    /// Set with the accessory: told where a left press landed, in the accessory's coordinates.
+    var accessoryPress: ((NSPoint) -> Void)?
+    private var accessoryPressMonitor: Any?
+
+    private func accessoryPoint(for event: NSEvent) -> NSPoint? {
+        guard let button = statusItem.button, let accessory = shownAccessory, event.window === button.window else { return nil }
+        let point = accessory.convert(button.convert(event.locationInWindow, from: nil), from: button)
+        return accessory.bounds.contains(point) ? point : nil
+    }
+
+    private func installAccessoryPressMonitor() {
+        accessoryPressMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
+            MainActor.assumeIsolated {
+                // Outside the accessory counts as a press on the Hop icon.
+                guard let self else { return }
+                self.accessoryPress?(self.accessoryPoint(for: event) ?? NSPoint(x: -1, y: -1))
             }
+            return event
         }
-        if NSApp.currentEvent?.type == .rightMouseUp {
+    }
+
+    @objc private func handleClick() {
+        let event = NSApp.currentEvent
+        // Only a left click can belong to a glyph; a right click opens the context menu anywhere on the item.
+        if let event, event.type == .leftMouseUp, let button = statusItem.button,
+           let point = accessoryPoint(for: event), accessoryClick?(point, event.timestamp) == true {
+            button.highlight(false)
+            return
+        }
+        if event?.type == .rightMouseUp {
             showContextMenu()
         } else {
             togglePopover()

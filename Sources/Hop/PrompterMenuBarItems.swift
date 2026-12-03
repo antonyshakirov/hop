@@ -16,13 +16,15 @@ final class PrompterMenuBarItems: NSObject {
     private(set) var isShown = false
     private(set) var playSymbol = "play.fill"
 
-    private var lastActivation: TimeInterval = -1
+    private var lastActivation: (slot: PrompterMenuBarRow.Slot, time: TimeInterval)?
+    private var pressedSlot: PrompterMenuBarRow.Slot?
 
     init(controller: PrompterController, place: @escaping (NSView?) -> Void) {
         self.controller = controller
         self.place = place
         super.init()
         view.onActivate = { [weak self] slot, time in self?.activate(slot, timestamp: time) }
+        view.onPress = { [weak self] slot in self?.pressedSlot = slot }
         controller.$state.combineLatest(controller.$isPlaying, controller.$clickThrough)
             .sink { [weak self] state, playing, through in
                 self?.update(open: state == .expanded, playing: playing, clickThrough: through)
@@ -48,26 +50,30 @@ final class PrompterMenuBarItems: NSObject {
         view.set(.play, image: NSImage(systemSymbolName: playSymbol, accessibilityDescription: playLabel), label: playLabel)
         let throughLabel = PrompterCopy.text(.clickThrough, language)
         view.set(.clickThrough, image: Self.clickThroughImage(on: through, label: throughLabel), label: throughLabel)
-        view.setSelected(.clickThrough, through)
+        view.setValue(.clickThrough, through)
     }
 
     /// One click reaches here from the row itself and, when the system button swallows the press, from the
-    /// status item's own action; the event time keeps the second path from toggling twice.
+    /// status item's own action; slot plus event time keeps the second path from toggling twice.
     func activate(_ slot: PrompterMenuBarRow.Slot, timestamp: TimeInterval) {
-        guard timestamp != lastActivation else { return }
-        lastActivation = timestamp
+        pressedSlot = nil
+        guard lastActivation?.slot != slot || lastActivation?.time != timestamp else { return }
+        lastActivation = (slot, timestamp)
         switch slot {
         case .play: controller.togglePlay()
         case .clickThrough: controller.toggleClickThrough()
         }
     }
 
-    /// For a click the status item's button received: a point in the row's own coordinates.
+    func notePress(at point: NSPoint) {
+        pressedSlot = isShown ? PrompterMenuBarRow.slot(atX: point.x, width: view.bounds.width) : nil
+    }
+
     @discardableResult
     func handleButtonClick(at point: NSPoint, timestamp: TimeInterval) -> Bool {
-        guard isShown, let slot = PrompterMenuBarRow.slot(atX: point.x, width: view.bounds.width),
-              point.x >= 0 else { return false }
-        activate(slot, timestamp: timestamp)
+        guard isShown, let slot = PrompterMenuBarRow.slot(atX: point.x, width: view.bounds.width) else { return false }
+        if pressedSlot == slot { activate(slot, timestamp: timestamp) }
+        pressedSlot = nil
         return true
     }
 
@@ -101,9 +107,12 @@ final class PrompterMenuBarRow: NSView {
     static let slotWidth: CGFloat = 24
 
     var onActivate: ((Slot, TimeInterval) -> Void)?
+    var onPress: ((Slot?) -> Void)?
     private var pressed: Slot?
     private var images: [Slot: NSImage] = [:]
-    private var selected: Set<Slot> = []
+    private(set) var labels: [Slot: String] = [:]
+    private var values: [Slot: Bool] = [:]
+    private var elements: [Slot: PrompterMenuBarElement] = [:]
 
     static func slot(atX x: CGFloat, width: CGFloat) -> Slot? {
         guard x >= 0, x < width else { return nil }
@@ -120,16 +129,30 @@ final class PrompterMenuBarRow: NSView {
         image?.isTemplate = true
         images[slot] = image
         labels[slot] = label
-        setAccessibilityLabel(Slot.allCases.compactMap { labels[$0] }.joined(separator: ", "))
+        element(slot).setAccessibilityLabel(label)
         needsDisplay = true
     }
 
-    func setSelected(_ slot: Slot, _ on: Bool) {
-        if on { selected.insert(slot) } else { selected.remove(slot) }
+    func setValue(_ slot: Slot, _ on: Bool) {
+        values[slot] = on
+        element(slot).setAccessibilityValue(NSNumber(value: on ? 1 : 0))
         needsDisplay = true
     }
 
-    private(set) var labels: [Slot: String] = [:]
+    func element(_ slot: Slot) -> PrompterMenuBarElement {
+        if let existing = elements[slot] { return existing }
+        let element = PrompterMenuBarElement()
+        element.setAccessibilityRole(.button)
+        element.setAccessibilityParent(self)
+        element.setAccessibilityFrameInParentSpace(Self.frame(of: slot))
+        element.press = { [weak self] in self?.onActivate?(slot, ProcessInfo.processInfo.systemUptime) }
+        elements[slot] = element
+        return element
+    }
+
+    override func isAccessibilityElement() -> Bool { false }
+
+    override func accessibilityChildren() -> [Any]? { Slot.allCases.map { element($0) } }
 
     override func hitTest(_ point: NSPoint) -> NSView? {
         let local = superview.map { convert(point, from: $0) } ?? point
@@ -140,6 +163,7 @@ final class PrompterMenuBarRow: NSView {
 
     override func mouseDown(with event: NSEvent) {
         pressed = slot(at: convert(event.locationInWindow, from: nil))
+        onPress?(pressed)
         needsDisplay = true
     }
 
@@ -148,6 +172,9 @@ final class PrompterMenuBarRow: NSView {
         let released = slot(at: convert(event.locationInWindow, from: nil))
         if let released, released == pressed { onActivate?(released, event.timestamp) }
     }
+
+    override func rightMouseDown(with event: NSEvent) { nextResponder?.rightMouseDown(with: event) }
+    override func rightMouseUp(with event: NSEvent) { nextResponder?.rightMouseUp(with: event) }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -165,16 +192,22 @@ final class PrompterMenuBarRow: NSView {
             }
             guard let image = images[slot] else { continue }
             let size = image.size
-            let rect = NSRect(x: frame.midX - size.width / 2, y: (frame.midY - size.height / 2).rounded(),
+            let rect = NSRect(x: (frame.midX - size.width / 2).rounded(), y: (frame.midY - size.height / 2).rounded(),
                               width: size.width, height: size.height)
-            let tinted = NSImage(size: size, flipped: false) { drawRect in
-                image.draw(in: drawRect)
-                NSColor.labelColor.set()
-                drawRect.fill(using: .sourceIn)
-                return true
-            }
-            tinted.draw(in: rect)
+            let cell = NSImageCell(imageCell: image)
+            cell.imageScaling = .scaleNone
+            cell.isHighlighted = pressed == slot
+            cell.draw(withFrame: rect, in: self)
         }
+    }
+}
+
+final class PrompterMenuBarElement: NSAccessibilityElement {
+    var press: (@MainActor () -> Void)?
+
+    override func accessibilityPerformPress() -> Bool {
+        MainActor.assumeIsolated { press?() }
+        return true
     }
 }
 

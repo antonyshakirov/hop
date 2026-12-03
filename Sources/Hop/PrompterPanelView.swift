@@ -499,10 +499,22 @@ final class PrompterPanelView: NSView {
         let x = rect.maxX - 10
         let span = look.style == .island ? NSRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height - topBlack) : rect
         let inset = Self.sideProgressInset
-        let lift = rightBottomGrips ? Self.gripReach - inset : 0
+        let lift = Self.sideProgressReserve(gripped: rightBottomGrips, clearance: 0)
+        let drop = Self.sideProgressReserve(gripped: gripHandles.contains(.topRight),
+                                            clearance: look.style == .island ? topBlack : 0)
         progressTrack = CGRect(x: x, y: span.minY + inset + lift, width: Self.barThickness,
-                               height: max(0, span.height - inset * 2 - lift))
+                               height: max(0, span.height - inset * 2 - lift - drop))
         updateProgress()
+    }
+
+    /// How much a right-hand corner grip shortens the side bar; `clearance` is room the card already leaves there.
+    static func sideProgressReserve(gripped: Bool, clearance: CGFloat) -> CGFloat {
+        gripped ? max(0, gripReach - sideProgressInset - clearance) : 0
+    }
+
+    /// Writes the current place to the controller at once, ahead of the next throttled report.
+    func reportPlace() {
+        controller.report(offset: scroll.offset, progress: scroll.progress)
     }
 
     private func updateProgress() {
@@ -599,7 +611,7 @@ final class PrompterPanelView: NSView {
         } else if !shouldRun, let link {
             link.invalidate()
             self.link = nil
-            controller.report(offset: scroll.offset, progress: scroll.progress)
+            reportPlace()
         }
     }
 

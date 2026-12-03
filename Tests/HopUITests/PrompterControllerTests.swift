@@ -120,12 +120,58 @@ final class PrompterControllerTests: XCTestCase {
         XCTAssertNil(PrompterMenuBarRow.slot(atX: row.bounds.width, width: row.bounds.width))
         let through = PrompterMenuBarRow.frame(of: .clickThrough).midX
         XCTAssertFalse(prompter.clickThrough)
+        // A release over a glyph with no press recorded in it (press began on the Hop icon) only consumes the click.
+        items.notePress(at: NSPoint(x: -1, y: 11))
         XCTAssertTrue(items.handleButtonClick(at: NSPoint(x: through, y: 11), timestamp: 1))
+        XCTAssertFalse(prompter.clickThrough)
+        // Press in the other glyph, release in this one: nothing.
+        items.notePress(at: NSPoint(x: PrompterMenuBarRow.frame(of: .play).midX, y: 11))
+        XCTAssertTrue(items.handleButtonClick(at: NSPoint(x: through, y: 11), timestamp: 2))
+        XCTAssertFalse(prompter.clickThrough)
+        items.notePress(at: NSPoint(x: through, y: 11))
+        XCTAssertTrue(items.handleButtonClick(at: NSPoint(x: through, y: 11), timestamp: 3))
         XCTAssertTrue(prompter.clickThrough)
         XCTAssertFalse(prompter.isPlaying)
         // The same event reaching both paths toggles once.
-        _ = items.handleButtonClick(at: NSPoint(x: through, y: 11), timestamp: 1)
+        items.notePress(at: NSPoint(x: through, y: 11))
+        _ = items.handleButtonClick(at: NSPoint(x: through, y: 11), timestamp: 3)
         XCTAssertTrue(prompter.clickThrough)
+    }
+
+    func testMenuBarGlyphsAreAccessibilityButtons() {
+        let prompter = make()
+        let items = PrompterMenuBarItems(controller: prompter) { _ in }
+        prompter.expand()
+        let children = items.view.accessibilityChildren() as? [NSAccessibilityElement]
+        XCTAssertEqual(children?.count, 2)
+        XCTAssertEqual(children?.map { $0.accessibilityRole() }, [.button, .button])
+        XCTAssertEqual(children?[1].accessibilityLabel(), PrompterCopy.text(.clickThrough, L10n.current))
+        XCTAssertEqual(children?[1].accessibilityValue() as? Int, 0)
+        XCTAssertTrue(children?[1].accessibilityPerformPress() ?? false)
+        XCTAssertTrue(prompter.clickThrough)
+        XCTAssertEqual(children?[1].accessibilityValue() as? Int, 1)
+    }
+
+    func testCollapseAndCloseTakeTheCurrentPlaceFirst() {
+        let prompter = make()
+        let window = CountingWindow()
+        window.onReportPlace = { [unowned prompter] in prompter.report(offset: 50, progress: 0.5) }
+        prompter.windowing = window
+        prompter.expand()
+        prompter.report(offset: 10, progress: 0.1)
+        prompter.collapse()
+        XCTAssertEqual(prompter.progress, 0.5, accuracy: 0.0001)
+        prompter.expand()
+        prompter.report(offset: 10, progress: 0.2)
+        prompter.rememberPlaceOnQuit()
+        XCTAssertEqual(prompter.progress, 0.5, accuracy: 0.0001)
+    }
+
+    func testSideBarGivesWayToARightHandGrip() {
+        XCTAssertEqual(PrompterPanelView.sideProgressReserve(gripped: false, clearance: 0), 0)
+        XCTAssertEqual(PrompterPanelView.sideProgressReserve(gripped: true, clearance: 0),
+                       PrompterPanelView.gripReach - PrompterPanelView.sideProgressInset)
+        XCTAssertEqual(PrompterPanelView.sideProgressReserve(gripped: true, clearance: 37), 0)
     }
 
     func testClickThroughMenuBarImageDiffersWhenOn() {
@@ -486,7 +532,10 @@ final class PrompterControllerTests: XCTestCase {
 @MainActor
 private final class CountingWindow: PrompterWindowing {
     var renders = 0
+    var place: (offset: Double, progress: Double)?
+    var onReportPlace: (() -> Void)?
     func render() { renders += 1 }
+    func reportPlace() { onReportPlace?() }
 }
 
 @MainActor

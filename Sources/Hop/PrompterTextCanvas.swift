@@ -163,8 +163,8 @@ final class PrompterTextCanvas: NSView {
         let count = PrompterReadingLine.readCount(middles: middles, offset: offset, viewportHeight: Double(bounds.height),
                                                   lead: lineHeight / 2)
         guard count != readCount else { return }
-        stripValid = false
         let now = CACurrentMediaTime()
+        let readCount0 = readCount
         for index in min(count, readCount)..<max(count, readCount) {
             let from = amount(of: index, at: now)
             let to: Double = index < count ? 1 : 0
@@ -175,6 +175,7 @@ final class PrompterTextCanvas: NSView {
             }
         }
         readCount = count
+        invalidateLines(min(count, readCount0)..<max(count, readCount0))
         if !transitions.isEmpty, tick == nil {
             tick = Timer.scheduledTimer(withTimeInterval: 1 / 60, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated { self?.advanceTransitions() }
@@ -184,12 +185,23 @@ final class PrompterTextCanvas: NSView {
 
     private func advanceTransitions() {
         let now = CACurrentMediaTime()
+        for index in transitions.keys { invalidateLines(index..<(index + 1)) }
         for (index, move) in transitions where now - move.start >= Self.colourSeconds {
             transitions[index] = nil
             settled[index] = move.to
         }
-        strip.needsDisplay = true
         if transitions.isEmpty { tick?.invalidate(); tick = nil }
+    }
+
+    /// Repaints only these lines' rows of the strip, so the text itself stays put while a line changes colour.
+    private func invalidateLines(_ range: Range<Int>) {
+        guard stripValid, !lines.isEmpty else { return }
+        let pad = lineHeight / 2
+        for index in range where index >= 0 && index < lines.count {
+            let top = lines[index].middle - lineHeight / 2 - pad - stripOrigin
+            let rect = NSRect(x: 0, y: top, width: strip.bounds.width, height: lineHeight + pad * 2)
+            if rect.intersects(strip.bounds) { strip.setNeedsDisplay(rect.intersection(strip.bounds)) }
+        }
     }
 
     /// 0 = still ahead, 1 = read.
@@ -233,11 +245,14 @@ final class PrompterTextCanvas: NSView {
 
     private func paint(_ dirtyRect: NSRect) {
         guard storage.length > 0, let context = NSGraphicsContext.current?.cgContext else { return }
-        let visible = NSRect(x: 0, y: stripOrigin - leadIn, width: bounds.width, height: strip.bounds.height)
+        let visible = NSRect(x: 0, y: stripOrigin - leadIn + dirtyRect.minY, width: bounds.width, height: dirtyRect.height)
         let glyphs = layoutManager.glyphRange(forBoundingRect: visible, in: container)
         context.saveGState()
         let origin = NSPoint(x: 0, y: leadIn - stripOrigin)
         if readingLine {
+            // A partial repaint replaces its rows: wipe them, then draw only what touches them.
+            context.clear(dirtyRect)
+            context.clip(to: dirtyRect)
             let now = CACurrentMediaTime()
             let low = firstLine(endingAfter: glyphs.location)
             var index = low

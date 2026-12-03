@@ -4629,7 +4629,8 @@ card" below). It is not in `hiddenOnFirstRun`.
   (`PrompterPanelView.layoutGrips`, vector layers, fade 0.16 s with the controls, hidden otherwise so a stream
   never shows it). A card that hangs from the notch has the two bottom corners; a floating one only the corners on
   its free sides (`PrompterResize.handles`). The marks sit inside the 22 pt corner grab square; the side progress
-  bar starts above the bottom-right one (Anton, 2026-12-03).
+  bar starts above the bottom-right one and ends below the top-right one when that corner resizes too (the
+  island's flat black top already clears it).
 - **Resizing by the corners and edges.** The text area is resized by dragging a corner
   (a 22 pt square from the very edge, diagonal resize cursor) or an edge (an 8 pt band,
   the edge's own cursor; it changes only that side's axis); a 16 pt zone 4 pt in from the
@@ -4666,7 +4667,10 @@ card" below). It is not in `hiddenOnFirstRun`.
   The Hop icon, play/pause and click-through are three separate click targets, each pressed on its
   own (Anton, 2026-12-03): the two glyphs are one view (`PrompterMenuBarRow`) that owns every click
   inside it and maps the point to a 24 pt slot, and a click the status button receives over that area
-  is routed to the same slot (`StatusItemController.accessoryClick`), never to the Hop panel. Collapsing or
+  is routed to the same slot (`StatusItemController.accessoryClick`), never to the Hop panel. Only a left
+  click counts, and only when the press and the release are in the same slot; a right click anywhere on the
+  item opens Hop's context menu. Each glyph is its own accessibility button (label, press, on/off value for
+  click-through) and is drawn as a template image. Collapsing or
   closing the prompter turns click-through off, so it never comes back open in
   a mode that hides its own controls (Anton, 2026-12-02). While click-through is
   on, an opaque pill under the card (over it when the card is at the bottom of the
@@ -4713,7 +4717,8 @@ card" below). It is not in `hiddenOnFirstRun`.
   the card's sides: a line turns fully bright as a whole half a line before
   its middle reaches the marks (0.3 s), so it is lit by the time the eye gets
   there (Anton, 2026-12-02), stays bright, and dims again if the text is scrolled back; lines
-  ahead are at 36 % of the text brightness (`PrompterReadingLine`). Switching
+  ahead are at 36 % of the text brightness (`PrompterReadingLine`); a line crossing repaints only its own rows
+  of the text strip, so the rest of the text stays untouched while it scrolls. Switching
   style or the reading line at any moment keeps the place in the text, the speed and the playing
   state.
 - **Glass look** (`PrompterTone`, `dim`, `blur`): two separate sliders. The
