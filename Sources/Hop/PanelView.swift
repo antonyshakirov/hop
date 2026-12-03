@@ -1001,6 +1001,14 @@ struct PanelView: View {
                     ann.moduleKeys.forEach { requestModuleOff($0) }
                     markSeen(ann)
                 }
+                greyCardButton(t(.featureTry)) {
+                    markSeen(ann)
+                    model.closePanel?()
+                    switch ann.art {
+                    case .prompter: model.prompter.expand()
+                    case nil: break
+                    }
+                }
                 filledGreenCardButton(t(.newsGotIt)) { markSeen(ann) }
             }
             .padding(.top, 12)
@@ -1021,10 +1029,24 @@ struct PanelView: View {
         Button(action: action) {
             Text(title)
                 .font(Theme.mono(10, weight: .bold))
-                .foregroundStyle(Color(white: 0.06))
+                .foregroundStyle(.white)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 6)
                 .background(Theme.accentGreen, in: RoundedRectangle(cornerRadius: 7))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(title)
+    }
+
+    private func greyCardButton(_ title: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(Theme.mono(10, weight: .bold))
+                .foregroundStyle(Theme.textPrimary)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 6)
+                .background(Theme.textPrimary.opacity(0.1), in: RoundedRectangle(cornerRadius: 7))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
