@@ -549,7 +549,17 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     // MARK: - Clicks
 
+    /// Set with the accessory: takes a click the button received over the accessory and says whether it used it.
+    var accessoryClick: ((NSPoint, TimeInterval) -> Bool)?
+
     @objc private func handleClick() {
+        if let event = NSApp.currentEvent, let button = statusItem.button, let accessory = shownAccessory {
+            let point = accessory.convert(button.convert(event.locationInWindow, from: nil), from: button)
+            if accessory.bounds.contains(point), accessoryClick?(point, event.timestamp) == true {
+                button.highlight(false)
+                return
+            }
+        }
         if NSApp.currentEvent?.type == .rightMouseUp {
             showContextMenu()
         } else {

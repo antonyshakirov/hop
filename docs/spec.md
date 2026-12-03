@@ -4655,10 +4655,13 @@ card" below). It is not in `hiddenOnFirstRun`.
   click-through, drawn pressed while it is on; they leave the menu bar when the
   panel collapses or closes. They are drawn inside Hop's own menu bar item
   (`StatusItemController.accessory`), not as items of their own: the system put
-  separate items far from the icon, one by the Control Centre. Play/pause is a
-  button of its own beside the icon, not drawn over it: the status bar cell
-  centres its content, so the icon is drawn in a canvas as wide as the item,
-  pinned to the left, and the buttons start where that slot ends (Anton, 2026-12-02). Collapsing or
+  separate items far from the icon, one by the Control Centre. The icon is
+  not drawn under them: the status bar cell centres its content, so the icon is drawn in a canvas as wide
+  as the item, pinned to the left, and the controls start where that slot ends (Anton, 2026-12-02).
+  The Hop icon, play/pause and click-through are three separate click targets, each pressed on its
+  own (Anton, 2026-12-03): the two glyphs are one view (`PrompterMenuBarRow`) that owns every click
+  inside it and maps the point to a 24 pt slot, and a click the status button receives over that area
+  is routed to the same slot (`StatusItemController.accessoryClick`), never to the Hop panel. Collapsing or
   closing the prompter turns click-through off, so it never comes back open in
   a mode that hides its own controls (Anton, 2026-12-02). While click-through is
   on, an opaque pill under the card (over it when the card is at the bottom of the

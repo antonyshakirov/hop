@@ -89,7 +89,6 @@ final class PrompterControllerTests: XCTestCase {
         prompter.expand()
         XCTAssertTrue(items.isShown)
         XCTAssertTrue(placed === items.view)
-        XCTAssertEqual(items.view.subviews.count, 2)
         let script = prompter.createScript(title: "a", text: "one two three")
         prompter.show(id: script!.id)
         prompter.togglePlay()
@@ -102,6 +101,31 @@ final class PrompterControllerTests: XCTestCase {
         prompter.close()
         XCTAssertFalse(items.isShown)
         XCTAssertNil(placed)
+    }
+
+    func testMenuBarGlyphsAreSeparateClickTargets() {
+        let prompter = make()
+        let items = PrompterMenuBarItems(controller: prompter) { _ in }
+        prompter.expand()
+        let row = items.view
+        let host = NSView(frame: NSRect(x: 0, y: 0, width: 80, height: 22))
+        host.addSubview(row)
+        row.frame.origin = NSPoint(x: 20, y: 0)
+        for slot in PrompterMenuBarRow.Slot.allCases {
+            let center = NSPoint(x: row.frame.minX + PrompterMenuBarRow.frame(of: slot).midX, y: 11)
+            XCTAssertTrue(host.hitTest(center) === row)
+            XCTAssertEqual(PrompterMenuBarRow.slot(atX: PrompterMenuBarRow.frame(of: slot).midX, width: row.bounds.width), slot)
+        }
+        XCTAssertFalse(host.hitTest(NSPoint(x: 10, y: 11)) === row)
+        XCTAssertNil(PrompterMenuBarRow.slot(atX: row.bounds.width, width: row.bounds.width))
+        let through = PrompterMenuBarRow.frame(of: .clickThrough).midX
+        XCTAssertFalse(prompter.clickThrough)
+        XCTAssertTrue(items.handleButtonClick(at: NSPoint(x: through, y: 11), timestamp: 1))
+        XCTAssertTrue(prompter.clickThrough)
+        XCTAssertFalse(prompter.isPlaying)
+        // The same event reaching both paths toggles once.
+        _ = items.handleButtonClick(at: NSPoint(x: through, y: 11), timestamp: 1)
+        XCTAssertTrue(prompter.clickThrough)
     }
 
     func testClickThroughMenuBarImageDiffersWhenOn() {

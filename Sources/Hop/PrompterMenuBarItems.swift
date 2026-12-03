@@ -8,26 +8,21 @@ import Combine
 final class PrompterMenuBarItems: NSObject {
     private let controller: PrompterController
     private let place: (NSView?) -> Void
-    let view = NSView(frame: NSRect(x: 0, y: 0, width: PrompterMenuBarItems.slot * 2, height: 22))
-    let playButton = PrompterMenuBarItems.makeButton(x: 0)
-    let clickThroughButton = PrompterMenuBarItems.makeButton(x: PrompterMenuBarItems.slot)
+    let view = PrompterMenuBarRow(frame: NSRect(x: 0, y: 0, width: PrompterMenuBarRow.slotWidth * CGFloat(PrompterMenuBarRow.Slot.allCases.count),
+                                                height: 22))
     private var observers: Set<AnyCancellable> = []
     private var language = L10n.current
 
     private(set) var isShown = false
     private(set) var playSymbol = "play.fill"
 
-    private static let slot: CGFloat = 24
+    private var lastActivation: TimeInterval = -1
 
     init(controller: PrompterController, place: @escaping (NSView?) -> Void) {
         self.controller = controller
         self.place = place
         super.init()
-        for (button, action) in [(playButton, #selector(togglePlay)), (clickThroughButton, #selector(toggleClickThrough))] {
-            button.target = self
-            button.action = action
-            view.addSubview(button)
-        }
+        view.onActivate = { [weak self] slot, time in self?.activate(slot, timestamp: time) }
         controller.$state.combineLatest(controller.$isPlaying, controller.$clickThrough)
             .sink { [weak self] state, playing, through in
                 self?.update(open: state == .expanded, playing: playing, clickThrough: through)
@@ -50,27 +45,30 @@ final class PrompterMenuBarItems: NSObject {
         language = L10n.current
         playSymbol = playing ? "pause.fill" : "play.fill"
         let playLabel = PrompterCopy.text(playing ? .pause : .play, language)
-        set(playButton, image: NSImage(systemSymbolName: playSymbol, accessibilityDescription: playLabel), label: playLabel)
+        view.set(.play, image: NSImage(systemSymbolName: playSymbol, accessibilityDescription: playLabel), label: playLabel)
         let throughLabel = PrompterCopy.text(.clickThrough, language)
-        set(clickThroughButton, image: Self.clickThroughImage(on: through, label: throughLabel), label: throughLabel)
-        clickThroughButton.setAccessibilityValue(through ? "1" : "0")
-        clickThroughButton.setAccessibilitySelected(through)
+        view.set(.clickThrough, image: Self.clickThroughImage(on: through, label: throughLabel), label: throughLabel)
+        view.setSelected(.clickThrough, through)
     }
 
-    private static func makeButton(x: CGFloat) -> NSButton {
-        let button = NSButton(frame: NSRect(x: x, y: 0, width: slot, height: 22))
-        button.isBordered = false
-        button.imagePosition = .imageOnly
-        button.imageScaling = .scaleNone
-        button.setButtonType(.momentaryChange)
-        return button
+    /// One click reaches here from the row itself and, when the system button swallows the press, from the
+    /// status item's own action; the event time keeps the second path from toggling twice.
+    func activate(_ slot: PrompterMenuBarRow.Slot, timestamp: TimeInterval) {
+        guard timestamp != lastActivation else { return }
+        lastActivation = timestamp
+        switch slot {
+        case .play: controller.togglePlay()
+        case .clickThrough: controller.toggleClickThrough()
+        }
     }
 
-    private func set(_ button: NSButton, image: NSImage?, label: String) {
-        image?.isTemplate = true
-        button.image = image
-        button.toolTip = label
-        button.setAccessibilityLabel(label)
+    /// For a click the status item's button received: a point in the row's own coordinates.
+    @discardableResult
+    func handleButtonClick(at point: NSPoint, timestamp: TimeInterval) -> Bool {
+        guard isShown, let slot = PrompterMenuBarRow.slot(atX: point.x, width: view.bounds.width),
+              point.x >= 0 else { return false }
+        activate(slot, timestamp: timestamp)
+        return true
     }
 
     /// On: the glyph cut out of a filled rounded plate, so the state reads without a highlight.
@@ -92,6 +90,99 @@ final class PrompterMenuBarItems: NSObject {
         return image
     }
 
-    @objc private func togglePlay() { controller.togglePlay() }
-    @objc private func toggleClickThrough() { controller.toggleClickThrough() }
+}
+
+/// The two glyphs as one view that owns every click inside it, so each glyph has its own target and its
+/// own pressed plate instead of sharing the status button's single highlight.
+@MainActor
+final class PrompterMenuBarRow: NSView {
+    enum Slot: Int, CaseIterable { case play, clickThrough }
+
+    static let slotWidth: CGFloat = 24
+
+    var onActivate: ((Slot, TimeInterval) -> Void)?
+    private var pressed: Slot?
+    private var images: [Slot: NSImage] = [:]
+    private var selected: Set<Slot> = []
+
+    static func slot(atX x: CGFloat, width: CGFloat) -> Slot? {
+        guard x >= 0, x < width else { return nil }
+        return Slot(rawValue: min(Int(x / slotWidth), Slot.allCases.count - 1))
+    }
+
+    static func frame(of slot: Slot) -> NSRect {
+        NSRect(x: CGFloat(slot.rawValue) * slotWidth, y: 0, width: slotWidth, height: 22)
+    }
+
+    private func slot(at point: NSPoint) -> Slot? { Self.slot(atX: point.x, width: bounds.width) }
+
+    func set(_ slot: Slot, image: NSImage?, label: String) {
+        image?.isTemplate = true
+        images[slot] = image
+        labels[slot] = label
+        setAccessibilityLabel(Slot.allCases.compactMap { labels[$0] }.joined(separator: ", "))
+        needsDisplay = true
+    }
+
+    func setSelected(_ slot: Slot, _ on: Bool) {
+        if on { selected.insert(slot) } else { selected.remove(slot) }
+        needsDisplay = true
+    }
+
+    private(set) var labels: [Slot: String] = [:]
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let local = superview.map { convert(point, from: $0) } ?? point
+        return bounds.contains(local) ? self : nil
+    }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func mouseDown(with event: NSEvent) {
+        pressed = slot(at: convert(event.locationInWindow, from: nil))
+        needsDisplay = true
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        defer { pressed = nil; needsDisplay = true }
+        let released = slot(at: convert(event.locationInWindow, from: nil))
+        if let released, released == pressed { onActivate?(released, event.timestamp) }
+    }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        for slot in Slot.allCases { addToolTip(Self.frame(of: slot), owner: self, userData: nil) }
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override func draw(_ dirtyRect: NSRect) {
+        for slot in Slot.allCases {
+            let frame = Self.frame(of: slot)
+            if pressed == slot {
+                NSColor.labelColor.withAlphaComponent(0.18).setFill()
+                NSBezierPath(roundedRect: frame.insetBy(dx: 1, dy: 2), xRadius: 5, yRadius: 5).fill()
+            }
+            guard let image = images[slot] else { continue }
+            let size = image.size
+            let rect = NSRect(x: frame.midX - size.width / 2, y: (frame.midY - size.height / 2).rounded(),
+                              width: size.width, height: size.height)
+            let tinted = NSImage(size: size, flipped: false) { drawRect in
+                image.draw(in: drawRect)
+                NSColor.labelColor.set()
+                drawRect.fill(using: .sourceIn)
+                return true
+            }
+            tinted.draw(in: rect)
+        }
+    }
+}
+
+extension PrompterMenuBarRow: NSViewToolTipOwner {
+    nonisolated func view(_ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData data: UnsafeMutableRawPointer?) -> String {
+        MainActor.assumeIsolated {
+            guard let row = view as? PrompterMenuBarRow, let slot = row.slot(at: point) else { return "" }
+            return row.labels[slot] ?? ""
+        }
+    }
 }

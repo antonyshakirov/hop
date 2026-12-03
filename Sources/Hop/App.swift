@@ -418,7 +418,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let prompterWindow = PrompterWindowController(controller: model.prompter)
         self.prompterWindow = prompterWindow
         model.prompter.windowing = prompterWindow
-        prompterMenuBarItems = PrompterMenuBarItems(controller: model.prompter) { [weak self] in self?.statusController?.accessory = $0 }
+        let menuBarItems = PrompterMenuBarItems(controller: model.prompter) { [weak self] in self?.statusController?.accessory = $0 }
+        prompterMenuBarItems = menuBarItems
+        statusController?.accessoryClick = { [weak menuBarItems] in menuBarItems?.handleButtonClick(at: $0, timestamp: $1) ?? false }
         model.prompter.openModuleSettings = { [weak self] in
             self?.model.settingsSectionRequest = SettingsSelection.module(PrompterController.moduleID).id
             self?.showSettingsWindow()
