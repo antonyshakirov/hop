@@ -234,9 +234,22 @@ final class HotfixReleaseTests: XCTestCase {
             XCTAssertTrue(notes.hasPrefix("2.6.0 – 2026-12-03\n\n"), lang.rawValue)
             let current = notes.components(separatedBy: "2.5.10 – ")[0]
             XCTAssertEqual(current.components(separatedBy: "• ").count - 1, 3, lang.rawValue)
-            for key in [L10nKey.news26Prompter, .news26Steady, .news26Fixes] {
+            for item in L10n.release26Text(lang) { XCTAssertTrue(current.contains("• " + item), lang.rawValue) }
+            for key in [L10nKey.news26Steady, .news26Fixes] {
                 XCTAssertTrue(current.contains("• " + L10n.t(key, lang)), lang.rawValue)
             }
         }
+    }
+
+    /// The prompter has its own picture card, which onboarding marks seen for a fresh install.
+    func testPrompterFeatureCardIsAnAnnouncementWithTextInEveryLanguage() {
+        XCTAssertTrue(PanelView.featureAnnouncementIDs.contains("prompter260"))
+        for lang in AppLanguage.allCases {
+            XCTAssertFalse(L10n.t(.featurePrompterTitle, lang).isEmpty, lang.rawValue)
+            XCTAssertFalse(L10n.t(.featurePrompterBody, lang).isEmpty, lang.rawValue)
+        }
+        XCTAssertEqual(L10n.t(.featurePrompterTitle, .ru), "новый модуль: суфлёр")
+        XCTAssertEqual(L10n.t(.news26Steady, .ru), L10n.release26Text(.ru)[1])
+        XCTAssertTrue(L10n.release26Text(.ru)[2].hasPrefix("исправлены"))
     }
 }

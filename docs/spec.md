@@ -4532,18 +4532,24 @@ Tests: `HoldChordTests`, `HoldGestureTests`.
 
 A teleprompter for calls and recordings: the script scrolls in a dark island
 under the notch, right next to the camera, so the eyes stay near the lens.
-Opt-in like the colour picker and text recognition (`hiddenOnFirstRun`);
-people who already have Hop get it hidden once, on the update that brings it.
+It is on for everybody (Anton, 2026-12-03): the wizard seeds it on like every
+other module, and people who already have Hop get it on the update that brings
+it, with a feature card that says so and offers to switch it off ("The feature
+card" below). It is not in `hiddenOnFirstRun`.
 
 - **Its own onboarding screen** (Anton, 2026-12-03). Not a fourth card on the
   screen page: the prompter gets a screen of its own right after Sound, titled
   with the module's name, like Sound's single card. Every module in the wizard
   comes with a picture and a short description, and starts switched on, like
-  every other module there. The picture (`PrompterOnboardingArt`) is the top of
-  a MacBook screen: the island hangs flush from the top edge with the camera
-  in it, the script's sample lines inside with the middle one bright, and the
-  playback strip (play, speed, text size) right under it. The device keeps its
-  dark colours in both themes. `onboardingSequenceVersion = 2`: a wizard left
+  every other module there. The picture (`PrompterArt`) is one
+  picture shared with the feature card and sized to the width it is given
+  (3.5 : 1): a wide laptop screen outline, a light grey bezel with a soft sheen
+  whose side strokes fade out toward the bottom, the screen a shade lighter than
+  the backdrop, a black notch at the top centre with a small grey camera dot,
+  and right under it (the notch cuts into its top edge, the panel never
+  overlaps the bezel) a translucent grey rounded panel with three light grey
+  lines, the third shorter. Black, grey and white only, identical in both
+  themes (Anton, 2026-12-03, `art-prompter-b.png`). `onboardingSequenceVersion = 2`: a wizard left
   on version 1 past Sound (index 9 and later) moves one step on, so network,
   desktop, layout, permissions and completion stay the screen the person left
   (`OnboardingSoundTests`).
@@ -4779,16 +4785,37 @@ people who already have Hop get it hidden once, on the update that brings it.
   panel's window (Anton reported only play answering, 2026-12-02; `PrompterPanelClickTests`).
 - **Switching the module off** closes the panel and releases all four keys.
 
+#### The feature card (Anton, 2026-12-03)
+
+- A `FeatureAnnouncement` of the picture kind (`art`), shown above the release
+  card, for the one case the module checklist does not cover: a module that is
+  already on for everybody who updated. Every future feature gets such a card
+  with its own mini picture; add an entry with its `art` and keys.
+- Look: a dark card (`Theme.rowBg`, radius 10) with a thin green outline and a
+  soft green wash fading from the top left (one hue, subtle in the light theme
+  too), no side stripe. The picture on top at the card's full width, then the
+  title "new module: prompter" (semibold mono 13), one grey line ("shows text to
+  read over your screen while you stream or present"), and at the bottom right
+  a quiet "switch off" and a green "okay" pill (`newsDisableNetwork`,
+  `newsGotIt`; the Russian words are "выключить" and "понятно").
+- "okay" marks `featureSeen.prompter260` and leaves the module as it is.
+  "switch off" hides the module the way the panel does (`setModuleHidden`) and
+  marks it seen.
+- It shows to people who finished the wizard before (`onboardingDone`) even
+  though the module is active (a picture card skips `FeatureOffer.worthShowing`
+  and `retireSatisfiedAnnouncements`). A fresh install never sees it: finishing
+  the wizard marks every announcement id seen.
+- The release card shows right under it, both at once (a checklist announcement
+  still hides the release card, as before). The donation banner waits until the
+  feature card is closed, then follows.
+- Design review: `--feature-banner-prompter` forces it on under `--snapshot`.
+
 #### The 2.6 release card (Anton, 2026-12-03)
 
-- Card `"2.6"` (`enables: "prompter"`) tells three things: the prompter (text
-  under the camera that scrolls by itself, as glass or an island at the notch),
-  steadier closed-lid mode and cooling (the service reconnects by itself) and
-  small bug fixes. The English release notes open with "2.6.0 – 2026-12-03".
-- With the prompter off the card offers "not now" and "switch on"; "switch on"
-  turns the module on, closes the panel and opens the prompter, as the module
-  row's "show" does. With it already on the card has only "got it": nothing to
-  switch off from a card. The network card above keeps its own buttons.
+- Card `"2.6"` has two lines: "closed-lid and cooling bugs fixed" and "other
+  small bugs fixed" (the prompter has its own card above). The buttons are the
+  plain ones, "what's new" and "okay". The English release notes open with
+  "2.6.0 – 2026-12-03" and carry three items: the prompter, then the two fixes.
 - A fresh install never sees it: finishing the wizard marks every card in
   `releaseCardIDs` seen.
 

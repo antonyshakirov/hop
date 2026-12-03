@@ -172,7 +172,7 @@ public enum ModuleCatalog {
         ModuleEntry(id: "tracker", guideLetter: "r", actions: []),
         ModuleEntry(id: "todos", guideLetter: "l", actions: []),
         // Q for cue: P, the prompter's own letter, belongs to the drawing layer.
-        ModuleEntry(id: "prompter", hiddenOnFirstRun: true, guideLetter: "q", actions: [
+        ModuleEntry(id: "prompter", guideLetter: "q", actions: [
             ModuleAction(id: "open", storageKey: "hotkey_prompter", hotKeyID: 40,
                          defaultCombo: ModuleCombo(keyCode: 12, modifiers: controlOption)),
             prompterPlayAction,

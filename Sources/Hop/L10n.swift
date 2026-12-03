@@ -103,7 +103,7 @@ enum L10nKey: String, CaseIterable {
     case notifTorrentSeedingFinished
     case aboutTitle, aboutTimer, aboutAwake, aboutSystem, aboutFooter, aboutProductPage, aboutSupport
     case aboutHowTitle, aboutHowBody
-    case news25Cooling, news25Lid, news25Clipboard, news26Plugins, news26Prompter, news26Steady, news26Fixes
+    case news25Cooling, news25Lid, news25Clipboard, news26Plugins, featurePrompterTitle, featurePrompterBody, news26Steady, news26Fixes
     case prompterLabel, purposePrompter, docPrompterFull
     case hardwareUpdateService, hardwareUpdateNeeded, hardwareUpdateWaiting
     case coolingCurrent, coolingRange, coolingTarget, coolingRPM, coolingRPMHint, coolingApplying, coolingFanless, coolingReadFailed, coolingFrom, coolingFullAt, coolingInvalidCurve, hardwareCopyDiagnostics, coolingRetry
@@ -796,28 +796,28 @@ enum L10n {
     static func release26Text(_ lang: AppLanguage) -> [String] {
         let text: [String]
         switch lang {
-        case .en: text = ["prompter: text under the camera scrolls by itself, as glass or an island at the notch", "closed lid and cooling are steadier: the service reconnects by itself", "small bug fixes"]
-        case .ru: text = ["суфлёр: текст под камерой листается сам, стеклом или островом у выреза", "закрытая крышка и охлаждение работают стабильнее: служба сама переподключается", "исправлены мелкие ошибки"]
-        case .de: text = ["teleprompter: der text unter der kamera scrollt von selbst, als glas oder insel am notch", "geschlossener deckel und kühlung laufen stabiler: der dienst verbindet sich selbst neu", "kleine fehler behoben"]
-        case .es: text = ["teleprompter: el texto bajo la cámara se desplaza solo, como cristal o isla junto a la muesca", "la tapa cerrada y la refrigeración son más estables: el servicio se reconecta solo", "pequeños errores corregidos"]
-        case .pt: text = ["teleprompter: o texto sob a câmara rola sozinho, como vidro ou ilha junto ao entalhe", "a tampa fechada e o arrefecimento estão mais estáveis: o serviço volta a ligar-se sozinho", "pequenos erros corrigidos"]
-        case .fr: text = ["prompteur : le texte sous la caméra défile tout seul, en verre ou en îlot à l’encoche", "capot fermé et refroidissement plus stables : le service se reconnecte tout seul", "petites erreurs corrigées"]
-        case .it: text = ["teleprompter: il testo sotto la fotocamera scorre da solo, come vetro o isola accanto alla tacca", "coperchio chiuso e raffreddamento più stabili: il servizio si riconnette da solo", "piccoli errori corretti"]
-        case .zh: text = ["提词器：摄像头下方的文字自动滚动，可用玻璃或刘海岛样式", "合盖和散热更稳定：服务会自动重新连接", "修复了一些小问题"]
-        case .ja: text = ["プロンプター：カメラの下のテキストが自動でスクロール。ガラスまたはノッチ横のアイランド型", "ふたを閉じたモードと冷却が安定しました：サービスが自動で再接続します", "細かな不具合を修正"]
-        case .nl: text = ["prompter: de tekst onder de camera scrolt vanzelf, als glas of eiland bij de notch", "gesloten klep en koeling werken stabieler: de service verbindt zichzelf opnieuw", "kleine fouten verholpen"]
-        case .ko: text = ["프롬프터: 카메라 아래 텍스트가 저절로 스크롤됩니다. 유리형 또는 노치 옆 아일랜드형", "덮개를 닫은 상태와 냉각이 더 안정적입니다: 서비스가 스스로 다시 연결됩니다", "사소한 오류 수정"]
-        case .th: text = ["พรอมพ์เตอร์: ข้อความใต้กล้องเลื่อนเอง แบบกระจกหรือไอส์แลนด์ตรงรอยบาก", "โหมดปิดฝาและการระบายความร้อนเสถียรขึ้น: บริการเชื่อมต่อใหม่เอง", "แก้ไขข้อผิดพลาดเล็กน้อย"]
-        case .vi: text = ["máy nhắc chữ: văn bản dưới camera tự cuộn, dạng kính hoặc đảo ở chỗ khuyết", "đóng nắp và làm mát ổn định hơn: dịch vụ tự kết nối lại", "sửa các lỗi nhỏ"]
-        case .hi: text = ["प्रॉम्प्टर: कैमरे के नीचे का टेक्स्ट अपने आप स्क्रॉल होता है, काँच या नॉच पर आइलैंड के रूप में", "ढक्कन बंद मोड और कूलिंग अब ज़्यादा स्थिर हैं: सेवा अपने आप दोबारा जुड़ जाती है", "छोटी गड़बड़ियाँ ठीक की गईं"]
-        case .id: text = ["prompter: teks di bawah kamera bergulir sendiri, sebagai kaca atau pulau di dekat notch", "tutup tertutup dan pendinginan lebih stabil: layanan tersambung kembali sendiri", "perbaikan bug kecil"]
-        case .tr: text = ["prompter: kameranın altındaki metin kendiliğinden kayar, cam ya da çentikte ada olarak", "kapak kapalı modu ve soğutma daha kararlı: hizmet kendiliğinden yeniden bağlanır", "küçük hatalar düzeltildi"]
-        case .pl: text = ["prompter: tekst pod kamerą przewija się sam, jako szkło lub wyspa przy wycięciu", "zamknięta pokrywa i chłodzenie działają stabilniej: usługa sama łączy się ponownie", "poprawiono drobne błędy"]
-        case .ar: text = ["ملقّن: النص أسفل الكاميرا يتمرّر تلقائيًا، بشكل زجاج أو جزيرة عند الشق", "الغطاء المغلق والتبريد أكثر استقرارًا: الخدمة تعيد الاتصال تلقائيًا", "إصلاح أخطاء صغيرة"]
-        case .he: text = ["טלפרומפטר: הטקסט מתחת למצלמה גולל מעצמו, כזכוכית או כאי ליד החריץ", "מכסה סגור וקירור יציבים יותר: השירות מתחבר מחדש מעצמו", "תוקנו באגים קטנים"]
-        case .fa: text = ["تله‌پرامپتر: متن زیر دوربین خودش حرکت می‌کند، به‌شکل شیشه یا جزیره کنار بریدگی", "درِ بسته و خنک‌سازی پایدارتر شده‌اند: سرویس خودش دوباره وصل می‌شود", "اشکالات کوچک رفع شد"]
-        case .ur: text = ["پرامپٹر: کیمرے کے نیچے متن خود بخود اسکرول ہوتا ہے، شیشے یا نوچ کے پاس جزیرے کی شکل میں", "ڈھکن بند اور کولنگ زیادہ مستحکم ہیں: سروس خود دوبارہ جڑ جاتی ہے", "چھوٹی خامیاں درست کی گئیں"]
-        case .sr: text = ["телепромптер: текст испод камере се сам помера, као стакло или острво поред зареза", "затворен поклопац и хлађење раде стабилније: услуга се сама поново повезује", "исправљене мање грешке"]
+        case .en: text = ["new prompter module: shows text to read over your screen while you stream or present", "fixed closed-lid and cooling bugs", "fixed other small bugs"]
+        case .ru: text = ["новый модуль суфлёр: выводит текст для чтения поверх экрана во время трансляции или презентации", "исправлены ошибки закрытой крышки и охлаждения", "исправлены другие мелкие ошибки"]
+        case .de: text = ["neues modul teleprompter: zeigt text zum ablesen über dem bildschirm, während du streamst oder präsentierst", "fehler bei geschlossenem deckel und kühlung behoben", "weitere kleine fehler behoben"]
+        case .es: text = ["nuevo módulo teleprompter: muestra texto para leer sobre la pantalla mientras transmites o presentas", "errores corregidos de la tapa cerrada y la refrigeración", "otros pequeños errores corregidos"]
+        case .pt: text = ["novo módulo teleprompter: mostra texto para ler sobre o ecrã durante uma transmissão ou apresentação", "erros corrigidos da tampa fechada e do arrefecimento", "outros pequenos erros corrigidos"]
+        case .fr: text = ["nouveau module prompteur : affiche un texte à lire par-dessus l’écran pendant un direct ou une présentation", "erreurs corrigées du capot fermé et du refroidissement", "autres petites erreurs corrigées"]
+        case .it: text = ["nuovo modulo teleprompter: mostra un testo da leggere sopra lo schermo durante una diretta o una presentazione", "errori corretti del coperchio chiuso e del raffreddamento", "altri piccoli errori corretti"]
+        case .zh: text = ["新模块提词器：直播或演示时在屏幕上方显示供朗读的文字", "修复了合盖和散热的问题", "修复了其他小问题"]
+        case .ja: text = ["新モジュール・プロンプター：配信やプレゼン中に、読み上げ用のテキストを画面の上に表示します", "ふたを閉じたモードと冷却の不具合を修正", "その他の細かな不具合を修正"]
+        case .nl: text = ["nieuwe module prompter: toont tekst om voor te lezen boven je scherm tijdens een stream of presentatie", "fouten met gesloten klep en koeling verholpen", "andere kleine fouten verholpen"]
+        case .ko: text = ["새 모듈 프롬프터: 방송이나 발표 중에 화면 위에 읽을 텍스트를 띄웁니다", "덮개를 닫은 상태와 냉각 오류 수정", "기타 사소한 오류 수정"]
+        case .th: text = ["โมดูลพรอมพ์เตอร์ใหม่: แสดงข้อความให้อ่านทับบนหน้าจอระหว่างสตรีมหรือนำเสนอ", "แก้ไขข้อผิดพลาดของโหมดปิดฝาและการระบายความร้อน", "แก้ไขข้อผิดพลาดเล็กน้อยอื่น ๆ"]
+        case .vi: text = ["mô-đun máy nhắc chữ mới: hiện văn bản để đọc ngay trên màn hình khi bạn phát trực tiếp hoặc thuyết trình", "sửa lỗi đóng nắp và làm mát", "sửa các lỗi nhỏ khác"]
+        case .hi: text = ["नया प्रॉम्प्टर मॉड्यूल: लाइव स्ट्रीम या प्रेज़ेंटेशन के दौरान स्क्रीन के ऊपर पढ़ने के लिए टेक्स्ट दिखाता है", "ढक्कन बंद मोड और कूलिंग की गड़बड़ियाँ ठीक की गईं", "अन्य छोटी गड़बड़ियाँ ठीक की गईं"]
+        case .id: text = ["modul prompter baru: menampilkan teks untuk dibaca di atas layar saat siaran atau presentasi", "perbaikan bug tutup tertutup dan pendinginan", "perbaikan bug kecil lainnya"]
+        case .tr: text = ["yeni prompter modülü: yayın ya da sunum sırasında ekranın üstünde okunacak metni gösterir", "kapak kapalı modu ve soğutma hataları düzeltildi", "diğer küçük hatalar düzeltildi"]
+        case .pl: text = ["nowy moduł prompter: pokazuje tekst do czytania nad ekranem podczas transmisji lub prezentacji", "poprawiono błędy zamkniętej pokrywy i chłodzenia", "poprawiono inne drobne błędy"]
+        case .ar: text = ["وحدة الملقّن الجديدة: تعرض نصًا للقراءة فوق الشاشة أثناء البث أو العرض التقديمي", "إصلاح أخطاء الغطاء المغلق والتبريد", "إصلاح أخطاء صغيرة أخرى"]
+        case .he: text = ["מודול טלפרומפטר חדש: מציג טקסט לקריאה מעל המסך בזמן שידור או מצגת", "תוקנו באגים של מכסה סגור וקירור", "תוקנו באגים קטנים נוספים"]
+        case .fa: text = ["ماژول تازهٔ تله‌پرامپتر: هنگام پخش زنده یا ارائه، متنی برای خواندن روی صفحه نشان می‌دهد", "اشکالات درِ بسته و خنک‌سازی رفع شد", "اشکالات کوچک دیگر رفع شد"]
+        case .ur: text = ["نیا پرامپٹر ماڈیول: لائیو نشریے یا پریزنٹیشن کے دوران اسکرین کے اوپر پڑھنے کے لیے متن دکھاتا ہے", "ڈھکن بند اور کولنگ کی خامیاں درست کی گئیں", "دیگر چھوٹی خامیاں درست کی گئیں"]
+        case .sr: text = ["нови модул телепромптер: приказује текст за читање преко екрана током стримовања или презентације", "исправљене грешке затвореног поклопца и хлађења", "исправљене и друге мање грешке"]
         }
         return text.map { patchNewsText($0, lang: lang) }
     }
@@ -940,7 +940,8 @@ enum L10n {
 
     private static let enTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .en),
-            .news26Prompter: release26Text(.en)[0],
+            .featurePrompterTitle: "new module: prompter",
+            .featurePrompterBody: patchNewsText("shows text to read over your screen while you stream or present", lang: .en),
             .news26Steady: release26Text(.en)[1],
             .news26Fixes: release26Text(.en)[2],
             .prompterLabel: PrompterCopy.text(.title, .en),
@@ -1874,7 +1875,8 @@ enum L10n {
 
     private static let ruTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ru),
-            .news26Prompter: release26Text(.ru)[0],
+            .featurePrompterTitle: "новый модуль: суфлёр",
+            .featurePrompterBody: patchNewsText("выводит текст для чтения поверх экрана во время трансляции или презентации", lang: .ru),
             .news26Steady: release26Text(.ru)[1],
             .news26Fixes: release26Text(.ru)[2],
             .prompterLabel: PrompterCopy.text(.title, .ru),
@@ -2609,7 +2611,7 @@ enum L10n {
             .news110Settings: "настройки стали окном с\u{00A0}боковым меню, и\u{00A0}у\u{00A0}каждого модуля своя страница",
             .news110Lock: "блокировка клавиатуры проверяет, что\u{00A0}клавиши правда замолчали, а\u{00A0}пропавшее разрешение больше не\u{00A0}молчит",
             .newsMore: "что\u{00A0}нового",
-            .newsGotIt: "хорошо",
+            .newsGotIt: "понятно",
             .featureModulesTitle: "новые модули",
             .featureModulesBody: "отметьте модули, которые хотите сразу показать в\u{00A0}панели.",
             .featureModulesConverter: "также в\u{00A0}конвертер добавлена работа с\u{00A0}md-файлами – конвертация в\u{00A0}pdf и\u{00A0}docx.",
@@ -2808,7 +2810,8 @@ enum L10n {
 
     private static let deTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .de),
-            .news26Prompter: release26Text(.de)[0],
+            .featurePrompterTitle: "neues modul: teleprompter",
+            .featurePrompterBody: patchNewsText("zeigt text zum ablesen über dem bildschirm, während du streamst oder präsentierst", lang: .de),
             .news26Steady: release26Text(.de)[1],
             .news26Fixes: release26Text(.de)[2],
             .prompterLabel: PrompterCopy.text(.title, .de),
@@ -3742,7 +3745,8 @@ enum L10n {
 
     private static let esTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .es),
-            .news26Prompter: release26Text(.es)[0],
+            .featurePrompterTitle: "nuevo módulo: teleprompter",
+            .featurePrompterBody: patchNewsText("muestra texto para leer sobre la pantalla mientras transmites o presentas", lang: .es),
             .news26Steady: release26Text(.es)[1],
             .news26Fixes: release26Text(.es)[2],
             .prompterLabel: PrompterCopy.text(.title, .es),
@@ -4676,7 +4680,8 @@ enum L10n {
 
     private static let ptTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .pt),
-            .news26Prompter: release26Text(.pt)[0],
+            .featurePrompterTitle: "novo módulo: teleprompter",
+            .featurePrompterBody: patchNewsText("mostra texto para ler sobre o ecrã durante uma transmissão ou apresentação", lang: .pt),
             .news26Steady: release26Text(.pt)[1],
             .news26Fixes: release26Text(.pt)[2],
             .prompterLabel: PrompterCopy.text(.title, .pt),
@@ -5610,7 +5615,8 @@ enum L10n {
 
     private static let frTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .fr),
-            .news26Prompter: release26Text(.fr)[0],
+            .featurePrompterTitle: "nouveau module : prompteur",
+            .featurePrompterBody: patchNewsText("affiche un texte à lire par-dessus l’écran pendant un direct ou une présentation", lang: .fr),
             .news26Steady: release26Text(.fr)[1],
             .news26Fixes: release26Text(.fr)[2],
             .prompterLabel: PrompterCopy.text(.title, .fr),
@@ -6544,7 +6550,8 @@ enum L10n {
 
     private static let itTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .it),
-            .news26Prompter: release26Text(.it)[0],
+            .featurePrompterTitle: "nuovo modulo: teleprompter",
+            .featurePrompterBody: patchNewsText("mostra un testo da leggere sopra lo schermo durante una diretta o una presentazione", lang: .it),
             .news26Steady: release26Text(.it)[1],
             .news26Fixes: release26Text(.it)[2],
             .prompterLabel: PrompterCopy.text(.title, .it),
@@ -7478,7 +7485,8 @@ enum L10n {
 
     private static let zhTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .zh),
-            .news26Prompter: release26Text(.zh)[0],
+            .featurePrompterTitle: "新模块：提词器",
+            .featurePrompterBody: patchNewsText("直播或演示时，在屏幕上方显示供朗读的文字", lang: .zh),
             .news26Steady: release26Text(.zh)[1],
             .news26Fixes: release26Text(.zh)[2],
             .prompterLabel: PrompterCopy.text(.title, .zh),
@@ -8403,7 +8411,8 @@ enum L10n {
 
     private static let jaTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ja),
-            .news26Prompter: release26Text(.ja)[0],
+            .featurePrompterTitle: "新モジュール：プロンプター",
+            .featurePrompterBody: patchNewsText("配信やプレゼン中に、読み上げ用のテキストを画面の上に表示します", lang: .ja),
             .news26Steady: release26Text(.ja)[1],
             .news26Fixes: release26Text(.ja)[2],
             .prompterLabel: PrompterCopy.text(.title, .ja),
@@ -9334,7 +9343,8 @@ enum L10n {
 
     private static let nlTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .nl),
-            .news26Prompter: release26Text(.nl)[0],
+            .featurePrompterTitle: "nieuwe module: prompter",
+            .featurePrompterBody: patchNewsText("toont tekst om voor te lezen boven je scherm tijdens een stream of presentatie", lang: .nl),
             .news26Steady: release26Text(.nl)[1],
             .news26Fixes: release26Text(.nl)[2],
             .prompterLabel: PrompterCopy.text(.title, .nl),
@@ -10284,7 +10294,8 @@ enum L10n {
 
     private static let koTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ko),
-            .news26Prompter: release26Text(.ko)[0],
+            .featurePrompterTitle: "새 모듈: 프롬프터",
+            .featurePrompterBody: patchNewsText("방송이나 발표 중에 화면 위에 읽을 텍스트를 띄웁니다", lang: .ko),
             .news26Steady: release26Text(.ko)[1],
             .news26Fixes: release26Text(.ko)[2],
             .prompterLabel: PrompterCopy.text(.title, .ko),
@@ -11215,7 +11226,8 @@ enum L10n {
 
     private static let thTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .th),
-            .news26Prompter: release26Text(.th)[0],
+            .featurePrompterTitle: "โมดูลใหม่: พรอมพ์เตอร์",
+            .featurePrompterBody: patchNewsText("แสดงข้อความให้อ่านทับบนหน้าจอระหว่างสตรีมหรือนำเสนอ", lang: .th),
             .news26Steady: release26Text(.th)[1],
             .news26Fixes: release26Text(.th)[2],
             .prompterLabel: PrompterCopy.text(.title, .th),
@@ -12165,7 +12177,8 @@ enum L10n {
 
     private static let viTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .vi),
-            .news26Prompter: release26Text(.vi)[0],
+            .featurePrompterTitle: "mô-đun mới: máy nhắc chữ",
+            .featurePrompterBody: patchNewsText("hiện văn bản để đọc ngay trên màn hình khi bạn phát trực tiếp hoặc thuyết trình", lang: .vi),
             .news26Steady: release26Text(.vi)[1],
             .news26Fixes: release26Text(.vi)[2],
             .prompterLabel: PrompterCopy.text(.title, .vi),
@@ -13115,7 +13128,8 @@ enum L10n {
 
     private static let hiTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .hi),
-            .news26Prompter: release26Text(.hi)[0],
+            .featurePrompterTitle: "नया मॉड्यूल: प्रॉम्प्टर",
+            .featurePrompterBody: patchNewsText("लाइव स्ट्रीम या प्रेज़ेंटेशन के दौरान स्क्रीन के ऊपर पढ़ने के लिए टेक्स्ट दिखाता है", lang: .hi),
             .news26Steady: release26Text(.hi)[1],
             .news26Fixes: release26Text(.hi)[2],
             .prompterLabel: PrompterCopy.text(.title, .hi),
@@ -14065,7 +14079,8 @@ enum L10n {
 
     private static let idTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .id),
-            .news26Prompter: release26Text(.id)[0],
+            .featurePrompterTitle: "modul baru: prompter",
+            .featurePrompterBody: patchNewsText("menampilkan teks untuk dibaca di atas layar saat siaran atau presentasi", lang: .id),
             .news26Steady: release26Text(.id)[1],
             .news26Fixes: release26Text(.id)[2],
             .prompterLabel: PrompterCopy.text(.title, .id),
@@ -15015,7 +15030,8 @@ enum L10n {
 
     private static let trTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .tr),
-            .news26Prompter: release26Text(.tr)[0],
+            .featurePrompterTitle: "yeni modül: prompter",
+            .featurePrompterBody: patchNewsText("yayın ya da sunum sırasında ekranın üstünde okunacak metni gösterir", lang: .tr),
             .news26Steady: release26Text(.tr)[1],
             .news26Fixes: release26Text(.tr)[2],
             .prompterLabel: PrompterCopy.text(.title, .tr),
@@ -15965,7 +15981,8 @@ enum L10n {
 
     private static let plTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .pl),
-            .news26Prompter: release26Text(.pl)[0],
+            .featurePrompterTitle: "nowy moduł: prompter",
+            .featurePrompterBody: patchNewsText("pokazuje tekst do czytania nad ekranem podczas transmisji lub prezentacji", lang: .pl),
             .news26Steady: release26Text(.pl)[1],
             .news26Fixes: release26Text(.pl)[2],
             .prompterLabel: PrompterCopy.text(.title, .pl),
@@ -16915,7 +16932,8 @@ enum L10n {
 
     private static let arTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ar),
-            .news26Prompter: release26Text(.ar)[0],
+            .featurePrompterTitle: "وحدة جديدة: الملقّن",
+            .featurePrompterBody: patchNewsText("تعرض نصًا للقراءة فوق الشاشة أثناء البث أو العرض التقديمي", lang: .ar),
             .news26Steady: release26Text(.ar)[1],
             .news26Fixes: release26Text(.ar)[2],
             .prompterLabel: PrompterCopy.text(.title, .ar),
@@ -17924,7 +17942,8 @@ enum L10n {
 
     private static let heTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .he),
-            .news26Prompter: release26Text(.he)[0],
+            .featurePrompterTitle: "מודול חדש: טלפרומפטר",
+            .featurePrompterBody: patchNewsText("מציג טקסט לקריאה מעל המסך בזמן שידור או מצגת", lang: .he),
             .news26Steady: release26Text(.he)[1],
             .news26Fixes: release26Text(.he)[2],
             .prompterLabel: PrompterCopy.text(.title, .he),
@@ -18933,7 +18952,8 @@ enum L10n {
 
     private static let faTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .fa),
-            .news26Prompter: release26Text(.fa)[0],
+            .featurePrompterTitle: "ماژول تازه: تله‌پرامپتر",
+            .featurePrompterBody: patchNewsText("هنگام پخش زنده یا ارائه، متنی برای خواندن روی صفحه نشان می‌دهد", lang: .fa),
             .news26Steady: release26Text(.fa)[1],
             .news26Fixes: release26Text(.fa)[2],
             .prompterLabel: PrompterCopy.text(.title, .fa),
@@ -19942,7 +19962,8 @@ enum L10n {
 
     private static let urTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .ur),
-            .news26Prompter: release26Text(.ur)[0],
+            .featurePrompterTitle: "نیا ماڈیول: پرامپٹر",
+            .featurePrompterBody: patchNewsText("لائیو نشریے یا پریزنٹیشن کے دوران اسکرین کے اوپر پڑھنے کے لیے متن دکھاتا ہے", lang: .ur),
             .news26Steady: release26Text(.ur)[1],
             .news26Fixes: release26Text(.ur)[2],
             .prompterLabel: PrompterCopy.text(.title, .ur),
@@ -20951,7 +20972,8 @@ enum L10n {
 
     private static let srTable: [L10nKey: String] = [
             .news26Plugins: PluginCopy.text(.news, .sr),
-            .news26Prompter: release26Text(.sr)[0],
+            .featurePrompterTitle: "нови модул: телепромптер",
+            .featurePrompterBody: patchNewsText("приказује текст за читање преко екрана током стримовања или презентације", lang: .sr),
             .news26Steady: release26Text(.sr)[1],
             .news26Fixes: release26Text(.sr)[2],
             .prompterLabel: PrompterCopy.text(.title, .sr),
