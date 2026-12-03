@@ -4799,12 +4799,18 @@ card" below). It is not in `hiddenOnFirstRun`.
   a quiet "switch off" and a green "okay" pill (`newsDisableNetwork`,
   `newsGotIt`; the Russian words are "выключить" and "понятно").
 - "okay" marks `featureSeen.prompter260` and leaves the module as it is.
-  "switch off" hides the module the way the panel does (`setModuleHidden`) and
+  "switch off" goes through the panel's own switch-off path
+  (`requestModuleOff`: the busy-module confirmation, `stopModuleWork`) and
   marks it seen.
-- It shows to people who finished the wizard before (`onboardingDone`) even
-  though the module is active (a picture card skips `FeatureOffer.worthShowing`
-  and `retireSatisfiedAnnouncements`). A fresh install never sees it: finishing
-  the wizard marks every announcement id seen.
+- It shows to people who finished the wizard before (`onboardingDone`) and only
+  while every module of the card is active (a picture card skips
+  `FeatureOffer.worthShowing`). If the module is off - the person switched it
+  off elsewhere - `retireSatisfiedAnnouncements` marks the card seen at launch,
+  so it does not come back when the module is switched on later. A fresh
+  install never sees it: finishing the wizard marks every announcement id seen.
+- An early 2.6 build hid the prompter on first launch (`prompterIntroduced`).
+  At launch `undoPrompterSeed` unhides it once on such a Mac and removes the
+  key; after that the person's own choice stands.
 - The release card shows right under it, both at once (a checklist announcement
   still hides the release card, as before). The donation banner waits until the
   feature card is closed, then follows.

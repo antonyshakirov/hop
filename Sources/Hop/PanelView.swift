@@ -179,9 +179,7 @@ struct PanelView: View {
     @State private var releaseCardCounted = false
     // Two-step "what's new" card: step 1 = opt-in (enable/hide), step 2 = the
     // follow-up toggles while the engine fetches in the background.
-    // "--feature-banner-step2" renders step 2 directly for design review.
-    @State private var bannerEnabled =
-        Snapshot.active && CommandLine.arguments.contains("--feature-banner-step2")
+    @State private var bannerEnabled = false
     @State private var bannerMakeDefault = false   // step-2 toggle: make Hop default handler
     /// What the user ticked in a checklist card, per module key. Everything
     /// starts off: a new module appears only when it is asked for.
@@ -456,11 +454,28 @@ struct PanelView: View {
         }
         for announcement in featureAnnouncements {
             let key = "featureSeen.\(announcement.id)"
-            guard !defaults.bool(forKey: key), announcement.art == nil,
-                  !FeatureOffer.worthShowing(announcement.moduleKeys, active: active)
-            else { continue }
-            defaults.set(true, forKey: key)
+            guard !defaults.bool(forKey: key) else { continue }
+            // A picture card shows a module that is on; once it is off there is
+            // nothing to show, and it must not come back when it is switched on.
+            let retired = announcement.art != nil
+                ? !announcement.moduleKeys.allSatisfy { active.contains($0) }
+                : !FeatureOffer.worthShowing(announcement.moduleKeys, active: active)
+            if retired { defaults.set(true, forKey: key) }
         }
+    }
+
+    /// One-time undo of an early 2.6 build that hid the prompter on first launch.
+    /// SPEC: docs/spec.md - "The feature card".
+    static func undoPrompterSeed(defaults: UserDefaults = .standard) {
+        let flag = "prompterIntroduced"
+        guard defaults.object(forKey: flag) != nil else { return }
+        defer { defaults.removeObject(forKey: flag) }
+        guard var model = PanelTabsModel.decode(defaults.string(forKey: SettingsKey.panelTabs) ?? "")
+        else { return }
+        model.liftInactiveIntoHidden()
+        guard model.isHidden("prompter") else { return }
+        model.setHidden("prompter", hidden: false)
+        defaults.set(model.encoded(), forKey: SettingsKey.panelTabs)
     }
 
     /// Every announcement's id — onboarding marks them all seen, since a fresh
@@ -654,7 +669,7 @@ struct PanelView: View {
                     if let module = card.enables, !moduleRuns(module) {
                         quietCardButton(t(.newsNotNow)) { markReleaseSeen(card) }
                         filledCardButton(t(.newsEnableNetwork)) { enableFromCard(module, card) }
-                    } else if let module = card.enables {
+                    } else if let module = card.enables, module == "network" {
                         // SPEC: docs/spec.md — "Network access", the release card that brings it.
                         quietCardButton(t(.newsDisableNetwork)) { disableFromCard(module, card) }
                         if model.networkFilter.state == .needsApproval {
@@ -789,7 +804,7 @@ struct PanelView: View {
     }
 
     private func moduleRuns(_ module: String) -> Bool {
-        let shown = Snapshot.active || moduleIsActive(module)
+        let shown = (Snapshot.active && module == "network") || moduleIsActive(module)
         return shown && (module != "network" || model.networkFilter.state.wantsOn)
     }
 
@@ -877,22 +892,15 @@ struct PanelView: View {
     /// snapshot it's forced on by `--feature-banner` so the design can be reviewed.
     private var pendingAnnouncement: FeatureAnnouncement? {
         if Snapshot.active {
-            // --feature-banner renders the first announcement, --feature-banner-tools
-            // the newest one, so either card can be reviewed on its own.
+            // --feature-banner renders the first announcement, --feature-banner-latest
+            // the newest one, --feature-banner-prompter the picture card.
             if CommandLine.arguments.contains("--feature-banner-latest") {
                 return Self.featureAnnouncements.last
-            }
-            if CommandLine.arguments.contains("--feature-banner-modules") {
-                return Self.featureAnnouncements.first { $0.id == "modules160" }
-            }
-            if CommandLine.arguments.contains("--feature-banner-tools") {
-                return Self.featureAnnouncements.first { $0.id == "tools150" }
             }
             if CommandLine.arguments.contains("--feature-banner-prompter") {
                 return Self.featureAnnouncements.first { $0.art == .prompter }
             }
             let wantsBanner = CommandLine.arguments.contains("--feature-banner")
-                || CommandLine.arguments.contains("--feature-banner-step2")
             return wantsBanner ? Self.featureAnnouncements.first : nil
         }
         // Nothing is announced until the wizard has been through: it asks the
@@ -905,7 +913,9 @@ struct PanelView: View {
         _ = (torrentFeatureSeen, toolsFeatureSeen, modulesFeatureSeen, prompterFeatureSeen)
         return Self.featureAnnouncements.first {
             !UserDefaults.standard.bool(forKey: "featureSeen.\($0.id)")
-                && ($0.art != nil || FeatureOffer.worthShowing($0.moduleKeys, active: activeOfferKeys))
+                && ($0.art != nil
+                    ? $0.moduleKeys.allSatisfy { moduleIsActive($0) }
+                    : FeatureOffer.worthShowing($0.moduleKeys, active: activeOfferKeys))
         }
     }
 
@@ -985,7 +995,7 @@ struct PanelView: View {
             HStack(spacing: 14) {
                 Spacer(minLength: 0)
                 quietCardButton(t(.newsDisableNetwork)) {
-                    ann.moduleKeys.forEach { setModuleHidden($0, true) }
+                    ann.moduleKeys.forEach { requestModuleOff($0) }
                     markSeen(ann)
                 }
                 filledGreenCardButton(t(.newsGotIt)) { markSeen(ann) }
@@ -1266,9 +1276,6 @@ struct PanelView: View {
     /// the engine is in place. The snapshot variant fakes mid-download so the
     /// state can be design-reviewed.
     private var bannerEngineProgress: String? {
-        if Snapshot.active, CommandLine.arguments.contains("--feature-banner-step2") {
-            return "\(t(.torrentGetting)) · 26 MB · 45%"
-        }
         switch model.torrent.installer.state {
         case .downloading(let p):
             return "\(t(.torrentGetting)) · \(Int(p * 100))%"

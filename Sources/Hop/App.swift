@@ -628,6 +628,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // An offer to switch on modules that are already on reads as if the app
         // had forgotten the user; it is retired before the panel can draw it.
+        PanelView.undoPrompterSeed()
         PanelView.retireSatisfiedAnnouncements()
 
         // Launch finished: the model is built, the crash-loop guard has passed and
