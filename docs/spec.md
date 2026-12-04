@@ -961,6 +961,16 @@ theme the space has not got: an uninstaller and an eyedropper are not what a
 wrench does. Only the DEFAULT moved. A panel already saved keeps the icon it
 has, and the icon picker is where anyone who wants another one gets it.
 
+**A module that leaves every space keeps its memory** (`lastPlacement` in the
+stored arrangement): the space and the index it last sat at are captured as it
+goes, so putting it back can restore the user's placement rather than append
+it at some default end. Memory is only ever written from a real position and
+only for a module that is off the spatial view entirely — one that hides
+keeps its actual place, and one that is on a space needs no memory. Explicit
+placement always wins: a drop or a move clears the entry, because the module
+is once again where the user put it. Restoration clamps into the space as it
+now is, and falls back to the first space when the remembered one is gone.
+
 Older versions spelled hidden differently: the module was parked in an
 "inactive" bucket off the spaces. That bucket is still decoded and
 `liftInactiveIntoHidden` puts its contents back on the first space as hidden —
