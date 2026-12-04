@@ -19,7 +19,7 @@ final class HotkeyDefaultSeedTests: XCTestCase {
 
     func testAFreshInstallIsSeededEmptySoNothingIsClaimed() {
         let defaults = makeDefaults()
-        XCTAssertTrue(HotkeyDefaultSeed.run(defaults: defaults, freshInstall: true, actions: actions))
+        XCTAssertEqual(HotkeyDefaultSeed.run(defaults: defaults, freshInstall: true, actions: actions), 2)
         XCTAssertEqual(defaults.string(forKey: "hotkey_timer"), "")
         XCTAssertEqual(defaults.string(forKey: "hotkey_awake"), "")
         XCTAssertNil(defaults.string(forKey: "hotkey_mute"), "an action with no factory combo needs no seed")
@@ -27,7 +27,7 @@ final class HotkeyDefaultSeedTests: XCTestCase {
 
     func testAnUpgradeFreezesTheCombosItEffectivelyHad() {
         let defaults = makeDefaults()
-        XCTAssertTrue(HotkeyDefaultSeed.run(defaults: defaults, freshInstall: false, actions: actions))
+        XCTAssertEqual(HotkeyDefaultSeed.run(defaults: defaults, freshInstall: false, actions: actions), 2)
         let expected = "\(ModuleCombo.control | ModuleCombo.option):17"
         XCTAssertEqual(defaults.string(forKey: "hotkey_timer"), expected)
     }
@@ -46,22 +46,40 @@ final class HotkeyDefaultSeedTests: XCTestCase {
         XCTAssertEqual(defaults.string(forKey: "hotkey_timer"), "")
     }
 
-    func testTheSeedRunsOnlyOnce() {
+    func testTheInstallClassIsCapturedOnlyOnce() {
+        // The wizard question is askable on the first launch alone; a later
+        // launch (wizard long done) must still seed by the original class.
         let defaults = makeDefaults()
-        XCTAssertTrue(HotkeyDefaultSeed.run(defaults: defaults, freshInstall: true, actions: actions))
+        HotkeyDefaultSeed.run(defaults: defaults, freshInstall: true, actions: actions)
         defaults.removeObject(forKey: "hotkey_timer")
-        XCTAssertFalse(HotkeyDefaultSeed.run(defaults: defaults, freshInstall: false, actions: actions))
-        XCTAssertNil(defaults.string(forKey: "hotkey_timer"), "a second run must not reseed anything")
+        XCTAssertEqual(HotkeyDefaultSeed.run(defaults: defaults, freshInstall: false, actions: actions), 1)
+        XCTAssertEqual(defaults.string(forKey: "hotkey_timer"), "",
+                       "a fresh install keeps the opt-in class even once the wizard is behind it")
     }
 
-    func testTheCatalogsSeededRoundTripsThroughTheManagerFormat() {
-        // The written storage string must parse back into the same combo the
-        // manager would have fallen back to.
-        let combo = ModuleCombo(keyCode: 17, modifiers: ModuleCombo.control | ModuleCombo.option)
-        let storage = "\(combo.modifiers):\(combo.keyCode)"
-        let parts = storage.split(separator: ":")
-        XCTAssertEqual(parts.count, 2)
-        XCTAssertEqual(UInt32(parts[0]), combo.modifiers)
-        XCTAssertEqual(UInt32(parts[1]), combo.keyCode)
+    func testAModuleAddedByALaterUpdateInheritsTheClass() {
+        let defaults = makeDefaults()
+        HotkeyDefaultSeed.run(defaults: defaults, freshInstall: true, actions: actions)
+        let added = ModuleAction(id: "open", storageKey: "hotkey_newmodule", hotKeyID: 50,
+                                 defaultCombo: ModuleCombo(keyCode: 5, modifiers: ModuleCombo.control | ModuleCombo.option))
+        XCTAssertEqual(HotkeyDefaultSeed.run(defaults: defaults, freshInstall: false, actions: actions + [added]), 1)
+        XCTAssertEqual(defaults.string(forKey: "hotkey_newmodule"), "",
+                       "a fresh install is never claimed for, not even by modules that did not exist yet")
+    }
+
+    func testAModuleAddedByALaterUpdateFreezesForAnUpgrade() {
+        let defaults = makeDefaults()
+        HotkeyDefaultSeed.run(defaults: defaults, freshInstall: false, actions: actions)
+        let added = ModuleAction(id: "open", storageKey: "hotkey_newmodule", hotKeyID: 50,
+                                 defaultCombo: ModuleCombo(keyCode: 5, modifiers: ModuleCombo.control | ModuleCombo.option))
+        HotkeyDefaultSeed.run(defaults: defaults, freshInstall: false, actions: actions + [added])
+        let expected = "\(ModuleCombo.control | ModuleCombo.option):5"
+        XCTAssertEqual(defaults.string(forKey: "hotkey_newmodule"), expected)
+    }
+
+    func testSeedingIsSteadyOnceEverythingIsWritten() {
+        let defaults = makeDefaults()
+        HotkeyDefaultSeed.run(defaults: defaults, freshInstall: true, actions: actions)
+        XCTAssertEqual(HotkeyDefaultSeed.run(defaults: defaults, freshInstall: true, actions: actions), 0)
     }
 }

@@ -7450,8 +7450,11 @@ its own database of known apps may do better on real software than it did here.
   asked for nineteen hotkeys should not have to give them back one by one. An
   update is frozen the combinations it effectively already had, so nothing
   changes hands underneath a user who was counting on them; keys the user had
-  already set or cleared are never rewritten either way. The seeding runs once,
-  marked by `hotkeyDefaultsMigrated`.
+  already set or cleared are never rewritten either way. The install's class is captured
+  once (`hotkeyDefaultsMigrated` — the wizard question is askable on the first
+  launch alone) and the seeding runs on every launch for keys still absent, so
+  a module added by a later update inherits the class instead of silently
+  claiming its factory combination.
 - Full cycle after EVERY change: `swift build` (0 warnings) →
   `swift test` → `--l10n-check` → `./scripts/build-app.sh --install`,
   check in both themes.

@@ -617,7 +617,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // frozen the combinations it already had. SPEC: docs/spec.md —
         // "Which combination may be claimed".
         if HotkeyDefaultSeed.run(defaults: defaults, freshInstall: wizardPending,
-                                 actions: ModuleCatalog.allActions) {
+                                 actions: ModuleCatalog.allActions) > 0 {
             HotkeyManager.shared.refreshModuleHotkeys()
         }
 
