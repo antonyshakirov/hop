@@ -690,3 +690,87 @@ final class PanelTabsTests: XCTestCase {
         XCTAssertTrue(model.hidden.isEmpty)
     }
 }
+
+// MARK: - Position memory (stage 2)
+
+final class PanelTabsPlacementMemoryTests: XCTestCase {
+
+    private func makeModel() -> PanelTabsModel {
+        PanelTabsModel(tabs: [
+            PanelTab(icon: "house", moduleKeys: ["clipboard"]),
+            PanelTab(icon: "clock", moduleKeys: ["todos"]),
+        ])
+    }
+
+    func testRemoveCapturesPlacement() {
+        var model = makeModel()
+        model.remove(module: "todos")
+        XCTAssertEqual(model.lastPlacement["todos"], ModulePlacement(tabID: model.tabs[1].id, index: 0))
+    }
+
+    func testRestorePutsModuleBackAtRememberedIndex() {
+        var model = makeModel()
+        let clockID = model.tabs[1].id
+        model.move(module: "tracker", toTab: clockID)   // todos, tracker
+        model.remove(module: "todos")                   // remembered index 0
+        XCTAssertTrue(model.restoreToRememberedPlacement(module: "todos"))
+        XCTAssertEqual(model.tabs[1].moduleKeys, ["todos", "tracker"])
+        XCTAssertNil(model.lastPlacement["todos"])
+    }
+
+    func testRestoreClampsIntoShrunkSpace() {
+        var model = makeModel()
+        model.move(module: "tracker", toTab: model.tabs[1].id)
+        model.reorder(module: "todos", inTab: model.tabs[1].id, to: 1)  // tracker, todos — index 1
+        model.remove(module: "todos")
+        model.remove(module: "tracker")                                 // space is now empty
+        XCTAssertTrue(model.restoreToRememberedPlacement(module: "todos"))
+        XCTAssertEqual(model.tabs[1].moduleKeys, ["todos"])             // clamped to 0, no crash
+    }
+
+    func testRestoreFallsBackToFirstSpaceWhenRememberedSpaceIsGone() {
+        var model = makeModel()
+        let clockID = model.tabs[1].id
+        model.remove(module: "todos")              // remembers clock space
+        model.deleteTab(clockID)                   // clock space dissolves
+        XCTAssertTrue(model.restoreToRememberedPlacement(module: "todos"))
+        XCTAssertTrue(model.tabs[0].moduleKeys.contains("todos"))
+    }
+
+    func testRestoreWithoutMemoryReturnsFalse() {
+        var model = makeModel()
+        XCTAssertFalse(model.restoreToRememberedPlacement(module: "color"))
+    }
+
+    func testExplicitMoveClearsMemory() {
+        var model = makeModel()
+        model.remove(module: "todos")
+        model.inactive.append("todos")   // back in the catalog, off the spatial view
+        model.move(module: "todos", toTab: model.tabs[0].id)
+        XCTAssertNil(model.lastPlacement["todos"])
+    }
+
+    func testMemoryRoundTripsThroughEncoding() {
+        var model = makeModel()
+        model.remove(module: "todos")
+        let decoded = PanelTabsModel.decode(model.encoded())
+        XCTAssertEqual(decoded?.lastPlacement, model.lastPlacement)
+    }
+
+    func testLegacyEncodingWithoutMemoryDecodes() {
+        // Models saved before lastPlacement existed must still load.
+        var model = makeModel()
+        model.remove(module: "todos")
+        let raw = model.encoded()
+        // Key order in encoded JSON is not stable, so strip the object
+        // whether it leads (trailing comma) or trails (leading comma).
+        var stripped = raw.replacingOccurrences(
+            of: "\"lastPlacement\":\\{[^}]*\\},", with: "", options: .regularExpression)
+        if stripped == raw {
+            stripped = raw.replacingOccurrences(
+                of: ",\"lastPlacement\":\\{[^}]*\\}", with: "", options: .regularExpression)
+        }
+        XCTAssertNotEqual(stripped, raw)
+        XCTAssertNotNil(PanelTabsModel.decode(stripped))
+    }
+}
