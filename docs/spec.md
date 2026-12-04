@@ -1611,23 +1611,18 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
 - Search: the search field appears when expanded (case-insensitive
   substring filter, clear button; collapsing resets the query). It reads the
   entry's head, which is all the history carries of a long body.
-- **Shift-hold opens the entry** (2026-12-03). Hovering a row and holding
-  shift for 0.4 s opens the entry itself rather than copying it: a file entry
-  opens its files (at most eight, the hover preview's cap — a copy of fifty
-  files must not open fifty windows), an image entry opens its stored PNG,
-  and a text entry that IS a bare http/https link opens in the browser. A
-  link inside prose is not a target — the whole entry must be the link, or
-  "see https://x" would fire when nobody aimed at it. Text that is an
-  existing absolute path opens that file. Colors and plain text have no
-  target and the gesture does nothing there. The row tints while shift is
-  held over an openable entry, so the hold is never a dead gesture; entries
-  whose files are gone never even tint. Releasing shift re-arms the gesture
-  without re-entering the row, and a shift-click on the row opens at once —
-  the impatient form of the same gesture. A focused search field disarms the
-  hold: typing capitals holds shift while the pointer rests over a row, and
-  that shift was never aimed at the entry. What an entry opens to is a pure
-  rule in HopCore (`ClipboardOpenTarget`) with tests; existence on disk is
-  the view's check.
+- **Shift-click opens the entry** (2026-12-03). A shift-click on a row opens
+  the entry itself rather than copying it: a file entry opens its files (at
+  most eight, the hover preview's cap — a copy of fifty files must not open
+  fifty windows), an image entry opens its stored PNG, and a text entry that
+  IS a bare http/https link opens in the browser. A link inside prose is not
+  a target — the whole entry must be the link, or "see https://x" would fire
+  when nobody aimed at it. Text that is an existing absolute path opens that
+  file. Colors and plain text have no target; a shift-click there copies as
+  any other click, and so does one on an entry whose files are gone — the
+  modifier never eats a click it cannot serve. What an entry opens to is a
+  pure rule in HopCore (`ClipboardOpenTarget`) with tests; existence on disk
+  is the view's check.
 - **Row preferences survive focus changes** (Anton, 2026-10-29). The storage
   limit and visible-row count are independent. Editing either and moving to
   the other commits the last typed number; the visible panel grows or shrinks

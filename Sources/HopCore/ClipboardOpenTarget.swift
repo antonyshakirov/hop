@@ -1,12 +1,12 @@
 import Foundation
 
-/// What "open" means for a clipboard entry when the user shift-hovers a row:
+/// What "open" means for a clipboard entry when the user shift-clicks a row:
 /// a file entry opens its files, an image entry opens the stored PNG, a text
 /// entry that IS a link opens in the browser, and one that is an existing
 /// absolute path opens that file. Everything else has no target — a colour or
-/// a paragraph of prose is not openable, so the gesture does nothing there.
+/// a paragraph of prose is not openable, and the click copies as usual.
 /// Pure and in HopCore so the rules are unit-tested without AppKit; the view
-/// owns the gesture and NSWorkspace.
+/// owns the click and NSWorkspace.
 public enum ClipboardOpenTarget: Equatable {
     case files([String])
     /// PNG file name in the images dir — the controller owns the location.

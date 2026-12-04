@@ -25,12 +25,6 @@ struct ClipboardView: View {
     @State private var expanded = false
     @State private var query = ""
     @State private var searchFocused = false
-    /// The row the pointer rests on, for the shift-hold open gesture.
-    @State private var watchedRowId: UUID?
-    /// The row shift is currently held over — it draws tinted, so the hold is
-    /// not a dead gesture for the 0.4 s before the entry opens.
-    @State private var shiftArmedId: UUID?
-    @State private var shiftWatch: Task<Void, Never>?
 
     // collapsed — the user-chosen number of rows (1...10, default 3);
     // expanded — up to 20, BUT with a height ceiling:
@@ -194,7 +188,6 @@ struct ClipboardView: View {
         .onDisappear {
             onSearchFocusChanged?(false)
             onExpandedChanged?(false)
-            stopShiftWatch()
         }
     }
 
@@ -202,9 +195,7 @@ struct ClipboardView: View {
         let isCopied = copiedId == item.id
         return HStack(spacing: 4) {
             Button {
-                // A shift-click is the impatient form of the shift-hold: same
-                // target, no wait. Without it a user who found the gesture
-                // would still copy the entry onto the pasteboard by reflex.
+                // SPEC: docs/spec.md — "Clipboard", shift-click opens the entry.
                 if NSEvent.modifierFlags.contains(.shift), isOpenable(item) {
                     open(item)
                     return
@@ -304,10 +295,8 @@ struct ClipboardView: View {
             .frame(height: 20)
         }
         .padding(.horizontal, 8)
-        .background(shiftArmedId == item.id ? Theme.chipBg : Theme.rowBg,
-                    in: RoundedRectangle(cornerRadius: 5))
+        .background(Theme.rowBg, in: RoundedRectangle(cornerRadius: 5))
         .contentShape(Rectangle())
-        .onHover { inside in updateRowHover(item, inside: inside) }
         .menuTargetOutline(5)
         // SPEC: docs/spec.md — "Clipboard", the row's right-click menu.
         .contextMenu {
@@ -365,73 +354,12 @@ struct ClipboardView: View {
         }
     }
 
-    // MARK: - Shift-hover open
+    // MARK: - Shift-click open
 
-    /// SPEC: docs/spec.md — "Clipboard", the shift-hold open gesture.
-    /// Entering a row arms the watch, leaving it disarms. Row order of the two
-    /// events is not guaranteed when the pointer crosses straight from one row
-    /// into the next, so the leave only cancels when it belongs to the watched
-    /// row.
-    private func updateRowHover(_ item: ClipboardController.Item, inside: Bool) {
-        guard !Snapshot.active else { return }
-        if inside {
-            watchedRowId = item.id
-            startShiftWatch(item)
-        } else if watchedRowId == item.id {
-            watchedRowId = nil
-            stopShiftWatch()
-        }
-    }
-
-    /// Polls the modifier flags while a row is hovered: a flagsChanged monitor
-    /// only fires for the app that owns the keyboard, and the panel does not
-    /// always. 50 ms for the seconds a hover lasts is nothing, and it can never
-    /// miss a press that happened between events.
-    private func startShiftWatch(_ item: ClipboardController.Item) {
-        stopShiftWatch()
-        guard isOpenable(item) else { return }
-        let armed = $shiftArmedId
-        // A binding reads LIVE state inside the loop — the struct value the
-        // task captured is stale the moment any redraw happens. It matters for
-        // the search field: typing capitals holds shift, and the pointer often
-        // rests over a row meanwhile, so a focused field must disarm the hold.
-        let searchFocused = $searchFocused
-        shiftWatch = Task { @MainActor in
-            var heldSince: Date?
-            var fired = false
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(50))
-                guard !Task.isCancelled else { return }
-                if NSEvent.modifierFlags.contains(.shift), !searchFocused.wrappedValue {
-                    armed.wrappedValue = item.id
-                    let now = Date()
-                    let since = heldSince ?? now
-                    heldSince = since
-                    if !fired, now.timeIntervalSince(since) >= 0.4 {
-                        fired = true
-                        armed.wrappedValue = nil
-                        open(item)
-                    }
-                } else {
-                    // releasing shift re-arms the gesture, so several entries
-                    // can be opened in one hover session without re-entering
-                    heldSince = nil
-                    fired = false
-                    armed.wrappedValue = nil
-                }
-            }
-        }
-    }
-
-    private func stopShiftWatch() {
-        shiftWatch?.cancel()
-        shiftWatch = nil
-        shiftArmedId = nil
-    }
-
-    /// What the gesture can open. Existence is checked here rather than at
-    /// fire time so a dead row never even tints: a file entry whose files are
-    /// all gone and a text path pointing nowhere have no target.
+    /// What a shift-click can open. Existence is checked here rather than at
+    /// click time so a click on a dead entry falls back to copying: a file
+    /// entry whose files are all gone and a text path pointing nowhere have
+    /// no target.
     private func isOpenable(_ item: ClipboardController.Item) -> Bool {
         switch ClipboardOpenTarget.target(for: item) {
         case .none:
