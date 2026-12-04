@@ -39,6 +39,10 @@ let package = Package(
             dependencies: ["HopCore"],
             swiftSettings: [.unsafeFlags(["-Osize"], .when(configuration: .release))]
         ),
+        // hopctl: the CLI client of the agent protocol — timer, todos, tracker
+        // and the generic verb surface, with validation that is the app's own
+        // parse. Only HopCore, so it builds in seconds and carries no UI.
+        .executableTarget(name: "hopctl", dependencies: ["HopCore"]),
         .testTarget(name: "HopCoreTests", dependencies: ["HopCore"], resources: [.copy("Fixtures")]),
         .testTarget(name: "HopUITests", dependencies: ["Hop", "HopAudioDSP", "HopPluginRuntime"], resources: [.copy("PluginFixtures")]),
         .testTarget(name: "HopHardwareTests", dependencies: ["HopHardwareKit"]),
