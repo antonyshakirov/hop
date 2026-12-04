@@ -2204,8 +2204,13 @@ struct PanelView: View {
         .gesture(chipDragGesture(key))
     }
 
+    // The "+" tile never disappears at the cap: it stays visible but inert and
+    // dimmed, and its tooltip explains the four-space limit — otherwise a fresh
+    // install (which seeds exactly maxTabs spaces) offers no hint that spaces can
+    // be added at all after one is deleted. (spec: The add-space tile)
     private var addColumnStub: some View {
-        Button {
+        let atCap = tabsModel.tabs.count >= PanelTabsModel.maxTabs
+        return Button {
             mutateTabs { $0.addTab(icon: firstUnusedIcon) }
         } label: {
             // A compact square tile aligned to the TOP of its slot: the HStack
@@ -2217,10 +2222,12 @@ struct PanelView: View {
                 .overlay(RoundedRectangle(cornerRadius: 8)
                     .stroke(Theme.divider, style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
                 .contentShape(Rectangle())
+                .opacity(atCap ? 0.35 : 1)
         }
         .buttonStyle(.plain)
         .hoverHighlight(8)
-        .help(t(.tabNew))
+        .disabled(atCap)
+        .help(t(atCap ? .tabMaxHint : .tabNew))
     }
 
     // MARK: - Table geometry + drag
@@ -4552,9 +4559,7 @@ struct PanelView: View {
             ForEach(Array(tabsModel.tabs.enumerated()), id: \.element.id) { index, tab in
                 tabColumn(tab, number: index + 1)
             }
-            if tabsModel.tabs.count < PanelTabsModel.maxTabs {
-                addColumnStub
-            }
+            addColumnStub
         }
         .coordinateSpace(name: Self.tableCoordinateSpace)
         .onPreferenceChange(ColumnFrameKey.self) { columnFrames = $0 }

@@ -1034,7 +1034,12 @@ of the old chip switcher still work in `--settings-section`: "timer" and
 ONE combined table, a single row of columns: the space columns in order, then a
 compact square "+" add-tab tile aligned to the TOP of its slot while under the
 space cap (it was a full-height dashed column before — the stretch was dropped;
-the revert is a one-liner noted in `addColumnStub`). Module chips (name,
+the revert is a one-liner noted in `addColumnStub`). At the cap the tile no
+longer disappears: it stays rendered but inert and dimmed to 35% opacity, and
+its tooltip switches from "new tab" to the cap explanation ("up to four tabs:
+delete one to add another") — a fresh install seeds exactly `maxTabs` spaces, so
+a vanishing tile left no trace that spaces could be added at all once one was
+deleted (2026-12-03). Module chips (name,
 lowercase) stack vertically in every column; a hand-rolled drag moves a chip
 between columns and within a column (`move`/`reorder`) — placement only, since
 the power button on the chip is the on/off control: the bare `power` glyph, green
