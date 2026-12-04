@@ -3120,6 +3120,20 @@ drawn list of programs with their verdicts rather than the window itself.
   icons with the name under each. Clicking an icon launches it. The model is
   `HopCore.AppShelf` / `AppShelves` with tests; the store is
   `app-shelves.json` beside the other module files.
+- **Files and folders park too** (2026-12-04): a shelf is no longer apps-only.
+  What a click does depends on what the thing is (`HopCore.ShelfDropRules`,
+  tested): an `.app` launches and heals by bundle id as before, a folder opens
+  in Finder, anything else opens with its default application — what a click
+  on the real thing would have done. A file dropped out of somewhere the
+  system cleans up (the temp folder, the caches, an already-resolved
+  `/private/var/folders` path) is COPIED into `Shelf Files/` beside the store
+  before it is parked — a shelf that referenced a temporary file would hold a
+  dead icon within days, and the copy carries a uuid prefix so two equally
+  named drops stay apart. Icons for non-apps come from Quick Look
+  (`QLThumbnailGenerator`), so a parked PDF reads as its first page rather
+  than a generic sheet; the workspace icon stands in until the thumbnail
+  answers, since Quick Look is asynchronous. The `+` picker accepts files and
+  folders of every kind now, not only applications.
 - **The ICON is drawn larger than its cell, optically** (Anton, 2026-08-28). An
   app icon is a rounded tile inside a transparent square, so at exactly cell
   size its visible edge stands in from the module's line while every label sits
