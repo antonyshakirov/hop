@@ -481,6 +481,22 @@ final class HardwareCoordinatorTests: XCTestCase {
         XCTAssertFalse(coordinator.handle(.init(.status), owner: owner).active)
     }
 
+    func testAForeignResetDuringTheLeaseIsReappliedBeforeTheMacSleeps() {
+        var time: Double = 1
+        let journal = Journal(), owner = UUID()
+        let backend = Backend(journal)
+        let coordinator = HardwareCoordinator(backend: backend, journal: journal, now: { time }, slept: { 0 })
+        _ = coordinator.handle(.init(.configure, configuration: .init(lid: true)), owner: owner)
+        XCTAssertTrue(coordinator.lidLeaseActive)
+        backend.sleep = false
+        time = 4; coordinator.tick()
+        XCTAssertTrue(backend.sleep)
+        XCTAssertTrue(coordinator.handle(.init(.renew), owner: owner).lid)
+        _ = coordinator.handle(.init(.stop), owner: owner)
+        XCTAssertFalse(backend.sleep)
+        XCTAssertFalse(coordinator.lidLeaseActive)
+    }
+
     func testARenewArrivingFirstAfterALongSleepDoesNotReviveTheLease() {
         var time: Double = 1, slept: Double = 0
         let journal = Journal(), owner = UUID()

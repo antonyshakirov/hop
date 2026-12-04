@@ -1216,6 +1216,14 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
   clock (more than 5 seconds since the lease began). A fan takeover still needs
   the 90-second heartbeat: when it lapses alongside a lid override, the fans
   return to automatic and the lid override stays (`HardwareCoordinatorTests`).
+  Another tool that resets SleepDisabled during a lid lease does not end it
+  (Anton, 2026-12-04: the bb autopilot reset it at night and the Mac idle-slept
+  2 seconds later). Every 3-second check reapplies the override, and while the
+  lease lives the service holds its own `PreventUserIdleSystemSleep` assertion
+  named "Hop closed lid", so idle sleep cannot win that gap. The app's Awake
+  assertion is a display assertion and stops holding the system once the lid
+  is closed. Other tools find that name in `pmset -g assertions` and leave
+  SleepDisabled alone while it is there.
   While a lease, fan takeover or Awake is active, the app holds a
   user-initiated activity that allows idle system sleep, so App Nap cannot
   delay the 20-second renewal with the lid closed and the display off

@@ -6,6 +6,9 @@ public enum HardwareIdentity {
     public static let devApplication = "com.antonshakirov.minimo.dev"
     public static let helperSuffix = ".hardware-helper"
     public static let releaseApplication = "com.antonshakirov.minimo"
+    /// Visible in `pmset -g assertions`; other tools look for it before touching SleepDisabled.
+    /// ASCII only: pmset prints non-ASCII characters as replacement bytes.
+    public static let lidAssertionName = "Hop closed lid"
     /// Shared directory used by every build before per-app journals; the release app keeps it.
     public static let legacyJournalPath = "/var/db/com.antonshakirov.hop-hardware"
 
