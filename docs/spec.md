@@ -7443,6 +7443,15 @@ its own database of known apps may do better on real software than it did here.
   key and does nothing is worse than no shortcut. The hotkeys page lists only
   what a key can reach: a switched-off module's row is not drawn, and the whole
   zones group goes with the windows module.
+  **The factory combinations are a suggestion, not a claim** (2026-12-04): a
+  fresh install is seeded explicit empty values for every action
+  (`HotkeyDefaultSeed`), so no combination is taken from the system or from
+  other apps until the user records one in the settings — a machine that never
+  asked for nineteen hotkeys should not have to give them back one by one. An
+  update is frozen the combinations it effectively already had, so nothing
+  changes hands underneath a user who was counting on them; keys the user had
+  already set or cleared are never rewritten either way. The seeding runs once,
+  marked by `hotkeyDefaultsMigrated`.
 - Full cycle after EVERY change: `swift build` (0 warnings) →
   `swift test` → `--l10n-check` → `./scripts/build-app.sh --install`,
   check in both themes.

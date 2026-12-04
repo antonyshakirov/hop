@@ -611,6 +611,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             defaults.set("grid", forKey: "windowsLayout")
         }
 
+        // The factory hotkeys are a suggestion, not a claim: a fresh install is
+        // seeded explicit empty values so nothing is taken from the system or
+        // other apps until the user records a key themselves; an update is
+        // frozen the combinations it already had. SPEC: docs/spec.md —
+        // "Which combination may be claimed".
+        if HotkeyDefaultSeed.run(defaults: defaults, freshInstall: wizardPending,
+                                 actions: ModuleCatalog.allActions) {
+            HotkeyManager.shared.refreshModuleHotkeys()
+        }
+
         // SPEC: docs/spec.md — "The donation banner": an updater's is due at once;
         // a fresh install's date is written when its wizard finishes.
         DonationBanner.stampForUpdater(defaults, onboardingDone: defaults.bool(forKey: "onboardingDone"), now: Date())
