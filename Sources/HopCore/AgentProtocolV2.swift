@@ -12,6 +12,10 @@ public struct AgentRequestV2 {
         case completeTodo(UUID)
         case deleteTodo(UUID)
         case audio(AgentAudioCommand)
+        case prompterScriptUpsert(title: String, text: String)
+        case prompterScriptDelete(title: String)
+        case prompterScriptShow(title: String)
+        case prompterPlay
     }
     public let id: UUID
     public let command: Command
@@ -63,6 +67,18 @@ public struct AgentRequestV2 {
         case "tracker.start":
             try fields(command, required: ["do", "task"])
             parsed = .legacy(.trackerStart(task: try string(command["task"], limit: 500)))
+        case "prompter.script.upsert":
+            try fields(command, required: ["do", "title"], optional: ["text"])
+            let title = try string(command["title"], limit: 500)
+            let text = try command["text"].map { try string($0, limit: 200_000, empty: true) } ?? ""
+            parsed = .prompterScriptUpsert(title: title, text: text)
+        case "prompter.script.delete", "prompter.script.show":
+            try fields(command, required: ["do", "title"])
+            let title = try string(command["title"], limit: 500)
+            parsed = verb == "prompter.script.delete" ? .prompterScriptDelete(title: title) : .prompterScriptShow(title: title)
+        case "prompter.play":
+            try fields(command, required: ["do"])
+            parsed = .prompterPlay
         default:
             parsed = .audio(try AgentAudioCommand.parse(command))
         }

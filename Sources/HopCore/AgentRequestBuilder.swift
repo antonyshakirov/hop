@@ -112,6 +112,36 @@ public enum HopctlCommand {
             guard sub == "start", let task = rest.dropFirst().first, !task.isEmpty
             else { throw ParseError.badArguments("tracker start wants the task") }
             return ["do": "tracker.start", "task": task]
+        case "prompter":
+            guard let sub = rest.first else { throw ParseError.badArguments("prompter wants upsert|delete|show|play") }
+            switch sub {
+            case "play": return ["do": "prompter.play"]
+            case "upsert":
+                var title: String?
+                var text = ""
+                var file: String?
+                var index = 1
+                while index < rest.count {
+                    let arg = rest[index]
+                    if arg == "--file", index + 1 < rest.count { file = rest[index + 1]; index += 1 }
+                    else if !arg.hasPrefix("--"), title == nil { title = arg }
+                    else if !arg.hasPrefix("--"), text.isEmpty { text = arg }
+                    else { throw ParseError.badArguments("prompter upsert: unexpected \(arg)") }
+                    index += 1
+                }
+                guard let title else { throw ParseError.badArguments("prompter upsert wants a title") }
+                if let file {
+                    guard let contents = try? String(contentsOfFile: (file as NSString).expandingTildeInPath, encoding: .utf8)
+                    else { throw ParseError.badArguments("prompter upsert: cannot read \(file)") }
+                    text = contents
+                }
+                return ["do": "prompter.script.upsert", "title": title, "text": text]
+            case "delete", "show":
+                guard let title = rest.dropFirst().first, !title.isEmpty
+                else { throw ParseError.badArguments("prompter \(sub) wants the title") }
+                return ["do": "prompter.script.\(sub)", "title": title]
+            default: throw ParseError.badArguments("prompter wants upsert|delete|show|play")
+            }
         case "do":
             guard let verb = rest.first, verb.contains(".") else { throw ParseError.badArguments("do wants <verb> [key=value …]") }
             var command: [String: Any] = ["do": verb]
