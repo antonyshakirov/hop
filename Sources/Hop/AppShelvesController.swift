@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import HopCore
+import QuickLookThumbnailing
 import UniformTypeIdentifiers
 import os
 
@@ -97,7 +98,7 @@ final class AppShelvesController: ObservableObject {
     /// can be found by looking at the module.
     func promptToAdd(to shelfID: UUID) {
         guard !demo else { return }
-        for url in FilePicker.open(multiple: true, types: [.application],
+        for url in FilePicker.open(.filesAndFolders, multiple: true, types: [],
                                    startIn: URL(fileURLWithPath: "/Applications")) { add(path: url.path, to: shelfID) }
     }
 
@@ -108,23 +109,44 @@ final class AppShelvesController: ObservableObject {
 
     // MARK: - Icons on a shelf
 
-    /// Adds whatever was dropped, as long as it is an app. A folder or a document
-    /// is ignored rather than parked as a dead icon.
+    /// Adds whatever was dropped: an app is parked as a launchable app, a
+    /// folder opens in Finder, anything else opens with its default application.
+    /// A file that lives somewhere the system cleans up — the temp folder, the
+    /// caches — is copied into the shelf's own storage first: a shelf that
+    /// referenced it would hold a dead icon within days.
     @discardableResult
     func add(path: String, to shelfID: UUID) -> Bool {
         guard var shelf = shelves[shelfID] else { return false }
-        let url = URL(fileURLWithPath: path)
-        guard url.pathExtension.lowercased() == "app" else { return false }
-        let bundle = Bundle(url: url)
-        let item = ShelfItem(
-            path: path,
-            bundleIdentifier: bundle?.bundleIdentifier,
-            name: FileManager.default.displayName(atPath: path)
-                .replacingOccurrences(of: ".app", with: ""))
+        let parked = volatileCopy(path)
+        let url = URL(fileURLWithPath: parked)
+        let bundle = url.pathExtension.lowercased() == "app" ? Bundle(url: url) : nil
+        var name = FileManager.default.displayName(atPath: parked)
+        if url.pathExtension.lowercased() == "app" { name = name.replacingOccurrences(of: ".app", with: "") }
+        let item = ShelfItem(path: parked, bundleIdentifier: bundle?.bundleIdentifier, name: name)
         guard shelf.add(item) else { return false }
         shelves[shelfID] = shelf
         save()
         return true
+    }
+
+    /// Copies a volatile file into the shelf storage and returns the copy's
+    /// path; anything already living somewhere durable is returned unchanged.
+    private func volatileCopy(_ path: String) -> String {
+        guard ShelfDropRules.isVolatile(path: path) else { return path }
+        let id = UUID()
+        let target = shelfFilesDirectory.appendingPathComponent(ShelfDropRules.copyName(for: path, id: id))
+        do {
+            try FileManager.default.createDirectory(at: shelfFilesDirectory, withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: URL(fileURLWithPath: path), to: target)
+            return target.path
+        } catch {
+            Self.log.error("shelf volatile copy failed: \(error.localizedDescription, privacy: .public)")
+            return path
+        }
+    }
+
+    private var shelfFilesDirectory: URL {
+        storeDir.appendingPathComponent("Shelf Files", isDirectory: true)
     }
 
     func remove(_ itemID: UUID, from shelfID: UUID) {
@@ -161,17 +183,45 @@ final class AppShelvesController: ObservableObject {
                 save()
             }
         }
-        let options = NSWorkspace.OpenConfiguration()
-        options.activates = true
-        NSWorkspace.shared.openApplication(at: url, configuration: options, completionHandler: nil)
+        if url.pathExtension.lowercased() == "app" {
+            let options = NSWorkspace.OpenConfiguration()
+            options.activates = true
+            NSWorkspace.shared.openApplication(at: url, configuration: options, completionHandler: nil)
+        } else {
+            // A document opens with its default application, a folder in
+            // Finder — both are what a click on the real file would do.
+            NSWorkspace.shared.open(url)
+        }
     }
 
-    /// The app's own icon, at the size the grid draws it.
+    /// The item's own look at the size the grid draws it: apps carry their
+    /// icon, everything else asks Quick Look for the thumbnail a Finder window
+    /// would show — a parked PDF reads as its first page, not as a generic
+    /// sheet. Quick Look answers asynchronously, so the workspace icon stands
+    /// in until the real thumbnail lands and redraws the grid.
     func icon(for item: ShelfItem) -> NSImage {
         if let cached = iconCache[item.path] { return cached }
         let icon = NSWorkspace.shared.icon(forFile: item.path)
         icon.size = NSSize(width: 44, height: 44)
         iconCache[item.path] = icon
+        if item.path.hasSuffix(".app") == false {
+            let path = item.path
+            let request = QLThumbnailGenerator.Request(
+                fileAt: URL(fileURLWithPath: path),
+                size: CGSize(width: 88, height: 88),
+                scale: 2,
+                representationTypes: .thumbnail)
+            QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { [weak self] thumbnail, _ in
+                guard let thumbnail else { return }
+                let image = thumbnail.nsImage
+                image.size = NSSize(width: 44, height: 44)
+                Task { @MainActor in
+                    guard self?.iconCache[path] !== image else { return }
+                    self?.iconCache[path] = image
+                    self?.objectWillChange.send()
+                }
+            }
+        }
         return icon
     }
 
