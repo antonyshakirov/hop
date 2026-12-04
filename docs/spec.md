@@ -979,6 +979,22 @@ reminder banners. The collectors are not SwiftUI views, so they listen for
 switched: the panel, the stored-module helpers, the end of onboarding, and once
 at launch after the migrations have run.
 
+## Secrets
+
+**A secret never appears in command text** (`SecretScrubbing`): `{{name}}`
+placeholders substitute into shell variable assignments — single-quoted with
+the shell's own escaping idiom, names validated as bare identifiers because a
+crafted name is itself an injection vector — never into the string a shell
+parses visibly, so `ps` and history stay clean. Output is scrubbed for every
+recognizable encoding of each handed-out secret: raw, base64, URL-encoded,
+JSON-escaped, longest first so a short secret never redacts the middle of a
+longer one. The mask names the key (`•••name•••`), because the user should
+know WHICH credential a command tried to leak without seeing any of it.
+Unknown placeholders stay written as-is — a visible failure beats a silently
+wrong command. Secrets shorter than four characters produce no scrub
+patterns: redacting "abc" would shred ordinary text, and a three-character
+secret is not a secret.
+
 The settings window is a 220pt sidebar and a page (`SettingsSidebar`,
 `SettingsSelection`). The sidebar lists the sections first — "general" (theme,
 language, launch, sounds, app icon, the `colored indicators` toggle for the
