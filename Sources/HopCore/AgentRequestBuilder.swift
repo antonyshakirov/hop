@@ -1,0 +1,140 @@
+import Foundation
+
+/// Builds protocol-2 request files the way a client agent is expected to write
+/// them: one command, a fresh UUID, a lifetime inside the 600-second ceiling,
+/// and the `client_agent_attestation` confirmation the trust model asks of a
+/// customer-approved desktop client — which is exactly what `hopctl` is. The
+/// builder is the CLI's only correctness surface: what it emits must round-trip
+/// through `AgentRequestV2.parse` unchanged, and the tests pin that.
+public enum AgentRequestBuilder {
+    public enum BuildError: Error, Equatable {
+        case unknownVerb(String)
+        case missingField(String)
+        case invalidField(String)
+    }
+
+    /// Builds the request data for a command object already shaped like the
+    /// schema's `command` value: `["do": verb, ...]`. The verb's own fields are
+    /// validated by round-tripping through the authoritative parser, so a
+    /// client-side mistake is reported before anything is written.
+    public static func build(command: [String: Any], id: UUID = UUID(), now: Date = Date(),
+                             lifetime: TimeInterval = 60) throws -> Data {
+        guard command["do"] is String else { throw BuildError.missingField("do") }
+        let iso = ISO8601DateFormatter()
+        let root: [String: Any] = [
+            "schemaVersion": 2,
+            "id": id.uuidString.lowercased(),
+            "createdAt": iso.string(from: now),
+            "expiresAt": iso.string(from: now.addingTimeInterval(lifetime)),
+            "confirmation": ["method": "client_agent_attestation", "confirmedAt": iso.string(from: now)],
+            "command": command,
+        ]
+        let data = try JSONSerialization.data(withJSONObject: root, options: [.sortedKeys])
+        // The parse is the proof: a request the app would reject never leaves
+        // the client, and the error code is the app's own.
+        _ = try AgentRequestV2.parse(data, now: now.addingTimeInterval(0.5))
+        return data
+    }
+}
+
+/// One CLI invocation reduced to the command it wants the app to perform, with
+/// the sugar verbs expanded to the same command shape the generic `do` verb
+/// takes. Pure and fully testable; the executable only wires it to the file
+/// system. Values of the generic form are typed the way JSON expects: `true`
+/// and `false` are booleans, numerals are numbers, everything else is a string.
+public enum HopctlCommand {
+    public enum ParseError: Error, Equatable, CustomStringConvertible {
+        case noVerb
+        case unknownVerb(String)
+        case badArguments(String)
+
+        public var description: String {
+            switch self {
+            case .noVerb: return "no verb: hopctl <timer|stopwatch|todo|tracker|do|state|capabilities|validate> …"
+            case .unknownVerb(let verb): return "unknown verb: \(verb)"
+            case .badArguments(let why): return why
+            }
+        }
+    }
+
+    /// The command object for the schema's `command` key, or nil for the
+    /// read-only verbs (state, capabilities) that write no request at all.
+    public static func command(arguments: [String]) throws -> [String: Any]? {
+        guard let head = arguments.first else { throw ParseError.noVerb }
+        let rest = Array(arguments.dropFirst())
+        switch head {
+        case "state", "capabilities":
+            return nil
+        case "timer":
+            guard let sub = rest.first else { throw ParseError.badArguments("timer wants start <seconds>|pause|reset") }
+            switch sub {
+            case "start":
+                guard let seconds = rest.dropFirst().first.flatMap(Int.init), seconds >= 1, seconds <= 86_400
+                else { throw ParseError.badArguments("timer start wants seconds in 1...86400") }
+                return ["do": "timer.start", "seconds": seconds]
+            case "pause": return ["do": "timer.pause"]
+            case "reset": return ["do": "timer.reset"]
+            default: throw ParseError.badArguments("timer wants start <seconds>|pause|reset")
+            }
+        case "stopwatch":
+            guard let sub = rest.first, ["start", "stop"].contains(sub) else { throw ParseError.badArguments("stopwatch wants start|stop") }
+            return ["do": "stopwatch.\(sub)"]
+        case "todo":
+            guard let sub = rest.first else { throw ParseError.badArguments("todo wants add <text>|complete <id>|delete <id>") }
+            switch sub {
+            case "add":
+                var text: String?
+                var note: String?
+                var important = false
+                var index = 1
+                while index < rest.count {
+                    let arg = rest[index]
+                    if arg == "--important" { important = true }
+                    else if arg == "--note", index + 1 < rest.count { note = rest[index + 1]; index += 1 }
+                    else if !arg.hasPrefix("--"), text == nil { text = arg }
+                    else { throw ParseError.badArguments("todo add: unexpected \(arg)") }
+                    index += 1
+                }
+                guard let text else { throw ParseError.badArguments("todo add wants the text") }
+                var command: [String: Any] = ["do": "todo.add", "text": text]
+                if let note { command["note"] = note }
+                if important { command["important"] = true }
+                return command
+            case "complete", "delete":
+                guard let id = rest.dropFirst().first, UUID(uuidString: id) != nil
+                else { throw ParseError.badArguments("todo \(sub) wants the task UUID from hopctl state") }
+                return ["do": "todo.\(sub)", "id": id.lowercased()]
+            default: throw ParseError.badArguments("todo wants add <text>|complete <id>|delete <id>")
+            }
+        case "tracker":
+            guard let sub = rest.first else { throw ParseError.badArguments("tracker wants start <task>|stop") }
+            if sub == "stop" { return ["do": "tracker.stop"] }
+            guard sub == "start", let task = rest.dropFirst().first, !task.isEmpty
+            else { throw ParseError.badArguments("tracker start wants the task") }
+            return ["do": "tracker.start", "task": task]
+        case "do":
+            guard let verb = rest.first, verb.contains(".") else { throw ParseError.badArguments("do wants <verb> [key=value …]") }
+            var command: [String: Any] = ["do": verb]
+            for pair in rest.dropFirst() {
+                guard let equal = pair.firstIndex(of: "=") else { throw ParseError.badArguments("do wants key=value pairs, got \(pair)") }
+                let key = String(pair.prefix(upTo: equal))
+                command[key] = typedValue(String(pair.suffix(from: pair.index(after: equal))))
+            }
+            return command
+        default:
+            throw ParseError.unknownVerb(head)
+        }
+    }
+
+    /// JSON typing for the generic form: booleans and integers and doubles as
+    /// numbers, anything else a string. Quoting in the shell decides nothing —
+    /// a numeric string for a numeric schema field is rejected by validation,
+    /// which is what `validate` is for.
+    public static func typedValue(_ raw: String) -> Any {
+        if raw == "true" { return true }
+        if raw == "false" { return false }
+        if let integer = Int(raw), String(integer) == raw { return integer }
+        if let double = Double(raw), raw.contains("."), double.isFinite { return double }
+        return raw
+    }
+}
