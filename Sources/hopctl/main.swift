@@ -35,7 +35,9 @@ struct CLI {
                 guard index < arguments.count else { throw HopctlCommand.ParseError.badArguments("--dir wants a path") }
                 cli.directoryOverride = arguments[index]
             default:
-                if arg.hasPrefix("--") { throw HopctlCommand.ParseError.badArguments("unknown flag \(arg)") }
+                // Flags the top level does not know belong to the verb — the
+                // prompter's --file, the converter's --format and friends —
+                // so they pass through in order rather than dying here.
                 cli.positional.append(arg)
             }
             index += 1

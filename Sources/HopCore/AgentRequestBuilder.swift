@@ -142,6 +142,42 @@ public enum HopctlCommand {
                 return ["do": "prompter.script.\(sub)", "title": title]
             default: throw ParseError.badArguments("prompter wants upsert|delete|show|play")
             }
+        case "convert":
+            // hopctl convert image <path…> [--format png] [--scale 1.0] [--quality 0.85] [--out dir]
+            guard rest.first == "image" else { throw ParseError.badArguments("convert wants image <path…> — the one kind the agent surface covers") }
+            var paths: [String] = []
+            var format: String?
+            var scale: String?
+            var quality: String?
+            var out: String?
+            let tail = Array(rest.dropFirst())
+            var cursor = 0
+            while cursor < tail.count {
+                let arg = tail[cursor]
+                switch arg {
+                case "--format" where cursor + 1 < tail.count: format = tail[cursor + 1]; cursor += 1
+                case "--scale" where cursor + 1 < tail.count: scale = tail[cursor + 1]; cursor += 1
+                case "--quality" where cursor + 1 < tail.count: quality = tail[cursor + 1]; cursor += 1
+                case "--out" where cursor + 1 < tail.count: out = tail[cursor + 1]; cursor += 1
+                case let flag where flag.hasPrefix("--"):
+                    throw ParseError.badArguments("convert image: unknown flag \(flag)")
+                default: paths.append((arg as NSString).expandingTildeInPath)
+                }
+                cursor += 1
+            }
+            guard !paths.isEmpty else { throw ParseError.badArguments("convert image wants at least one path") }
+            var command: [String: Any] = ["do": "convert.image", "paths": paths]
+            if let format { command["format"] = format }
+            if let scale {
+                guard let value = Double(scale) else { throw ParseError.badArguments("--scale wants a number") }
+                command["scale"] = value
+            }
+            if let quality {
+                guard let value = Double(quality) else { throw ParseError.badArguments("--quality wants a number") }
+                command["quality"] = value
+            }
+            if let out { command["out"] = (out as NSString).expandingTildeInPath }
+            return command
         case "do":
             guard let verb = rest.first, verb.contains(".") else { throw ParseError.badArguments("do wants <verb> [key=value …]") }
             var command: [String: Any] = ["do": verb]
