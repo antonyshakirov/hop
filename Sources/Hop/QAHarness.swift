@@ -120,8 +120,29 @@ enum QAHarness {
         guard let window = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }),
               let content = window.contentView
         else { return .rejected("no_visible_window") }
-        guard let rep = content.bitmapImageRepForCachingDisplay(in: content.bounds) else { return .rejected("capture_failed") }
-        content.cacheDisplay(in: content.bounds, to: rep)
+        let scale = window.backingScaleFactor
+        let pixelsWide = Int((content.bounds.width * scale).rounded(.up))
+        let pixelsHigh = Int((content.bounds.height * scale).rounded(.up))
+        guard pixelsWide > 0, pixelsHigh > 0,
+              let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pixelsWide, pixelsHigh: pixelsHigh,
+                                         bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                         colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
+        else { return .rejected("capture_failed") }
+        rep.size = content.bounds.size
+        if content.layer == nil {
+            // Cell-backed views draw straight into the bitmap.
+            content.cacheDisplay(in: content.bounds, to: rep)
+        } else {
+            // Layer-backed — every SwiftUI window is: cacheDisplay renders
+            // nothing, so the layer tree goes into the bitmap's context by
+            // hand, scaled to the backing store.
+            guard let graphics = NSGraphicsContext(bitmapImageRep: rep) else { return .rejected("capture_failed") }
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = graphics
+            graphics.cgContext.scaleBy(x: scale, y: scale)
+            content.layer?.render(in: graphics.cgContext)
+            NSGraphicsContext.restoreGraphicsState()
+        }
         guard let png = rep.representation(using: .png, properties: [:]) else { return .rejected("capture_failed") }
         let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
         do {
