@@ -21,6 +21,11 @@ public struct AgentRequestV2 {
         case secretDelete(name: String)
         case secretList
         case secretGet(name: String, session: String)
+        case qaState
+        case qaOpen
+        case qaPress(control: String)
+        case qaDrag(module: String, tab: Int, index: Int)
+        case qaCapture(path: String)
     }
     public let id: UUID
     public let command: Command
@@ -103,6 +108,25 @@ public struct AgentRequestV2 {
             let quality = try decimal(command["quality"], range: 0.1...1.0, fallback: 0.85)
             let out = try command["out"].map { try string($0, limit: 1024) }
             parsed = .convertImage(paths: paths, format: format, scale: scale, quality: quality, out: out)
+        case "qa.state":
+            try fields(command, required: ["do"])
+            parsed = .qaState
+        case "qa.open":
+            try fields(command, required: ["do"])
+            parsed = .qaOpen
+        case "qa.press":
+            try fields(command, required: ["do", "control"])
+            parsed = .qaPress(control: try string(command["control"], limit: 128))
+        case "qa.drag":
+            try fields(command, required: ["do", "module", "tab", "index"])
+            let module = try string(command["module"], limit: 64)
+            guard let tab = integer(command["tab"], range: 0...30),
+                  let index = integer(command["index"], range: 0...200)
+            else { throw AgentProtocolError("invalid_drag_target") }
+            parsed = .qaDrag(module: module, tab: tab, index: index)
+        case "qa.capture":
+            try fields(command, required: ["do", "path"])
+            parsed = .qaCapture(path: try string(command["path"], limit: 1024))
         case "secret.set":
             try fields(command, required: ["do", "name", "value"], optional: ["lifetimeHours"])
             let name = try string(command["name"], limit: 64)

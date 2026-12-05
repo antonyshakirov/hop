@@ -74,6 +74,30 @@ extension AgentBridge {
             var converted = AgentResultV2.applied()
             converted.entityIDs = written
             return converted
+        case .qaState:
+            guard QAHarness.enabled else { return .rejected("qa_unavailable") }
+            var stated = AgentResultV2(status: "applied", code: "qa_state", entityIDs: [])
+            // The dump rides in the result file itself: entityIDs is a list
+            // of strings, so the state JSON goes in as one encoded entry —
+            // the protocol's fixed shape stays untouched.
+            if let data = try? JSONSerialization.data(withJSONObject: QAHarness.state(), options: [.sortedKeys]),
+               let text = String(data: data, encoding: .utf8) {
+                stated.entityIDs = [text]
+            }
+            return stated
+        case .qaOpen:
+            guard QAHarness.enabled else { return .rejected("qa_unavailable") }
+            onOpenPanel?()
+            return .applied()
+        case .qaPress(let control):
+            guard QAHarness.enabled else { return .rejected("qa_unavailable") }
+            return QAHarness.press(control, on: model)
+        case .qaDrag(let module, let tab, let index):
+            guard QAHarness.enabled else { return .rejected("qa_unavailable") }
+            return QAHarness.drag(module: module, tab: tab, index: index)
+        case .qaCapture(let path):
+            guard QAHarness.enabled else { return .rejected("qa_unavailable") }
+            return QAHarness.capture(to: path)
         case .secretSet(let name, let value, let lifetimeHours):
             do {
                 try SecretStore().set(name: name, value: value, lifetimeHours: lifetimeHours)

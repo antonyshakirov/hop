@@ -178,6 +178,26 @@ public enum HopctlCommand {
             }
             if let out { command["out"] = (out as NSString).expandingTildeInPath }
             return command
+        case "qa":
+            guard let sub = rest.first else { throw ParseError.badArguments("qa wants state|open|press <control>|drag <module> <tab> <index>|capture <path>") }
+            switch sub {
+            case "state": return ["do": "qa.state"]
+            case "open": return ["do": "qa.open"]
+            case "press":
+                guard let control = rest.dropFirst().first, !control.isEmpty
+                else { throw ParseError.badArguments("qa press wants the control id") }
+                return ["do": "qa.press", "control": control]
+            case "drag":
+                let tail = Array(rest.dropFirst())
+                guard tail.count == 3, let tab = Int(tail[1]), let index = Int(tail[2])
+                else { throw ParseError.badArguments("qa drag wants <module> <tab> <index>") }
+                return ["do": "qa.drag", "module": tail[0], "tab": tab, "index": index]
+            case "capture":
+                guard let path = rest.dropFirst().first, !path.isEmpty
+                else { throw ParseError.badArguments("qa capture wants the output path") }
+                return ["do": "qa.capture", "path": (path as NSString).expandingTildeInPath]
+            default: throw ParseError.badArguments("qa wants state|open|press|drag|capture")
+            }
         case "secret":
             guard let sub = rest.first else { throw ParseError.badArguments("secret wants set|get|list|delete") }
             switch sub {

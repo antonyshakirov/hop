@@ -225,3 +225,52 @@ final class AgentConvertBuilderTests: XCTestCase {
             command: ["do": "convert.image", "paths": []], id: UUID()))
     }
 }
+
+// MARK: - qa verbs (stage 0)
+
+final class AgentQAVerbTests: XCTestCase {
+
+    private func build(_ arguments: [String]) throws -> [String: Any] {
+        try XCTUnwrap(HopctlCommand.command(arguments: arguments))
+    }
+
+    func testQAStateRoundTrips() throws {
+        let command = try build(["qa", "state"])
+        XCTAssertEqual(command["do"] as? String, "qa.state")
+        let data = try AgentRequestBuilder.build(command: command, id: UUID())
+        let parsed = try AgentRequestV2.parse(data, now: Date())
+        guard case .qaState = parsed.command else { return XCTFail("wrong command") }
+    }
+
+    func testQAPressCarriesControl() throws {
+        let command = try build(["qa", "press", "timer.preset.25"])
+        let data = try AgentRequestBuilder.build(command: command, id: UUID())
+        let parsed = try AgentRequestV2.parse(data, now: Date())
+        guard case .qaPress(let control) = parsed.command else { return XCTFail() }
+        XCTAssertEqual(control, "timer.preset.25")
+    }
+
+    func testQADragParsesCoordinates() throws {
+        let command = try build(["qa", "drag", "clipboard", "2", "3"])
+        let data = try AgentRequestBuilder.build(command: command, id: UUID())
+        let parsed = try AgentRequestV2.parse(data, now: Date())
+        guard case .qaDrag(let module, let tab, let index) = parsed.command else { return XCTFail() }
+        XCTAssertEqual(module, "clipboard")
+        XCTAssertEqual(tab, 2)
+        XCTAssertEqual(index, 3)
+    }
+
+    func testQADragRejectsBadCoordinates() {
+        XCTAssertThrowsError(try AgentRequestBuilder.build(
+            command: ["do": "qa.drag", "module": "timer", "tab": -1, "index": 0], id: UUID()))
+    }
+
+    func testQACaptureExpandsPath() throws {
+        let command = try build(["qa", "capture", "~/shots/panel.png"])
+        XCTAssertEqual(command["path"] as? String, NSHomeDirectory() + "/shots/panel.png")
+    }
+
+    func testQAPressWantsAControl() {
+        XCTAssertThrowsError(try HopctlCommand.command(arguments: ["qa", "press"]))
+    }
+}
