@@ -2047,7 +2047,10 @@ struct PanelView: View {
         let headerDragging = dragHeaderTab == tab.id
         return VStack(spacing: 8) {
             tabColumnHeader(tab, number: number)
-            columnChips(keys: tab.moduleKeys, columnID: tab.id.uuidString)
+            // Visible-only columns (the Android pattern): a hidden module keeps
+            // its place in the model but takes no slot on screen — it waits in
+            // the catalog tray below, and re-enabling returns it exactly here.
+            columnChips(keys: tabsModel.visibleKeys(inTab: tab.id), columnID: tab.id.uuidString)
         }
         .frame(maxWidth: .infinity, alignment: .top)
         .padding(6)
@@ -2259,7 +2262,7 @@ struct PanelView: View {
 
     private func columnKeys(_ columnID: String) -> [String] {
         guard let uuid = UUID(uuidString: columnID) else { return [] }
-        return tabsModel.tabs.first { $0.id == uuid }?.moduleKeys ?? []
+        return tabsModel.visibleKeys(inTab: uuid)
     }
 
     /// Insert index for `key` dropped at `point` in `columnID`, ignoring `key`
@@ -2294,7 +2297,12 @@ struct PanelView: View {
 
     private func applyChipDrop(key: String, to columnID: String?, at point: CGPoint) {
         guard let columnID, let uuid = UUID(uuidString: columnID) else { return }
-        placeModule(key, onTab: uuid, at: insertIndex(for: key, in: columnID, at: point))
+        // The index the geometry resolves counts only the chips on screen, and
+        // hidden modules hold no screen slot — the model maps it back.
+        mutateTabs {
+            $0.applyDropAtVisibleIndex(module: key, toTab: uuid,
+                                       visibleIndex: insertIndex(for: key, in: columnID, at: point))
+        }
     }
 
     /// The line reads the same `insertIndex` the drop commits, so they agree.
@@ -4538,15 +4546,16 @@ struct PanelView: View {
         }
     }
 
-    /// The panel layout as one table: a single row of columns — the "inactive"
-    /// storage column first, then a column per space, then the "+" add-tab tile.
-    /// Module chips are dragged between and within columns and into/out of the
-    /// inactive column (that IS the visibility control — no on/off toggles), with
-    /// a live insertion indicator; a column header is dragged to reorder spaces
-    /// (its own vertical indicator); the "+" tile adds one. An airy caption under
-    /// the table explains inactive and the drag affordances. The icon picker opens
-    /// in a popover under each header; the delete confirmation floats over the
-    /// table as a scrim + card (neither reflows the columns).
+    /// The panel layout as one table, on the Android pattern: visible-only
+    /// columns on top — one per space, then the "+" add-tab tile — and the
+    /// categorized catalog tray below. Chips drag between and within columns
+    /// with a live insertion indicator; a column header drags to reorder
+    /// spaces; the power button on a chip sends the module to the tray (it
+    /// keeps its place in the model, so re-enabling returns it exactly here),
+    /// and tapping a tray row's switch places it back — through position
+    /// memory when the module has one. The icon picker opens in a popover
+    /// under each header; the delete confirmations float over the table as a
+    /// scrim + card (neither reflows the columns).
     private var modulesTable: some View {
         HStack(alignment: .top, spacing: 10) {
             ForEach(Array(tabsModel.tabs.enumerated()), id: \.element.id) { index, tab in
@@ -4611,6 +4620,8 @@ struct PanelView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
+            catalogTray
+
             appShelvesSettings
 
             SettingsCard {
@@ -4619,6 +4630,91 @@ struct PanelView: View {
             .padding(.top, 8)
         }
         .onDisappear { resetLayoutDrag() }
+    }
+
+    /// The categorized catalog tray (the Android pattern's lower half): every
+    /// module currently OFF, grouped the way the settings sidebar groups them,
+    /// one tap on the switch to bring it back. On modules never draw here, so
+    /// the tray is the complete answer to "where did it go" — a module is
+    /// either in a column above or in the tray below, never in neither.
+    /// Hidden in the onboarding's layout table: there every module starts on.
+    @ViewBuilder private var catalogTray: some View {
+        if !layoutTableOnly {
+            let groups = trayGroups()
+            if !groups.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(t(.catalogTrayTitle))
+                        .font(Theme.mono(10, weight: .semibold))
+                        .foregroundStyle(Theme.textTertiary)
+                        .padding(.top, 6)
+                    ModuleCatalogRows(
+                        lang: lang,
+                        groups: groups,
+                        isOn: { _ in false },   // the tray only holds off modules
+                        setOn: { key, on in if on { enableFromTray(key) } },
+                        hotkeyText: { key in
+                            ModuleCatalog.open(key).flatMap { hotkeys.combo(for: $0)?.display }
+                        },
+                        hotkeyClaimed: { key in
+                            ModuleCatalog.open(key).map { hotkeys.combo(for: $0) != nil } ?? false
+                        },
+                        toggleHotkey: { key in
+                            guard let action = ModuleCatalog.open(key) else { return }
+                            if hotkeys.combo(for: action) != nil {
+                                hotkeys.disable(action)
+                            } else {
+                                hotkeys.reset(action)
+                            }
+                        },
+                        preview: { _ in nil },
+                        extraTitle: { key in
+                            AppShelves.shelfID(fromModuleKey: key) != nil ? moduleTitle(key) : nil
+                        },
+                        extraBlurb: { key in
+                            AppShelves.shelfID(fromModuleKey: key) != nil ? t(.purposeApps) : nil
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    /// The tray's groups: the settings grouping, minus every module that is
+    /// on — a group with nothing off collapses, and the whole tray hides
+    /// when everything is on (nothing to add back).
+    private func trayGroups() -> [(id: String, title: String, modules: [String])] {
+        var groups = ModuleCatalog.settingsGroups(in: Self.storedModuleOrder()).compactMap {
+            group -> (id: String, title: String, modules: [String])? in
+            let off = group.modules.filter { !moduleIsActive($0) }
+            guard !off.isEmpty else { return nil }
+            return (id: group.id, title: SettingsSidebar.groupTitle(group.id, lang: lang), modules: off)
+        }
+        // Shelves are their own row type: not catalog modules, but they hide
+        // the same way, and a hidden shelf must be findable somewhere.
+        let hiddenShelves = tabsModel.tabs.flatMap(\.moduleKeys).filter {
+            AppShelves.shelfID(fromModuleKey: $0) != nil && tabsModel.isHidden($0)
+        }
+        if !hiddenShelves.isEmpty {
+            groups.append((id: "shelves", title: t(.appsLabel), modules: hiddenShelves))
+        }
+        return groups
+    }
+
+    /// Tap-to-add from the tray: a hidden module simply turns back on in the
+    /// place it never left; one that is off the spaces entirely goes through
+    /// position memory first, the end of the first space as the fallback.
+    private func enableFromTray(_ key: String) {
+        if tabsModel.tabID(containing: key) != nil {
+            setModuleHidden(key, false)
+        } else {
+            mutateTabs {
+                $0.placeRestoringMemory(module: key)
+                $0.setHidden(key, hidden: false)
+            }
+            HotkeyManager.shared.refreshModuleHotkeys()
+            ModuleActivation.announceChange()
+            askForTheScreenIfNeeded([key])
+        }
     }
 
     private func resetLayoutDrag() {
