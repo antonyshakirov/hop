@@ -178,6 +178,62 @@ public enum HopctlCommand {
             }
             if let out { command["out"] = (out as NSString).expandingTildeInPath }
             return command
+        case "secret":
+            guard let sub = rest.first else { throw ParseError.badArguments("secret wants set|get|list|delete") }
+            switch sub {
+            case "set":
+                // hopctl secret set <name> [--lifetime hours] [--value v]
+                // The value should come on stdin rather than argv — anything
+                // in argv is visible to every process on the machine.
+                var name: String?
+                var lifetime: String?
+                var value: String?
+                var index = 1
+                while index < rest.count {
+                    let arg = rest[index]
+                    if arg == "--lifetime", index + 1 < rest.count { lifetime = rest[index + 1]; index += 1 }
+                    else if arg == "--value", index + 1 < rest.count { value = rest[index + 1]; index += 1 }
+                    else if !arg.hasPrefix("--"), name == nil { name = arg }
+                    else { throw ParseError.badArguments("secret set: unexpected \(arg)") }
+                    index += 1
+                }
+                guard let name else { throw ParseError.badArguments("secret set wants a name") }
+                var secretValue = value
+                if secretValue == nil, let data = try? Data(contentsOf: URL(fileURLWithPath: "/dev/stdin")),
+                   let text = String(data: data, encoding: .utf8) {
+                    secretValue = text.trimmingCharacters(in: .newlines)
+                }
+                guard let secretValue, !secretValue.isEmpty
+                else { throw ParseError.badArguments("secret set wants the value on stdin or --value") }
+                var command: [String: Any] = ["do": "secret.set", "name": name, "value": secretValue]
+                if let lifetime {
+                    guard let hours = Double(lifetime) else { throw ParseError.badArguments("--lifetime wants hours") }
+                    command["lifetimeHours"] = hours
+                }
+                return command
+            case "list":
+                return ["do": "secret.list"]
+            case "delete":
+                guard let name = rest.dropFirst().first, !name.isEmpty
+                else { throw ParseError.badArguments("secret delete wants the name") }
+                return ["do": "secret.delete", "name": name]
+            case "get":
+                var name: String?
+                var session: String?
+                var index = 1
+                while index < rest.count {
+                    let arg = rest[index]
+                    if arg == "--session", index + 1 < rest.count { session = rest[index + 1]; index += 1 }
+                    else if !arg.hasPrefix("--"), name == nil { name = arg }
+                    else { throw ParseError.badArguments("secret get: unexpected \(arg)") }
+                    index += 1
+                }
+                guard let name else { throw ParseError.badArguments("secret get wants a name") }
+                var command: [String: Any] = ["do": "secret.get", "name": name]
+                command["session"] = session ?? "cli"
+                return command
+            default: throw ParseError.badArguments("secret wants set|get|list|delete")
+            }
         case "do":
             guard let verb = rest.first, verb.contains(".") else { throw ParseError.badArguments("do wants <verb> [key=value …]") }
             var command: [String: Any] = ["do": verb]

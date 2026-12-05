@@ -8726,3 +8726,18 @@ Hop2.5.3 follows [Plugin SDK v1](plugins/sdk-v1.md). Plugins are off on installa
 
 Output files land next to their source unless `--out` redirects them, name collisions resolve by numeric suffix, and failures are isolated per file — one unreadable input never blocks the rest of the batch.
 The result carries the written paths in `entityIDs` so the calling agent can open or chain them without re-scanning the filesystem.
+
+## Secrets broker
+
+Keys live in the login keychain (`SecretStore`), one generic-password item per name, the value blob carrying its own expiry so lifetimes cannot drift from the secret.
+Names are the discovery surface: `secret.list` returns names only and there is no values variant by construction.
+Expired keys read as absent and delete themselves lazily.
+
+`secret.get` is the one operation that releases a value, and it is gated per key per session.
+The approval broker is pure logic: grants bind one key to one session for one hour, pending requests time out to denial after sixty seconds, and silence is never consent — a late approval click cannot resurrect a timed-out request.
+The prompt itself is a single alert in the app with a countdown; deny, close, and timeout are the same answer.
+No usage log exists anywhere: when a key was used is itself sensitive metadata.
+
+`hopctl mcp` is the same binary serving MCP over stdio, exposing the verb surface as tools.
+One server process is one approval session — the session id is random per launch, so a grant dies with the client that earned it.
+Substitution into shell variables and output scrubbing (raw, base64, URL-encoded, JSON-escaped forms) ship as the pure `SecretScrubbing` library the client side applies; the broker's job ends at releasing approved values.

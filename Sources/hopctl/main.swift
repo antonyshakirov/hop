@@ -115,6 +115,12 @@ if positional.first == "validate" {
     guard !positional.isEmpty else { fail("invalid_invocation", "validate wants the command to check, e.g. hopctl validate timer start 300") }
 }
 
+if positional.first == "mcp" {
+    // Long-lived stdio server owned by the MCP client. Everything it does
+    // is verbs through the same protocol — there is no second power path.
+    _ = runMCPServer(directory: directory)
+}
+
 if positional.first == "capabilities" {
     guard let data = try? Data(contentsOf: directory.appendingPathComponent("agent-capabilities.json")),
           let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]

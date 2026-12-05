@@ -74,6 +74,21 @@ extension AgentBridge {
             var converted = AgentResultV2.applied()
             converted.entityIDs = written
             return converted
+        case .secretSet(let name, let value, let lifetimeHours):
+            do {
+                try SecretStore().set(name: name, value: value, lifetimeHours: lifetimeHours)
+                return .applied()
+            } catch { return .rejected("secret_write_failed") }
+        case .secretDelete(let name):
+            do {
+                return try SecretStore().delete(name: name) ? .applied() : .noChange()
+            } catch { return .rejected("secret_delete_failed") }
+        case .secretList:
+            var listed = AgentResultV2.applied()
+            listed.entityIDs = SecretStore().list()
+            return listed
+        case .secretGet(let name, let session):
+            return performSecretGet(name: name, session: session)
         case .completeTodo(let id):
             guard let item = model.todos.list.items.first(where: { $0.id == id }) else { return .rejected("todo_not_found") }
             if item.done { return .noChange() }

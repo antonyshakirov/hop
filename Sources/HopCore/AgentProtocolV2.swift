@@ -17,6 +17,10 @@ public struct AgentRequestV2 {
         case prompterScriptShow(title: String)
         case prompterPlay
         case convertImage(paths: [String], format: String, scale: Double, quality: Double, out: String?)
+        case secretSet(name: String, value: String, lifetimeHours: Double?)
+        case secretDelete(name: String)
+        case secretList
+        case secretGet(name: String, session: String)
     }
     public let id: UUID
     public let command: Command
@@ -99,6 +103,33 @@ public struct AgentRequestV2 {
             let quality = try decimal(command["quality"], range: 0.1...1.0, fallback: 0.85)
             let out = try command["out"].map { try string($0, limit: 1024) }
             parsed = .convertImage(paths: paths, format: format, scale: scale, quality: quality, out: out)
+        case "secret.set":
+            try fields(command, required: ["do", "name", "value"], optional: ["lifetimeHours"])
+            let name = try string(command["name"], limit: 64)
+            guard SecretStore.validName(name) else { throw AgentProtocolError("invalid_secret_name") }
+            let value = try string(command["value"], limit: 8192)
+            var lifetime: Double? = nil
+            if let raw = command["lifetimeHours"] {
+                guard let number = raw as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+                      number.doubleValue.isFinite, (0.25...8760).contains(number.doubleValue)
+                else { throw AgentProtocolError("invalid_lifetime") }
+                lifetime = number.doubleValue
+            }
+            parsed = .secretSet(name: name, value: value, lifetimeHours: lifetime)
+        case "secret.delete":
+            try fields(command, required: ["do", "name"])
+            let name = try string(command["name"], limit: 64)
+            guard SecretStore.validName(name) else { throw AgentProtocolError("invalid_secret_name") }
+            parsed = .secretDelete(name: name)
+        case "secret.list":
+            try fields(command, required: ["do"])
+            parsed = .secretList
+        case "secret.get":
+            try fields(command, required: ["do", "name", "session"])
+            let name = try string(command["name"], limit: 64)
+            guard SecretStore.validName(name) else { throw AgentProtocolError("invalid_secret_name") }
+            let session = try string(command["session"], limit: 128)
+            parsed = .secretGet(name: name, session: session)
         default:
             parsed = .audio(try AgentAudioCommand.parse(command))
         }
@@ -137,6 +168,12 @@ public struct AgentResultV2: Codable, Equatable {
     public let status: String
     public let code: String
     public var entityIDs: [String] = []
+
+    public init(status: String, code: String, entityIDs: [String] = []) {
+        self.status = status
+        self.code = code
+        self.entityIDs = entityIDs
+    }
 
     public static func applied(ids: [UUID] = []) -> AgentResultV2 {
         AgentResultV2(status: "applied", code: "applied_to_current_session", entityIDs: ids.map { $0.uuidString.lowercased() })
