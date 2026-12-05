@@ -37,7 +37,10 @@ enum QAHarness {
                 ["index": index, "id": tab.id.uuidString.lowercased(), "icon": tab.icon, "modules": tab.moduleKeys]
             }
             out["inactiveModules"] = model.inactive
-            out["hiddenModules"] = model.hidden
+            // JSONSerialization accepts arrays, never sets — and its
+            // failure is an ObjC exception Swift cannot catch, so this
+            // conversion is load-bearing, not cosmetic.
+            out["hiddenModules"] = Array(model.hidden).sorted()
         }
         out["onboardingStep"] = defaults.integer(forKey: SettingsKey.onboardingStep)
         return out

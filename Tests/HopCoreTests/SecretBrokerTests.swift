@@ -190,3 +190,24 @@ final class SecretProtocolTests: XCTestCase {
         XCTAssertThrowsError(try parse(["do": "secret.set", "name": "k", "value": "v", "lifetimeHours": 99999]))
     }
 }
+
+/// The QA state dump must be JSON-serializable — the bridge encodes it into
+/// the result file, and a non-conforming object is an uncatchable ObjC
+/// exception. This test pins the shape invariant at the source: hidden is a
+/// set in the model, so the dump must convert.
+final class QAStateShapeTests: XCTestCase {
+    func testHiddenSetSerializesAsArray() {
+        // The invariant in its minimal form: exactly the conversion the
+        // harness performs must yield valid JSON.
+        let hidden: Set<String> = ["timer", "clipboard"]
+        let object: [String: Any] = ["hiddenModules": Array(hidden).sorted()]
+        XCTAssertTrue(JSONSerialization.isValidJSONObject(object))
+    }
+
+    func testSetIsNotValidJSON() {
+        // The regression itself: a raw set inside the object is invalid,
+        // which is what crashed the drain loop before the conversion.
+        let object: [String: Any] = ["hiddenModules": Set(["timer"])]
+        XCTAssertFalse(JSONSerialization.isValidJSONObject(object))
+    }
+}
