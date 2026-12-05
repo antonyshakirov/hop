@@ -961,6 +961,48 @@ theme the space has not got: an uninstaller and an eyedropper are not what a
 wrench does. Only the DEFAULT moved. A panel already saved keeps the icon it
 has, and the icon picker is where anyone who wants another one gets it.
 
+**A module that leaves every space keeps its memory** (`lastPlacement` in the
+stored arrangement): the space and the index it last sat at are captured as it
+goes, so putting it back can restore the user's placement rather than append
+it at some default end. Memory is only ever written from a real position and
+only for a module that is off the spatial view entirely — one that hides
+keeps its actual place, and one that is on a space needs no memory. Explicit
+placement always wins: a drop or a move clears the entry, because the module
+is once again where the user put it. Restoration clamps into the space as it
+now is, and falls back to the first space when the remembered one is gone.
+**The organizer is the Android pattern** (2026-12-05): visible-only columns
+on top — a hidden module keeps its place in the model but holds no slot on
+screen — and the categorized catalog tray below, showing exactly the modules
+that are off, grouped as the settings sidebar groups. Tap the tray switch to
+bring one back: through position memory when the module has one, the end of
+the first space when not. The power button on a placed chip is the remove
+half; drag remains for arrangement. Drops resolve in visible coordinates and
+`applyDropAtVisibleIndex` maps them back into the full list — a hidden
+module never leaps ahead of one the user can see. Shelves are their own row
+type in the tray, since a hidden shelf is no catalog module and otherwise
+has no surface at all.
+
+**The catalog is one component** (`ModuleCatalogRows`): grouped rows drawn
+the same in the organizer and the onboarding — a compact preview hook the
+host draws into, the enable state, the permission cost as glyph chips
+(`ModuleCatalogMeta.permissionNeeds`: accessibility for the event tappers,
+screen for the pixel readers, microphone for sound), the shortcut opt-in
+control for modules with an open action, and the automation note when an
+agent can drive the module (`ModuleCatalogMeta.agentControllable`). Every
+input arrives as a closure, so the component owns no state policy and
+neither host's shape leaks into the other. The adaptive permissions rule
+is the union over enabled modules only — what is off never asks.
+
+**A module that leaves every space keeps its memory** (`lastPlacement` in the
+stored arrangement): the space and the index it last sat at are captured as it
+goes, so putting it back can restore the user's placement rather than append
+it at some default end. Memory is only ever written from a real position and
+only for a module that is off the spatial view entirely — one that hides
+keeps its actual place, and one that is on a space needs no memory. Explicit
+placement always wins: a drop or a move clears the entry, because the module
+is once again where the user put it. Restoration clamps into the space as it
+now is, and falls back to the first space when the remembered one is gone.
+
 Older versions spelled hidden differently: the module was parked in an
 "inactive" bucket off the spaces. That bucket is still decoded and
 `liftInactiveIntoHidden` puts its contents back on the first space as hidden —
@@ -8572,6 +8614,22 @@ coverage includes strict envelopes, retry/restart, conflicting bytes, storage
 failures and unsafe paths; app integration uses synthetic data and the watched
 inbox. Publication and installation are separate from preparing this change.
 
+**hopctl, the command-line client (2026-12-04)**: the protocol gains its own CLI —
+one executable target in the package, HopCore-only, so it builds in seconds and
+carries no UI. Sugar verbs (`timer start|pause|reset`, `stopwatch start|stop`,
+`todo add|complete|delete`, `tracker start|stop`) expand into the same command
+shape the generic `hopctl do <verb> key=value …` takes, which already reaches
+every audio action; `hopctl state` and `hopctl capabilities` read the app's
+published snapshots; `hopctl validate <command>` dry-runs any command through
+the app's own parser (`AgentRequestV2.parse`) and writes nothing, so an agent
+can check a request before committing to it. Correctness lives in HopCore
+(`AgentRequestBuilder`, `HopctlCommand`) with the tests; the executable only
+wires that to the file system. Every command answers machine-readable JSON and
+finishes with a verification re-read of `agent-state.json`, so the caller
+confirms the effect instead of trusting the status word. `--dev` addresses the
+dev bundle's data directory, `--dir` an arbitrary one, `--no-wait` and
+`--timeout` shape the wait.
+
 
 ### Planned 2.4 mixer discovery: landing, onboarding and release card
 
@@ -8703,3 +8761,66 @@ Hop2.5.3 follows [Plugin SDK v1](plugins/sdk-v1.md). Plugins are off on installa
   Invalid owner or temporary-directory discovery fails before launching; no
   inherited temporary-directory fallback is used. Literal arguments and child
   exit failures are preserved. This does not change hardware update barriers.
+
+## hopctl convert verb
+
+`hopctl convert image <paths...> [--format png|jpeg|tiff] [--scale 0.0-1.0] [--quality 0.0-1.0] [--out <dir>]` is the agent-first conversion path: the CLI builds a `convert.image` protocol-2 request, the app validates it (format allowlist, numeric ranges clamped by parse, at least one path), and the bridge runs the same batch pipeline the in-app converter uses.
+
+Output files land next to their source unless `--out` redirects them, name collisions resolve by numeric suffix, and failures are isolated per file — one unreadable input never blocks the rest of the batch.
+The result carries the written paths in `entityIDs` so the calling agent can open or chain them without re-scanning the filesystem.
+
+## Secrets broker
+
+Keys live in the login keychain (`SecretStore`), one generic-password item per name, the value blob carrying its own expiry so lifetimes cannot drift from the secret.
+Names are the discovery surface: `secret.list` returns names only and there is no values variant by construction.
+Expired keys read as absent and delete themselves lazily.
+
+`secret.get` is the one operation that releases a value, and it is gated per key per session.
+The approval broker is pure logic: grants bind one key to one session for one hour, pending requests time out to denial after sixty seconds, and silence is never consent — a late approval click cannot resurrect a timed-out request.
+The prompt itself is a single alert in the app with a countdown; deny, close, and timeout are the same answer.
+No usage log exists anywhere: when a key was used is itself sensitive metadata.
+
+`hopctl mcp` is the same binary serving MCP over stdio, exposing the verb surface as tools.
+One server process is one approval session — the session id is random per launch, so a grant dies with the client that earned it.
+Substitution into shell variables and output scrubbing (raw, base64, URL-encoded, JSON-escaped forms) ship as the pure `SecretScrubbing` library the client side applies; the broker's job ends at releasing approved values.
+||||||| parent of 65b0996 (feat(qa): semantic harness — qa verbs, capture, runner)
+
+## Timer drum control and streak heatmap
+
+The drum is a linear minute strip in the timer module, visible only when the countdown is idle: drag anywhere, the value follows the finger absolutely, ticks a haptic per crossed minute, coasts with exponential decay on a flick, and snaps to whole minutes on release.
+All physics live in `TimerDrum` — points-per-minute, snap, tick detection, coast decay and end behavior are pure tested logic; the view is rendering and drag plumbing only.
+Quick-start chips (5 through 60) cover the durations timers are actually set for, the strip resets to 5 minutes every time it appears, and committing sets the duration without ever starting the clock — the transport owns starting.
+Digit-scrubbing the display stays for precision.
+
+The expiry banner carries a +5 min action: the notification posts in the timer category, the delegate routes the tap through a notification-center hop, and the model starts a fresh five-minute countdown.
+Reusing the reminder path was rejected — the timer is not a list operation.
+
+The streak heatmap renders twelve weeks of tracker activity as a weekday grid, colored by intensity quartiles of minutes logged, with current and longest streak beside it.
+Sessions crossing midnight contribute to each day they touched, open intervals count to now.
+It lives in the tracker's settings section rather than the row list: it is an ambient stats surface, the list's lean silhouette is a feature of its own, and it appears only when history exists.
+
+## Timer drum control and streak heatmap
+
+The drum is a linear minute strip in the timer module, visible only when the countdown is idle: drag anywhere, the value follows the finger absolutely, ticks a haptic per crossed minute, coasts with exponential decay on a flick, and snaps to whole minutes on release.
+All physics live in `TimerDrum` — points-per-minute, snap, tick detection, coast decay and end behavior are pure tested logic; the view is rendering and drag plumbing only.
+Quick-start chips (5 through 60) cover the durations timers are actually set for, the strip resets to 5 minutes every time it appears, and committing sets the duration without ever starting the clock — the transport owns starting.
+Digit-scrubbing the display stays for precision.
+
+The expiry banner carries a +5 min action: the notification posts in the timer category, the delegate routes the tap through a notification-center hop, and the model starts a fresh five-minute countdown.
+Reusing the reminder path was rejected — the timer is not a list operation.
+
+The streak heatmap renders twelve weeks of tracker activity as a weekday grid, colored by intensity quartiles of minutes logged, with current and longest streak beside it.
+Sessions crossing midnight contribute to each day they touched, open intervals count to now.
+It lives in the tracker's settings section rather than the row list: it is an ambient stats surface, the list's lean silhouette is a feature of its own, and it appears only when history exists.
+
+## QA harness
+
+The regression net is semantic: a `qa` verb namespace on the protocol-2 bridge, gated to debug builds and the dev bundle — a release binary answers every qa verb with `qa_unavailable`, because semantic driving is exactly the power an impostor client would want.
+
+- `qa.open` opens the panel; `qa.capture <path>` renders the visible window to PNG in-process — no Screen Recording permission, no screencapture.
+- `qa.press <control>` drives semantic control ids: `timer.preset.<minutes>` and `module.<key>.on/off`, where a press on a missing or disabled control fails exactly the way a user would fail.
+- `qa.drag <module> <tab> <index>` arranges module chips through the same `PanelTabsModel` mutations the gesture recognizer commits, written to the same storage.
+- `qa.state` is the verification half: tab layout, module placement, hidden set, onboarding step — encoded into the result itself, with everything else one `hopctl state` away in the published snapshot.
+
+`scripts/qa-harness.zsh` is the runner: one artifact folder per run, driving scenarios through hopctl against the dev bundle's isolated storage.
+The XCUITest spike resolves as outcome two: semantic driving is the net, and the real-event chain (true hovers, true drags, true modifier holds) is a scoped manual checklist once per release.

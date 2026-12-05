@@ -250,6 +250,19 @@ final class AgentBridge {
         state["trackingSessions"] = engine.data.tasks.filter { engine.activeTaskIDs.contains($0.id) }.map {
             ["id": $0.id.uuidString.lowercased(), "task": $0.name]
         }
+        // The prompter as the agent needs it: what is selected, whether the
+        // panel is open and the scroll is running, and every title the library
+        // holds — the "list" half of the script verbs, since reads are state,
+        // not commands. Titles only: the texts live one file away in the same
+        // data directory, and a snapshot that repeated them would rewrite whole
+        // scripts every five seconds.
+        var prompterState: [String: Any] = [
+            "panel": "\(model.prompter.state)",
+            "playing": model.prompter.isPlaying,
+            "scripts": model.prompter.scripts.map { $0.id },
+        ]
+        if let current = model.prompter.current { prompterState["current"] = current.id }
+        state["prompter"] = prompterState
         state["audio"] = audioState(model)
         state["supportedAgentProtocols"] = operationStore == nil ? [1] : [1, 2]
         state["todos"] = model.todos.list.items.map { item -> [String: Any] in

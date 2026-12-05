@@ -2,7 +2,8 @@ import Foundation
 
 public enum AgentCapabilitiesV2 {
     public static let actionNames = ["timer.start", "timer.pause", "timer.reset", "stopwatch.start", "stopwatch.stop",
-                                     "todo.add", "todo.complete", "todo.delete", "tracker.start", "tracker.stop"] + audioActions.keys.sorted()
+                                     "todo.add", "todo.complete", "todo.delete", "tracker.start", "tracker.stop",
+                                     "prompter.script.upsert", "prompter.script.delete", "prompter.script.show", "prompter.play"] + audioActions.keys.sorted()
     private static let audioActions: [String: [String: [String: Any]]] = {
         let direction: [String: Any] = ["type": "string", "enum": ["input", "output"]]
         let identifier: [String: Any] = ["type": "string", "minLength": 1, "maxLength": 512, "pattern": "^\\S(?:[^\\x00-\\x1f]*\\S)?$"]
@@ -34,6 +35,9 @@ public enum AgentCapabilitiesV2 {
             case "todo.complete", "todo.delete": item["input"] = ["id": ["type": "string", "format": "uuid", "source": "agent-state.json todos[].id"]]
             case "tracker.start": item["input"] = ["task": ["type": "string", "minLength": 1, "maxLength": 500]]
             case "tracker.stop": item["scope"] = "all_active_tracking_sessions"
+            case "prompter.script.upsert": item["input"] = ["title": ["type": "string", "minLength": 1, "maxLength": 500], "text": ["type": "string", "maxLength": 200000, "optional": true]]
+            case "prompter.script.delete", "prompter.script.show": item["input"] = ["title": ["type": "string", "minLength": 1, "maxLength": 500]]
+            case "prompter.play": item["input"] = [String: String]()
             default: item["input"] = [String: String]()
             }
             if let input = audioActions[name] { item["input"] = input; item["effect"] = name == "audio.inputMixer.set" ? "Explicit capture start waits for session ready; stop cancels pending start" : "Changes audio controls or saved source settings; enabled output session does not prove audible playback" }
@@ -49,6 +53,10 @@ public enum AgentCapabilitiesV2 {
                 "stopwatch.start": "Starts or resumes the stopwatch; running stopwatch is unchanged; rejects a running or paused countdown",
                 "stopwatch.stop": "Pauses stopwatch mode only; rejects countdown mode",
                 "tracker.stop": "Ends all active tracking sessions",
+                "prompter.script.upsert": "Creates the script or overwrites the one its sanitized title names; does not select or display it",
+                "prompter.script.delete": "Deletes the script its sanitized title names; rejects a title no script carries",
+                "prompter.script.show": "Selects the script and expands the panel; rejects when the prompter module is off",
+                "prompter.play": "Starts the current script scrolling, expanding the panel when needed; rejects when nothing is selected or the module is off",
                 "todo.complete": "Completes the exact task UUID from state",
                 "todo.delete": "Deletes the exact task UUID from state",
             ]
