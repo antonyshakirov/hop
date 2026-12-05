@@ -8572,6 +8572,22 @@ coverage includes strict envelopes, retry/restart, conflicting bytes, storage
 failures and unsafe paths; app integration uses synthetic data and the watched
 inbox. Publication and installation are separate from preparing this change.
 
+**hopctl, the command-line client (2026-12-04)**: the protocol gains its own CLI —
+one executable target in the package, HopCore-only, so it builds in seconds and
+carries no UI. Sugar verbs (`timer start|pause|reset`, `stopwatch start|stop`,
+`todo add|complete|delete`, `tracker start|stop`) expand into the same command
+shape the generic `hopctl do <verb> key=value …` takes, which already reaches
+every audio action; `hopctl state` and `hopctl capabilities` read the app's
+published snapshots; `hopctl validate <command>` dry-runs any command through
+the app's own parser (`AgentRequestV2.parse`) and writes nothing, so an agent
+can check a request before committing to it. Correctness lives in HopCore
+(`AgentRequestBuilder`, `HopctlCommand`) with the tests; the executable only
+wires that to the file system. Every command answers machine-readable JSON and
+finishes with a verification re-read of `agent-state.json`, so the caller
+confirms the effect instead of trusting the status word. `--dev` addresses the
+dev bundle's data directory, `--dir` an arbitrary one, `--no-wait` and
+`--timeout` shape the wait.
+
 
 ### Planned 2.4 mixer discovery: landing, onboarding and release card
 
@@ -8703,3 +8719,25 @@ Hop2.5.3 follows [Plugin SDK v1](plugins/sdk-v1.md). Plugins are off on installa
   Invalid owner or temporary-directory discovery fails before launching; no
   inherited temporary-directory fallback is used. Literal arguments and child
   exit failures are preserved. This does not change hardware update barriers.
+
+## hopctl convert verb
+
+`hopctl convert image <paths...> [--format png|jpeg|tiff] [--scale 0.0-1.0] [--quality 0.0-1.0] [--out <dir>]` is the agent-first conversion path: the CLI builds a `convert.image` protocol-2 request, the app validates it (format allowlist, numeric ranges clamped by parse, at least one path), and the bridge runs the same batch pipeline the in-app converter uses.
+
+Output files land next to their source unless `--out` redirects them, name collisions resolve by numeric suffix, and failures are isolated per file — one unreadable input never blocks the rest of the batch.
+The result carries the written paths in `entityIDs` so the calling agent can open or chain them without re-scanning the filesystem.
+
+## Secrets broker
+
+Keys live in the login keychain (`SecretStore`), one generic-password item per name, the value blob carrying its own expiry so lifetimes cannot drift from the secret.
+Names are the discovery surface: `secret.list` returns names only and there is no values variant by construction.
+Expired keys read as absent and delete themselves lazily.
+
+`secret.get` is the one operation that releases a value, and it is gated per key per session.
+The approval broker is pure logic: grants bind one key to one session for one hour, pending requests time out to denial after sixty seconds, and silence is never consent — a late approval click cannot resurrect a timed-out request.
+The prompt itself is a single alert in the app with a countdown; deny, close, and timeout are the same answer.
+No usage log exists anywhere: when a key was used is itself sensitive metadata.
+
+`hopctl mcp` is the same binary serving MCP over stdio, exposing the verb surface as tools.
+One server process is one approval session — the session id is random per launch, so a grant dies with the client that earned it.
+Substitution into shell variables and output scrubbing (raw, base64, URL-encoded, JSON-escaped forms) ship as the pure `SecretScrubbing` library the client side applies; the broker's job ends at releasing approved values.
