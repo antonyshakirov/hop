@@ -970,6 +970,26 @@ keeps its actual place, and one that is on a space needs no memory. Explicit
 placement always wins: a drop or a move clears the entry, because the module
 is once again where the user put it. Restoration clamps into the space as it
 now is, and falls back to the first space when the remembered one is gone.
+**The catalog is one component** (`ModuleCatalogRows`): grouped rows drawn
+the same in the organizer and the onboarding — a compact preview hook the
+host draws into, the enable state, the permission cost as glyph chips
+(`ModuleCatalogMeta.permissionNeeds`: accessibility for the event tappers,
+screen for the pixel readers, microphone for sound), the shortcut opt-in
+control for modules with an open action, and the automation note when an
+agent can drive the module (`ModuleCatalogMeta.agentControllable`). Every
+input arrives as a closure, so the component owns no state policy and
+neither host's shape leaks into the other. The adaptive permissions rule
+is the union over enabled modules only — what is off never asks.
+
+**A module that leaves every space keeps its memory** (`lastPlacement` in the
+stored arrangement): the space and the index it last sat at are captured as it
+goes, so putting it back can restore the user's placement rather than append
+it at some default end. Memory is only ever written from a real position and
+only for a module that is off the spatial view entirely — one that hides
+keeps its actual place, and one that is on a space needs no memory. Explicit
+placement always wins: a drop or a move clears the entry, because the module
+is once again where the user put it. Restoration clamps into the space as it
+now is, and falls back to the first space when the remembered one is gone.
 
 Older versions spelled hidden differently: the module was parked in an
 "inactive" bucket off the spaces. That bucket is still decoded and
