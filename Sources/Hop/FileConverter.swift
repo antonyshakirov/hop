@@ -1081,7 +1081,7 @@ final class FileConverter: ObservableObject {
         }
     }
 
-    nonisolated private static func convertImage(
+    nonisolated static func convertImage(
         _ url: URL, to dir: URL, format: String, scale: Double, quality: Double
     ) -> URL? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),

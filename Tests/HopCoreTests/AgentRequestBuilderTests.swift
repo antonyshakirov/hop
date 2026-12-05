@@ -166,3 +166,62 @@ final class PrompterAgentVerbTests: XCTestCase {
         XCTAssertEqual(try HopctlCommand.command(arguments: ["prompter", "play"])?["do"] as? String, "prompter.play")
     }
 }
+
+// MARK: - convert.image (stage 7b)
+
+final class AgentConvertBuilderTests: XCTestCase {
+
+    private func build(_ arguments: [String]) throws -> [String: Any] {
+        try XCTUnwrap(HopctlCommand.command(arguments: arguments))
+    }
+
+    func testConvertImageMinimal() throws {
+        let command = try build(["convert", "image", "/tmp/a.png"])
+        XCTAssertEqual(command["do"] as? String, "convert.image")
+        XCTAssertEqual(command["paths"] as? [String], ["/tmp/a.png"])
+        XCTAssertNil(command["format"])
+    }
+
+    func testConvertImageAllOptions() throws {
+        let command = try build(["convert", "image", "in.heic", "two.png",
+                                 "--format", "jpeg", "--scale", "0.5", "--quality", "0.7", "--out", "/tmp/out"])
+        XCTAssertEqual(command["paths"] as? [String], ["in.heic", "two.png"])
+        XCTAssertEqual(command["format"] as? String, "jpeg")
+        XCTAssertEqual(command["scale"] as? Double, 0.5)
+        XCTAssertEqual(command["quality"] as? Double, 0.7)
+        XCTAssertEqual(command["out"] as? String, "/tmp/out")
+    }
+
+    func testConvertImageWantsAPath() {
+        XCTAssertThrowsError(try HopctlCommand.command(arguments: ["convert", "image"]))
+    }
+
+    func testConvertImageRejectsUnknownFlags() {
+        XCTAssertThrowsError(try HopctlCommand.command(arguments: ["convert", "image", "a.png", "--faster"]))
+    }
+
+    func testConvertImageRejectsNonNumericScale() {
+        XCTAssertThrowsError(try HopctlCommand.command(arguments: ["convert", "image", "a.png", "--scale", "half"]))
+    }
+
+    func testConvertRoundTripsThroughBuilder() throws {
+        let command = try build(["convert", "image", "/tmp/a.png", "--format", "jpeg"])
+        let data = try AgentRequestBuilder.build(command: command, id: UUID())
+        let parsed = try AgentRequestV2.parse(data, now: Date())
+        guard case .convertImage(let paths, let format, _, _, _) = parsed.command else {
+            return XCTFail("expected convertImage, got \\(parsed.command)")
+        }
+        XCTAssertEqual(paths, ["/tmp/a.png"])
+        XCTAssertEqual(format, "jpeg")
+    }
+
+    func testConvertRejectsBadFormat() {
+        XCTAssertThrowsError(try AgentRequestBuilder.build(
+            command: ["do": "convert.image", "paths": ["/tmp/a.png"], "format": "exe"], id: UUID()))
+    }
+
+    func testConvertRejectsEmptyPaths() {
+        XCTAssertThrowsError(try AgentRequestBuilder.build(
+            command: ["do": "convert.image", "paths": []], id: UUID()))
+    }
+}

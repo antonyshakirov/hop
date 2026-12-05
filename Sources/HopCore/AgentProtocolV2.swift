@@ -16,6 +16,7 @@ public struct AgentRequestV2 {
         case prompterScriptDelete(title: String)
         case prompterScriptShow(title: String)
         case prompterPlay
+        case convertImage(paths: [String], format: String, scale: Double, quality: Double, out: String?)
     }
     public let id: UUID
     public let command: Command
@@ -79,6 +80,25 @@ public struct AgentRequestV2 {
         case "prompter.play":
             try fields(command, required: ["do"])
             parsed = .prompterPlay
+        case "convert.image":
+            try fields(command, required: ["do", "paths"], optional: ["format", "scale", "quality", "out"])
+            guard let rawPaths = command["paths"] as? [Any], !rawPaths.isEmpty, rawPaths.count <= 20
+            else { throw AgentProtocolError("invalid_paths") }
+            let paths = try rawPaths.map { try string($0, limit: 1024) }
+            let format = try command["format"].map { try string($0, limit: 12) } ?? "png"
+            guard ["png", "jpeg", "heic", "tiff", "webp"].contains(format)
+            else { throw AgentProtocolError("invalid_format") }
+            func decimal(_ value: Any?, range: ClosedRange<Double>, fallback: Double) throws -> Double {
+                guard let value else { return fallback }
+                guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+                      number.doubleValue.isFinite,
+                      range.contains(number.doubleValue) else { throw AgentProtocolError("invalid_number") }
+                return number.doubleValue
+            }
+            let scale = try decimal(command["scale"], range: 0.05...1.0, fallback: 1.0)
+            let quality = try decimal(command["quality"], range: 0.1...1.0, fallback: 0.85)
+            let out = try command["out"].map { try string($0, limit: 1024) }
+            parsed = .convertImage(paths: paths, format: format, scale: scale, quality: quality, out: out)
         default:
             parsed = .audio(try AgentAudioCommand.parse(command))
         }
