@@ -55,22 +55,9 @@ struct OnboardingView: View {
     /// across the whole window reads as a stray band.
     private var contentWidth: CGFloat {
         switch step {
-        case .welcome, .setup, .privacy, .done: return 520
+        case .start, .done: return 520
         default: return 780
         }
-    }
-
-    /// Every module starts switched ON, the opt-in ones included: the wizard is
-    /// where a person decides what to keep, and deciding is easier by switching
-    /// something off than by finding what was never offered. SPEC: docs/spec.md
-    /// — "Onboarding".
-    private func seedEverythingOn() {
-        guard !seededAllOn else { return }
-        seededAllOn = true
-        for module in ModuleCatalog.modules {
-            PanelView.activateStoredModule(module.id)
-        }
-        moduleRevision += 1
     }
 
     private var resolvedStepIndex: Int { OnboardStep.migratedIndex(stepIndex, from: sequenceVersion) }
@@ -97,11 +84,10 @@ struct OnboardingView: View {
         .frame(minWidth: 880, maxWidth: .infinity, minHeight: 700, maxHeight: .infinity)
         .onAppear {
             OnboardStep.migrateStoredProgress(in: .standard)
-            seedEverythingOn()
         }
         .background {
             Theme.panelBackground
-            OnboardingBackdrop(focus: step == .welcome
+            OnboardingBackdrop(focus: step == .start
                                ? UnitPoint(x: 0.5, y: 0.22) : UnitPoint(x: 0.5, y: 0.3))
         }
     }
@@ -110,20 +96,15 @@ struct OnboardingView: View {
 
     @ViewBuilder private var content: some View {
         switch step {
-        case .welcome: welcomeStep
-        case .setup: setupStep
-        case .privacy: privacyStep
-        case .layout: layoutStep
+        case .start: startStep
+        case .chooseTools: chooseToolsStep
+        case .arrange: layoutStep
         case .permissions: permissionsStep
         case .done: doneStep
-        default:
-            if let index = step.groupIndex {
-                groupStep(ModuleGroup.all[index])
-            }
         }
     }
 
-    private var welcomeStep: some View {
+    private var startStep: some View {
         VStack(spacing: 24) {
             VStack(spacing: 14) {
                 asterisk(size: 84) // vector: the menu bar bitmap got blurry when scaled up
@@ -155,32 +136,7 @@ struct OnboardingView: View {
                     Spacer()
                     LanguagePicker(selection: $languageRaw)
                 }
-            } }
-            .modifier(Rises(after: 0.5, shown: entered))
-        }
-        .onAppear { entered = true }
-    }
-
-    /// SPEC: docs/spec.md — "Onboarding".
-    private struct Rises: ViewModifier {
-        let after: Double
-        let shown: Bool
-
-        func body(content: Content) -> some View {
-            let on = shown || Snapshot.active
-            return content
-                .opacity(on ? 1 : 0)
-                .offset(y: on ? 0 : 14)
-                .animation(.easeOut(duration: 0.45).delay(after), value: on)
-        }
-    }
-
-    /// The second screen: what it looks like and when it starts. Split off the
-    /// welcome, which is now the app introducing itself and asking one thing.
-    private var setupStep: some View {
-        VStack(spacing: 16) {
-            stepHeading(t(.onbSetupTitle))
-            opaque(10) { SettingsCard {
+                SettingsRule()
                 HStack {
                     Text(t(.themeLabel))
                         .font(Theme.mono(12))
@@ -199,63 +155,31 @@ struct OnboardingView: View {
                     Theme.MiniSwitch(isOn: $launchAtLogin)
                 }
             } }
-        }
-    }
+            .modifier(Rises(after: 0.5, shown: entered))
 
-    private var privacyStep: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "lock")
-                .font(.system(size: 40, weight: .light))
-                .foregroundStyle(Theme.textPrimary)
-                .padding(.bottom, 6)
-            stepHeading(t(.onbPrivacyTitle))
-            VStack(spacing: 6) {
+            // The privacy claims, compressed out of their own screen: they are
+            // the same three facts, they cost one row, and they are checkable.
+            HStack(spacing: 14) {
                 privacyClaim("chart.bar.xaxis", t(.onbPrivacyNoAnalytics))
                 privacyClaim("person.crop.circle.badge.xmark", t(.onbPrivacyNoServer))
-                privacyClaim("chevron.left.forwardslash.chevron.right", t(.onbPrivacyOpenSource))
             }
-            // Plain text and two links under the cards: everything in a card
-            // made the screen read as a list of buttons.
-            Text(t(.onbFreeBody))
-                .font(Theme.mono(12))
-                .foregroundStyle(Theme.textSecondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 30)
-            HStack(spacing: 18) {
-                privacyLink("heart.fill", t(.donateTitle), url: donateURL, tint: Theme.iconHealth)
-                privacyLink("chevron.left.forwardslash.chevron.right", t(.permPledgeLink),
-                            url: "https://github.com/antonyshakirov/hop")
-            }
+            .modifier(Rises(after: 0.6, shown: entered))
         }
+        .onAppear { entered = true }
     }
 
-    private func privacyLink(_ symbol: String, _ text: String,
-                            url: String, tint: Color = Theme.textTertiary) -> some View {
-        Button {
-            if let link = URL(string: url) { NSWorkspace.shared.open(link) }
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: symbol)
-                    .font(.system(size: 10))
-                    .foregroundStyle(tint)
-                Text(text)
-                    .font(Theme.mono(11))
-                    .foregroundStyle(Theme.textSecondary)
-                Image(systemName: "arrow.up.forward")
-                    .font(.system(size: 8, weight: .semibold))
-                    .foregroundStyle(Theme.textTertiary)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .hoverDim()
-    }
+    /// SPEC: docs/spec.md — "Onboarding".
+    private struct Rises: ViewModifier {
+        let after: Double
+        let shown: Bool
 
-    /// Russian routes to the ru card, every other locale to the neutral one —
-    /// the same rule the settings page and the localized READMEs follow.
-    private var donateURL: String {
-        DonationBanner.pageURL(russian: lang == .ru)
+        func body(content: Content) -> some View {
+            let on = shown || Snapshot.active
+            return content
+                .opacity(on ? 1 : 0)
+                .offset(y: on ? 0 : 14)
+                .animation(.easeOut(duration: 0.45).delay(after), value: on)
+        }
     }
 
     /// Every card sits on the panel's own colour: `Theme.rowBg` is 4.5% ink, so
@@ -287,53 +211,56 @@ struct OnboardingView: View {
         .frame(maxWidth: 360)
     }
 
-    private func groupStep(_ group: ModuleGroup) -> some View {
+    /// The one screen the compression is built around: every module, grouped,
+    /// each row with its expandable preview, its permission cost, its shortcut
+    /// opt-in and the automation note — the shared catalog component, with the
+    /// previews drawn by the panel's own code. Nothing is seeded on beforehand:
+    /// the list opens in the shipped default state and choosing here IS the
+    /// consent. SPEC: docs/spec.md — "Onboarding".
+    private var chooseToolsStep: some View {
         VStack(spacing: 16) {
-            stepHeading(t(group.titleKey), subtitle: t(.onbGroupHint))
-            VStack(spacing: 10) {
-                ForEach(group.modules, id: \.self) { key in
-                    opaque(10) { SettingsCard(spacing: 10) { moduleRow(key) } }
-                }
+            stepHeading(t(.onbChooseTitle), subtitle: t(.onbChooseHint))
+            SnapshotAwareScroll {
+                ModuleCatalogRows(
+                    lang: lang,
+                    groups: chooseGroups(),
+                    isOn: { key in moduleIsOn(key) },
+                    setOn: { key, on in setModule(key, on: on) },
+                    hotkeyText: { key in moduleHotkey(key) },
+                    hotkeyClaimed: { key in moduleHotkey(key) != nil },
+                    toggleHotkey: { key in toggleModuleHotkey(key) },
+                    preview: { key in AnyView(previewBody(key == Self.appsChoice ? shelfPreviewKey() : key)) },
+                    extraTitle: { key in key == Self.appsChoice ? t(.appsLabel) : nil },
+                    extraBlurb: { key in key == Self.appsChoice ? t(.purposeApps) : nil }
+                )
+                .id(moduleRevision)
             }
         }
     }
 
-    private func moduleRow(_ key: String) -> some View {
-        let isOn = Binding<Bool>(
-            get: { moduleIsOn(key) },
-            set: { setModule(key, on: $0) }
-        )
-        return HStack(alignment: .top, spacing: 12) {
-            // Each module carries its OWN picture, beside its own row: one
-            // picture per screen said nothing about the two modules under it.
-            modulePreview(key)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(moduleTitle(key))
-                    .font(Theme.mono(12))
-                    .foregroundStyle(Theme.textPrimary)
-                Text(moduleBlurb(key))
-                    .font(Theme.mono(10.5))
-                    .foregroundStyle(Theme.textTertiary)
-                    .lineSpacing(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let combo = moduleHotkey(key) {
-                    Text("\(t(.hotkeysLabel)): \(combo)")
-                        .font(Theme.mono(9))
-                        .foregroundStyle(Theme.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if key == "torrent" {
-                    Text(t(.torrentEngineNote))
-                        .font(Theme.mono(9))
-                        .foregroundStyle(Theme.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            Spacer(minLength: 8)
-            Theme.MiniSwitch(isOn: isOn)
-                .padding(.top, 6)
+    /// The onboarding grouping straight from the catalog, titles resolved.
+    private func chooseGroups() -> [(id: String, title: String, modules: [String])] {
+        ModuleCatalog.onboardingGroups.map { group in
+            (id: group.titleID,
+             title: L10nKey(rawValue: group.titleID).map { t($0) } ?? group.titleID,
+             modules: group.modules)
         }
-        .id("\(key)-\(moduleRevision)")
+    }
+
+    /// The launcher preview needs the shelf the staged model made, not a module key.
+    private func shelfPreviewKey() -> String? {
+        previewModel.appShelves.shelves.shelves.first.map { "apps:\($0.id.uuidString)" }
+    }
+
+    /// The opt-in flip: claim writes the module's default combo, unclaim clears it.
+    private func toggleModuleHotkey(_ key: String) {
+        guard let action = ModuleCatalog.open(key) else { return }
+        if HotkeyManager.shared.combo(for: action) != nil {
+            HotkeyManager.shared.disable(action)
+        } else {
+            HotkeyManager.shared.reset(action)
+        }
+        moduleRevision += 1
     }
 
     /// The module as it will actually look, drawn by the panel's own code with
@@ -398,11 +325,21 @@ struct OnboardingView: View {
         }
     }
 
+    /// Adaptive permissions: only what the enabled modules actually cost.
+    /// A person who switched the markup modules off is never asked for the
+    /// screen; one who left everything on sees the same list as before.
     private var permissionsStep: some View {
         VStack(spacing: 16) {
             stepHeading(t(.permTab), subtitle: t(.onbPermBody))
-            PermissionsView(lang: lang, showsPledge: false, large: true)
+            PermissionsView(lang: lang, showsPledge: false, large: true,
+                            enabledModules: enabledModuleKeys())
         }
+    }
+
+    /// The enabled set the adaptive filter reads: catalog modules that are on,
+    /// answered from the same stored arrangement the switches write.
+    private func enabledModuleKeys() -> Set<String> {
+        Set(ModuleCatalog.allIDs.filter { moduleIsOn($0) })
     }
 
     private var doneStep: some View {
@@ -495,8 +432,8 @@ struct OnboardingView: View {
             .buttonStyle(.plain)
             .hoverDim()
             .help(t(.onbBack))
-            .opacity(step == .welcome ? 0 : 1)
-            .disabled(step == .welcome)
+            .opacity(step == .start ? 0 : 1)
+            .disabled(step == .start)
 
             HStack(spacing: 5) {
                 ForEach(Array(OnboardStep.ordered.enumerated()), id: \.offset) { index, _ in
@@ -539,7 +476,7 @@ struct OnboardingView: View {
         let all = OnboardStep.ordered
         guard stepIndex + 1 < all.count else { return finishOnboarding() }
         stepIndex += 1
-        if all[stepIndex] == .layout {
+        if all[stepIndex] == .arrange {
             PanelView.dropEmptyOnboardingSpaces()
         ModuleActivation.announceChange()
             moduleRevision += 1

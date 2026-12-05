@@ -887,6 +887,30 @@ produces zero input while the selected Zoom device remains Hop Mix. Reopen does
 not restart. Short sample cannot replay. Restore prior Zoom input/audio settings
 and user playback/gains after testing. No meeting invitations or publication.
 
+## Onboarding compression (2026-12-05, supersedes the fifteen-step wizard)
+
+**Five steps, not fifteen**: start (welcome + theme + language + login, the
+privacy claims compressed to one checkable row) / choose tools / arrange /
+permissions / done. The nine per-group screens fold into one choose-tools
+screen — the shared catalog component with expandable previews, permission
+chips, shortcut opt-in and the automation note. Superseded explicitly: the
+full-picture rows on every module screen (the expandable preview replaces
+them), the seeding of everything on before consent (the list opens in the
+shipped default state — choosing IS the consent), and the no-close rule.
+
+**Closing is a pause, not an escape**: the wizard window is closable; the
+step index is stored continuously, the wizard reopens on the next launch,
+and the status menu carries "continue setup" while it is unfinished. The
+stored index is renumbered across the compression (sequence version 3):
+legacy group screens fold into choose tools, so a wizard left halfway
+before the update reopens where the person left, not at the start.
+
+**Permissions are adaptive**: only what the enabled modules cost appears —
+accessibility for the event tappers, screen for the pixel readers,
+microphone for sound, notifications when a time module is on, the login
+item always. A person who switched the markup modules off is never asked
+for the screen.
+
 ## Modules
 
 The main screen shows the modules of the selected space (tab) as a stack,

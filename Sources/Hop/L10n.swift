@@ -265,7 +265,7 @@ enum L10nKey: String, CaseIterable {
     case moduleDisable, moduleTurnOff
     case moduleOffCountdown, moduleOffAwake, moduleOffTracker
     case moduleOffTorrent, moduleOffJob, moduleOffReminders
-    case onbWelcomeBody, onbFreeBody, onbGroupHint, onbPermBody
+    case onbWelcomeBody, onbFreeBody, onbGroupHint, onbPermBody, onbChooseTitle, onbChooseHint, onbContinueSetup
     case onbGroupTime, onbGroupFiles, onbGroupScreen, onbGroupMarkup, onbGroupMac, onbGroupNetwork, onbGroupDesk
     case onbDoneTitle, onbDoneBody, onbNext, onbBack, purposeApps, onbLayoutTitle, onbLayoutBody
     case onbPrivacyTitle
@@ -1659,6 +1659,9 @@ enum L10n {
             .onbGroupNetwork: "network",
             .onbGroupDesk: "everyday things",
             .onbGroupHint: "switch on what you need. any of it can be switched off later, in settings.",
+            .onbChooseTitle: "what should hop do for you",
+            .onbChooseHint: "everything is off or on with one tap; open a row to see the module as it will look",
+            .onbContinueSetup: "continue setup",
             .onbPermBody: "macOS grants these one at a\u{00A0}time, and hop asks only for what a\u{00A0}module you switched on actually needs. granting one restarts hop, and you land back on this step.",
             .onbDoneTitle: "hop is up and running",
             .onbDoneBody: "click the star in the menu bar, or press ⌃\u{00A0}⌥\u{00A0}M. in settings you can switch any module on or off and put them in the order you want.",
@@ -2598,6 +2601,9 @@ enum L10n {
             .onbGroupNetwork: "сеть",
             .onbGroupDesk: "повседневное",
             .onbGroupHint: "включите то, что\u{00A0}нужно. любое из\u{00A0}этого потом выключается в\u{00A0}настройках.",
+            .onbChooseTitle: "что hop должен делать для вас",
+            .onbChooseHint: "всё включается и выключается одним нажатием; откройте строку, чтобы увидеть модуль",
+            .onbContinueSetup: "продолжить настройку",
             .onbPermBody: "macOS выдаёт их по\u{00A0}одному, и\u{00A0}hop просит только то, без\u{00A0}чего не\u{00A0}работает включённый модуль. после выдачи hop перезапустится и\u{00A0}вернётся на\u{00A0}этот шаг.",
             .onbDoneTitle: "всё, hop уже работает",
             .onbDoneBody: "нажмите на\u{00A0}звёздочку в\u{00A0}строке меню или\u{00A0}⌃\u{00A0}⌥\u{00A0}M. в\u{00A0}настройках можно включить любой модуль, выключить лишние и\u{00A0}расставить их в\u{00A0}нужном порядке.",
