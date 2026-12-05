@@ -218,6 +218,61 @@ public struct PanelTabsModel: Codable, Equatable {
         reorder(module: module, inTab: tabID, to: index)
     }
 
+    /// Drop resolution in VISIBLE coordinates. The organizer's columns draw
+    /// only the modules that are on; hidden ones keep their place in
+    /// `moduleKeys` but take no visible slot, so an insertion index read off
+    /// the screen counts only visible chips. This maps that index back into
+    /// the full list: the position after the (visibleIndex)-th visible key,
+    /// skipping hidden ones. Dropping at the visible end lands after the last
+    /// visible key but before any hidden keys that trail it — a hidden module
+    /// never leaps ahead of one the user can see.
+    public mutating func applyDropAtVisibleIndex(module: String, toTab tabID: UUID, visibleIndex: Int) {
+        guard let tabIndex = tabs.firstIndex(where: { $0.id == tabID }) else { return }
+        move(module: module, toTab: tabID)
+        guard let full = tabs[tabIndex].moduleKeys.firstIndex(of: module) else { return }
+        tabs[tabIndex].moduleKeys.remove(at: full)
+        var visibleSeen = 0
+        var insertion = tabs[tabIndex].moduleKeys.count
+        for (index, key) in tabs[tabIndex].moduleKeys.enumerated() {
+            if hidden.contains(key) { continue }
+            if visibleSeen == visibleIndex {
+                insertion = index
+                break
+            }
+            visibleSeen += 1
+        }
+        // Past the last visible key: land right after it, ahead of trailing hidden ones.
+        if visibleSeen == visibleIndex && insertion == tabs[tabIndex].moduleKeys.count {
+            insertion = tabs[tabIndex].moduleKeys.count
+            for (index, key) in tabs[tabIndex].moduleKeys.enumerated().reversed() {
+                if hidden.contains(key) { insertion = index } else { break }
+            }
+        }
+        tabs[tabIndex].moduleKeys.insert(module, at: min(insertion, tabs[tabIndex].moduleKeys.count))
+    }
+
+    /// The visible keys of a tab, in order — what the organizer's columns
+    /// draw and what visible-coordinate drops count over.
+    public func visibleKeys(inTab tabID: UUID) -> [String] {
+        guard let tab = tabs.first(where: { $0.id == tabID }) else { return [] }
+        return tab.moduleKeys.filter { !hidden.contains($0) }
+    }
+
+    /// Puts a module back into the spatial view: where the memory says the
+    /// user had it when there is a memory, the end of the first space when
+    /// there is not. Used by tap-to-add in the catalog tray — the path that
+    /// has no drop coordinates to be explicit with. Returns false when the
+    /// module cannot be placed at all (no spaces, which a valid model never
+    /// has, or the module already placed).
+    @discardableResult
+    public mutating func placeRestoringMemory(module: String) -> Bool {
+        guard !tabs.isEmpty, !tabs.contains(where: { $0.moduleKeys.contains(module) }) else { return false }
+        if restoreToRememberedPlacement(module: module) { return true }
+        inactive.removeAll { $0 == module }
+        tabs[0].moduleKeys.append(module)
+        return true
+    }
+
     /// The id of the tab holding `module`, or nil if no tab does.
     public func tabID(containing module: String) -> UUID? {
         tabs.first { $0.moduleKeys.contains(module) }?.id

@@ -191,7 +191,7 @@ enum L10nKey: String, CaseIterable {
     case trackerHistory, trackerHistoryAdd, trackerAdjustment, trackerYesterday
     case trackerOverrunBanner, trackerOverrunDismiss
     case settingsTabLayout
-    case tabDeleteConfirm, modulesTableHint, catalogAgentNote
+    case tabDeleteConfirm, modulesTableHint, catalogAgentNote, catalogTrayTitle
     case todosLabel, todosNew
     case vpnLabel, vpnEmpty, vpnOpenApp
     case appsLabel, appsEmpty, appsEditingHint, appsDone, appsAddShelf
@@ -1868,6 +1868,7 @@ enum L10n {
             .tabDeleteConfirm: "delete this tab? its modules move to the end of the tab on its left",
             .modulesTableHint: "the power button turns a\u{00A0}module off: it keeps its place, stops running and leaves the panel. drag columns to reorder tabs, and drag modules between columns or within one.",
             .catalogAgentNote: "an agent can drive this module through the CLI",
+            .catalogTrayTitle: "more modules — tap one to add it back",
             .news20Lighter: "hop runs more efficiently and goes easier on the machine",
             .news20Adds: "the converter now takes html files and page addresses too, and the tracker can count the time of several tasks at once",
             .news20Ahead: "2.0 is a\u{00A0}big step, and there is more coming: two new modules are already in the works",
@@ -2806,6 +2807,7 @@ enum L10n {
             .tabDeleteConfirm: "удалить вкладку? её модули переедут в\u{00A0}конец соседней слева",
             .modulesTableHint: "кнопка питания выключает модуль: он остаётся на\u{00A0}своём месте, перестаёт работать и\u{00A0}исчезает из\u{00A0}панели. перетаскивайте столбцы, чтобы менять порядок вкладок, а\u{00A0}модули – между столбцами и\u{00A0}внутри столбца.",
             .catalogAgentNote: "агент может управлять этим модулем через CLI",
+            .catalogTrayTitle: "ещё модули — нажмите, чтобы вернуть",
             .news20Lighter: "приложение стало работать эффективнее и\u{00A0}бережнее к\u{00A0}ресурсам",
             .news20Adds: "конвертер теперь обрабатывает ещё html-файлы и\u{00A0}адреса страниц, а\u{00A0}в\u{00A0}трекере можно считать время нескольких задач одновременно",
             .news20Ahead: "2.0 — большой шаг, и\u{00A0}дальше больше: два новых модуля уже в\u{00A0}работе",
