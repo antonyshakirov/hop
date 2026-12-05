@@ -887,6 +887,30 @@ produces zero input while the selected Zoom device remains Hop Mix. Reopen does
 not restart. Short sample cannot replay. Restore prior Zoom input/audio settings
 and user playback/gains after testing. No meeting invitations or publication.
 
+## Onboarding compression (2026-12-05, supersedes the fifteen-step wizard)
+
+**Five steps, not fifteen**: start (welcome + theme + language + login, the
+privacy claims compressed to one checkable row) / choose tools / arrange /
+permissions / done. The nine per-group screens fold into one choose-tools
+screen — the shared catalog component with expandable previews, permission
+chips, shortcut opt-in and the automation note. Superseded explicitly: the
+full-picture rows on every module screen (the expandable preview replaces
+them), the seeding of everything on before consent (the list opens in the
+shipped default state — choosing IS the consent), and the no-close rule.
+
+**Closing is a pause, not an escape**: the wizard window is closable; the
+step index is stored continuously, the wizard reopens on the next launch,
+and the status menu carries "continue setup" while it is unfinished. The
+stored index is renumbered across the compression (sequence version 3):
+legacy group screens fold into choose tools, so a wizard left halfway
+before the update reopens where the person left, not at the start.
+
+**Permissions are adaptive**: only what the enabled modules cost appears —
+accessibility for the event tappers, screen for the pixel readers,
+microphone for sound, notifications when a time module is on, the login
+item always. A person who switched the markup modules off is never asked
+for the screen.
+
 ## Modules
 
 The main screen shows the modules of the selected space (tab) as a stack,
@@ -960,6 +984,48 @@ glyph reads as denser than all of them at the same size. A tool also promises a
 theme the space has not got: an uninstaller and an eyedropper are not what a
 wrench does. Only the DEFAULT moved. A panel already saved keeps the icon it
 has, and the icon picker is where anyone who wants another one gets it.
+
+**A module that leaves every space keeps its memory** (`lastPlacement` in the
+stored arrangement): the space and the index it last sat at are captured as it
+goes, so putting it back can restore the user's placement rather than append
+it at some default end. Memory is only ever written from a real position and
+only for a module that is off the spatial view entirely — one that hides
+keeps its actual place, and one that is on a space needs no memory. Explicit
+placement always wins: a drop or a move clears the entry, because the module
+is once again where the user put it. Restoration clamps into the space as it
+now is, and falls back to the first space when the remembered one is gone.
+**The organizer is the Android pattern** (2026-12-05): visible-only columns
+on top — a hidden module keeps its place in the model but holds no slot on
+screen — and the categorized catalog tray below, showing exactly the modules
+that are off, grouped as the settings sidebar groups. Tap the tray switch to
+bring one back: through position memory when the module has one, the end of
+the first space when not. The power button on a placed chip is the remove
+half; drag remains for arrangement. Drops resolve in visible coordinates and
+`applyDropAtVisibleIndex` maps them back into the full list — a hidden
+module never leaps ahead of one the user can see. Shelves are their own row
+type in the tray, since a hidden shelf is no catalog module and otherwise
+has no surface at all.
+
+**The catalog is one component** (`ModuleCatalogRows`): grouped rows drawn
+the same in the organizer and the onboarding — a compact preview hook the
+host draws into, the enable state, the permission cost as glyph chips
+(`ModuleCatalogMeta.permissionNeeds`: accessibility for the event tappers,
+screen for the pixel readers, microphone for sound), the shortcut opt-in
+control for modules with an open action, and the automation note when an
+agent can drive the module (`ModuleCatalogMeta.agentControllable`). Every
+input arrives as a closure, so the component owns no state policy and
+neither host's shape leaks into the other. The adaptive permissions rule
+is the union over enabled modules only — what is off never asks.
+
+**A module that leaves every space keeps its memory** (`lastPlacement` in the
+stored arrangement): the space and the index it last sat at are captured as it
+goes, so putting it back can restore the user's placement rather than append
+it at some default end. Memory is only ever written from a real position and
+only for a module that is off the spatial view entirely — one that hides
+keeps its actual place, and one that is on a space needs no memory. Explicit
+placement always wins: a drop or a move clears the entry, because the module
+is once again where the user put it. Restoration clamps into the space as it
+now is, and falls back to the first space when the remembered one is gone.
 
 Older versions spelled hidden differently: the module was parked in an
 "inactive" bucket off the spaces. That bucket is still decoded and

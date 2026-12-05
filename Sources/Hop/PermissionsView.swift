@@ -1,3 +1,4 @@
+import HopCore
 import AppKit
 import AVFoundation
 import CoreGraphics
@@ -18,6 +19,11 @@ struct PermissionsView: View {
     /// Onboarding gives this list a whole window; the settings tab shares one.
     /// SPEC: docs/spec.md — "Onboarding".
     var large = false
+    /// The adaptive filter (the compressed onboarding): when non-nil, only the
+    /// permissions these module keys cost appear, plus the asks that are not
+    /// module-scoped but are the app's own (login item, notifications when a
+    /// time module is on). Nil means the full list, as settings shows it.
+    var enabledModules: Set<String>? = nil
 
     private var titleFont: Font { Theme.mono(large ? 13 : 11, weight: .semibold) }
     private var bodyFont: Font { Theme.mono(large ? 12 : 10) }
@@ -133,9 +139,31 @@ struct PermissionsView: View {
         }
     }
 
+    /// Whether an item survives the adaptive filter. Module permissions follow
+    /// the enabled set exactly — what is off never asks. Notifications are the
+    /// time modules' ask; the login item is the app's own; network and the
+    /// hardware helper are not macOS permission asks at all, so the adaptive
+    /// screen leaves them to the settings tab.
+    private func includedInAdaptive(_ id: String, enabled: Set<String>) -> Bool {
+        switch id {
+        case "accessibility":
+            return ModuleCatalogMeta.permissions(forEnabled: enabled).contains(.accessibility)
+        case "screen":
+            return ModuleCatalogMeta.permissions(forEnabled: enabled).contains(.screen)
+        case "microphone":
+            return ModuleCatalogMeta.permissions(forEnabled: enabled).contains(.microphone)
+        case "notify":
+            return !enabled.isDisjoint(with: ["timer", "awake", "tracker", "todos"])
+        case "login":
+            return true
+        default:
+            return false
+        }
+    }
+
     private var items: [Item] {
         _ = poll
-        return [
+        let all: [Item] = [
             Item(id: "network", symbol: "arrow.down.circle", title: .permNetworkTitle,
                  body: .permNetworkBody, granted: nil, settingsURL: nil),
             Item(id: "accessibility", symbol: "accessibility", title: .permAccessibilityTitle,
@@ -171,6 +199,8 @@ struct PermissionsView: View {
                  settingsURL: nil,
                  grant: { Task { await login.set(true) } }),
         ]
+        guard let enabledModules else { return all }
+        return all.filter { includedInAdaptive($0.id, enabled: enabledModules) }
     }
 
     /// SPEC: docs/spec.md — "A permission that goes missing says so", the restart.
