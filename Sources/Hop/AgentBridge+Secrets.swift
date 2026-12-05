@@ -101,9 +101,14 @@ extension AgentBridge {
         alert.addButton(withTitle: "Deny")
         let window = alert.window
         var finished = false
-        let timer = Timer.scheduledTimer(withTimeInterval: max(1, deadline.timeIntervalSinceNow), repeats: false) { _ in
+        // The timer MUST sit in common modes: runModal spins the runloop in
+        // modal-panel mode, where a default-mode timer never fires — the
+        // alert would hold the main actor forever, and with it the whole
+        // bridge. Timeout-denial is a load-bearing promise, not a nicety.
+        let timer = Timer(timeInterval: max(1, deadline.timeIntervalSinceNow), repeats: false) { _ in
             if !finished { NSApp.stopModal(withCode: .alertSecondButtonReturn) }
         }
+        RunLoop.main.add(timer, forMode: .common)
         NSApp.activate(ignoringOtherApps: true)
         let response = alert.runModal()
         finished = true
