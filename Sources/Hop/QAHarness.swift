@@ -139,7 +139,12 @@ enum QAHarness {
             guard let graphics = NSGraphicsContext(bitmapImageRep: rep) else { return .rejected("capture_failed") }
             NSGraphicsContext.saveGraphicsState()
             NSGraphicsContext.current = graphics
+            // CALayer render expects the layer's own coordinate space; the
+            // bitmap context is y-down against it, so the frame flips or the
+            // capture reads upside down.
             graphics.cgContext.scaleBy(x: scale, y: scale)
+            graphics.cgContext.translateBy(x: 0, y: content.bounds.height)
+            graphics.cgContext.scaleBy(x: 1, y: -1)
             content.layer?.render(in: graphics.cgContext)
             NSGraphicsContext.restoreGraphicsState()
         }
