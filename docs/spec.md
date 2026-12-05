@@ -8735,3 +8735,17 @@ Hop2.5.3 follows [Plugin SDK v1](plugins/sdk-v1.md). Plugins are off on installa
   Invalid owner or temporary-directory discovery fails before launching; no
   inherited temporary-directory fallback is used. Literal arguments and child
   exit failures are preserved. This does not change hardware update barriers.
+
+## Timer drum control and streak heatmap
+
+The drum is a linear minute strip in the timer module, visible only when the countdown is idle: drag anywhere, the value follows the finger absolutely, ticks a haptic per crossed minute, coasts with exponential decay on a flick, and snaps to whole minutes on release.
+All physics live in `TimerDrum` — points-per-minute, snap, tick detection, coast decay and end behavior are pure tested logic; the view is rendering and drag plumbing only.
+Quick-start chips (5 through 60) cover the durations timers are actually set for, the strip resets to 5 minutes every time it appears, and committing sets the duration without ever starting the clock — the transport owns starting.
+Digit-scrubbing the display stays for precision.
+
+The expiry banner carries a +5 min action: the notification posts in the timer category, the delegate routes the tap through a notification-center hop, and the model starts a fresh five-minute countdown.
+Reusing the reminder path was rejected — the timer is not a list operation.
+
+The streak heatmap renders twelve weeks of tracker activity as a weekday grid, colored by intensity quartiles of minutes logged, with current and longest streak beside it.
+Sessions crossing midnight contribute to each day they touched, open intervals count to now.
+It lives in the tracker's settings section rather than the row list: it is an ambient stats surface, the list's lean silhouette is a feature of its own, and it appears only when history exists.

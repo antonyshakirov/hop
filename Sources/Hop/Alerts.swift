@@ -3,11 +3,11 @@ import AppKit
 
 @MainActor
 enum Alerts {
-    static func fire(mode: AlertMode, title: String? = nil, body: String? = nil) {
+    static func fire(mode: AlertMode, title: String? = nil, body: String? = nil, categoryID: String? = nil) {
         switch mode {
         case .soundAndBanner:
             playSound()
-            postNotification(title: title, body: body)
+            postNotification(title: title, body: body, categoryID: categoryID)
         case .soundOnly:
             playSound()
         case .silent:
@@ -56,7 +56,7 @@ enum Alerts {
     }
 
     private static func postNotification(title: String? = nil, body: String? = nil,
-                                         sound: Bool = true) {
+                                         sound: Bool = true, categoryID: String? = nil) {
         guard notificationsAvailable else { return }
         let center = UNUserNotificationCenter.current()
         center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
@@ -67,6 +67,7 @@ enum Alerts {
             let lang = L10n.current
             content.title = oneLine(title ?? L10n.t(.notifTitle, lang))
             content.body = body ?? L10n.t(.notifBody, lang)
+            if let categoryID { content.categoryIdentifier = categoryID }
             let request = UNNotificationRequest(
                 identifier: UUID().uuidString,
                 content: content,
