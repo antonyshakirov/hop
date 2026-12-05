@@ -979,6 +979,38 @@ reminder banners. The collectors are not SwiftUI views, so they listen for
 switched: the panel, the stored-module helpers, the end of onboarding, and once
 at launch after the migrations have run.
 
+## Timer drum and streak math
+
+**The drum is linear, clamped, and snapping** (`TimerDrum`): one minute per
+24pt of drag, a hard end at 180 minutes, whole-minute snapping on release
+because a free-spinning control can never be aimed. Coasting decays with a
+quarter-second halflife and stops at the ends or below a creep threshold —
+a drum that creeps forever feels broken, and one that overshoots its end
+lies about its range. Quick starts are the values a timer is actually set
+for: 5, 10, 15, 25, 45, 60.
+
+**Streak math is calendar-pure** (`StreakMath`): a day is not missed until
+it is over, so today's absence does not break a live streak. Day keys are
+rebuilt from raw year/month/day fields because `isLeapMonth` nil-vs-false
+makes `==` true while `hashValue` differs — a Set mixing the two forms
+silently never matches.
+
+## Secrets
+
+**A secret never appears in command text** (`SecretScrubbing`): `{{name}}`
+placeholders substitute into shell variable assignments — single-quoted with
+the shell's own escaping idiom, names validated as bare identifiers because a
+crafted name is itself an injection vector — never into the string a shell
+parses visibly, so `ps` and history stay clean. Output is scrubbed for every
+recognizable encoding of each handed-out secret: raw, base64, URL-encoded,
+JSON-escaped, longest first so a short secret never redacts the middle of a
+longer one. The mask names the key (`•••name•••`), because the user should
+know WHICH credential a command tried to leak without seeing any of it.
+Unknown placeholders stay written as-is — a visible failure beats a silently
+wrong command. Secrets shorter than four characters produce no scrub
+patterns: redacting "abc" would shred ordinary text, and a three-character
+secret is not a secret.
+
 The settings window is a 220pt sidebar and a page (`SettingsSidebar`,
 `SettingsSelection`). The sidebar lists the sections first — "general" (theme,
 language, launch, sounds, app icon, the `colored indicators` toggle for the
@@ -8703,3 +8735,17 @@ Hop2.5.3 follows [Plugin SDK v1](plugins/sdk-v1.md). Plugins are off on installa
   Invalid owner or temporary-directory discovery fails before launching; no
   inherited temporary-directory fallback is used. Literal arguments and child
   exit failures are preserved. This does not change hardware update barriers.
+
+## Timer drum control and streak heatmap
+
+The drum is a linear minute strip in the timer module, visible only when the countdown is idle: drag anywhere, the value follows the finger absolutely, ticks a haptic per crossed minute, coasts with exponential decay on a flick, and snaps to whole minutes on release.
+All physics live in `TimerDrum` — points-per-minute, snap, tick detection, coast decay and end behavior are pure tested logic; the view is rendering and drag plumbing only.
+Quick-start chips (5 through 60) cover the durations timers are actually set for, the strip resets to 5 minutes every time it appears, and committing sets the duration without ever starting the clock — the transport owns starting.
+Digit-scrubbing the display stays for precision.
+
+The expiry banner carries a +5 min action: the notification posts in the timer category, the delegate routes the tap through a notification-center hop, and the model starts a fresh five-minute countdown.
+Reusing the reminder path was rejected — the timer is not a list operation.
+
+The streak heatmap renders twelve weeks of tracker activity as a weekday grid, colored by intensity quartiles of minutes logged, with current and longest streak beside it.
+Sessions crossing midnight contribute to each day they touched, open intervals count to now.
+It lives in the tracker's settings section rather than the row list: it is an ambient stats surface, the list's lean silhouette is a feature of its own, and it appears only when history exists.
