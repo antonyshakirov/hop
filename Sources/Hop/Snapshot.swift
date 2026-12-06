@@ -22,6 +22,16 @@ enum Snapshot {
         return "general"
     }
 
+    /// What the settings window's own search field holds in a render:
+    /// "--settings-query <text>". Snapshots only — the live window opens with
+    /// the field empty.
+    static var settingsQueryForRender: String {
+        guard active else { return "" }
+        let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "--settings-query"), args.count > i + 1 { return args[i + 1] }
+        return ""
+    }
+
     static func runIfRequested() {
         let args = CommandLine.arguments
         if args.contains("--agent-contract") {

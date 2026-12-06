@@ -6692,8 +6692,19 @@ converter (Anton, 2026-07-28).
   (42pt) before the row's trailing edge, so the text never runs underneath the
   switch. The note is `SettingsNote` — mono 10 in the tertiary ink, one step
   under the 12pt title. A note drawn at 8 or 9pt, or run the full width of the
-  row, is the cramped block this replaces (2026-12-06). Test:
+  row,   is the cramped block this replaces (2026-12-06). Test:
   `SettingsNoteLayoutTests`.
+- **The window searches itself.** The sidebar carries a search field
+  (`settings.search`) above the pages; what it holds filters the pages
+  themselves, and a group whose pages are all filtered away does not appear,
+  since its caption would label nothing. A query matches a page's title and
+  the words the page answers to (its subtitle, and what it holds), compared
+  without regard to case or diacritics — the window is in twenty-two
+  languages and a search that demands exact accents is a search that fails.
+  An empty query keeps every page; a query that matches nothing shows
+  `settingsSearchEmpty` in place of the list. Matching lives in
+  `SettingsSearchIndex` (Sources/Hop/SettingsSearchIndex.swift). Test:
+  `SettingsSearchIndexTests`.
 
 ## Localization
 

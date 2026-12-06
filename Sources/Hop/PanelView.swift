@@ -104,6 +104,10 @@ struct PanelView: View {
     // "--news" opens the what's-new section directly in a `--window-about`
     // snapshot, so the release-notes design can be reviewed as a picture.
     @State private var settingsSection = Snapshot.settingsSectionForRender
+    // The settings window's own search: the query filters the sidebar's pages.
+    // "--settings-query <text>" fills it in a snapshot, so the filtered sidebar
+    // can be reviewed as a picture.
+    @State private var settingsQuery = Snapshot.settingsQueryForRender
     @State private var editUnit: TimeInterval? // digit group being edited (3600/60/1)
     @State private var pointerOnDigits = false
     @State private var digitFocusRelease: DispatchWorkItem?
@@ -4231,7 +4235,8 @@ struct PanelView: View {
 
     private var settingsScreen: some View {
         HStack(alignment: .top, spacing: 0) {
-            SettingsSidebar(lang: lang, selection: $settingsSection)
+            SettingsSidebar(lang: lang, selection: $settingsSection,
+                            query: $settingsQuery)
 
             Rectangle()
                 .fill(Theme.divider)
