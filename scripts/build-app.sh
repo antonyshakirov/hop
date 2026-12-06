@@ -135,6 +135,11 @@ fi
 cp "$HOPCTL_BINARY" "$APP/Contents/MacOS/hopctl"
 cp scripts/Info.plist "$APP/Contents/Info.plist"
 cp assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+# The locale JSONs are data, not code: the app reads its translations from
+# these files rather than from compiled-in tables, so a translation update
+# is a resource swap and the copy pipeline can validate them before they ship.
+mkdir -p "$APP/Contents/Resources/locales"
+cp Sources/Hop/locales/*.json "$APP/Contents/Resources/locales/"
 WORKER_APP="$APP/Contents/Helpers/HopAudioWorker.app"
 mkdir -p "$WORKER_APP/Contents/MacOS"
 cp "$WORKER_BINARY" "$WORKER_APP/Contents/MacOS/HopAudioWorker"
