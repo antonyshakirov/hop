@@ -40,6 +40,8 @@ test('Darwin post-exit cleanup recognizes only an empty or fully zombie process 
   assert.equal(processGroupHasNoLiveMembers(' 99 12345 501 Z\n 100 12345 501 ZN',12345),true);
   assert.equal(processGroupHasNoLiveMembers(' 99 12345 501 S',12345),false);
   assert.equal(processGroupHasNoLiveMembers(' 99 12345 0 R',12345),false);
+  assert.equal(processGroupHasNoLiveMembers(' 99 12345 -2 S',12345),false);
+  assert.equal(processGroupHasNoLiveMembers(' 99 12346 -2 S',12345),true);
   assert.equal(processGroupHasNoLiveMembers(' 99 12346 501 S',12345),true);
   assert.throws(()=>processGroupHasNoLiveMembers('unexpected ps format',12345));
 });

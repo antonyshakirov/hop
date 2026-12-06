@@ -82,7 +82,7 @@ export function processGroupHasNoLiveMembers(output, pgid) {
   if (!Number.isSafeInteger(pgid) || pgid < 1) throw new Error('Invalid owned process group');
   let live = false;
   for (const line of output.split('\n').filter(line => line.trim())) {
-    const row = /^\s*\d+\s+(\d+)\s+\d+\s+(\S+)\s*$/.exec(line);
+    const row = /^\s*\d+\s+(\d+)\s+-?\d+\s+(\S+)\s*$/.exec(line);
     if (!row) throw new Error('Cannot verify process group state');
     if (Number(row[1]) === pgid && !row[2].startsWith('Z')) live = true;
   }
