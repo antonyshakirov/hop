@@ -621,8 +621,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotificationCenter.default.addObserver(
             forName: .init("hop.continueOnboarding"), object: nil, queue: .main
         ) { [weak self] _ in
-            guard let self, self.onboardingWindow == nil,
-                  !UserDefaults.standard.bool(forKey: "onboardingDone") else { return }
+            // No onboardingDone guard: both callers mean it. The menu item only
+            // exists while the wizard is unfinished, and the settings replay
+            // button is an explicit request to walk through it again — the
+            // wizard is non-destructive, so reopening it costs nothing.
+            guard let self, self.onboardingWindow == nil else { return }
             self.showOnboarding()
         }
 
