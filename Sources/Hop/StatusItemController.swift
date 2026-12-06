@@ -867,6 +867,11 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             menu.addItem(.separator())
         }
 
+        // The wizard can be closed now; while it is unfinished the menu offers
+        // the way back in — closing is a pause, not an escape.
+        if !UserDefaults.standard.bool(forKey: "onboardingDone") {
+            menu.addItem(item(L10n.t(.onbContinueSetup, lang).capitalizedFirst, #selector(menuContinueSetup)))
+        }
         menu.addItem(item(L10n.t(.menuOpen, lang).capitalizedFirst, #selector(menuOpenPanel)))
         menu.addItem(item(L10n.t(.settingsTitle, lang).capitalizedFirst, #selector(menuOpenSettings)))
         menu.addItem(item(PluginCopy.text(.recovery, lang).capitalizedFirst, #selector(menuDisablePlugins)))
@@ -892,6 +897,10 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     @objc private func menuOpenPanel() { togglePopover(opening: .spaceContaining("timer")) }
     @objc private func menuOpenSettings() { model.openSettingsWindow?() }
+
+    @objc private func menuContinueSetup() {
+        NotificationCenter.default.post(name: .init("hop.continueOnboarding"), object: nil)
+    }
     @objc private func menuDisablePlugins() { model.plugins.disableAll() }
     @objc private func menuOpenGuide() { openSettings(at: .guide) }
     @objc private func menuOpenAbout() { openSettings(at: .about) }
