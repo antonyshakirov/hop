@@ -6165,6 +6165,15 @@ The shape below is what an entry looks like when one is earned.
 
 ## Agent bridge (files and hop:// links)
 
+**The automation settings page** (2026-12-06). The bridge, hopctl and the MCP
+server shipped without a surface anywhere in the app — undiscoverable unless
+one read the repository — so settings carry an automation page: what each
+piece is, where the bridge files live (with a reveal button), hopctl's path
+inside the bundle, the PATH-linking command, and the exact MCP config block,
+each copyable in one click. hopctl ships inside the app bundle at
+Contents/MacOS/hopctl, signed with the app it drives: a CLI that has to be
+built from source is a CLI nobody uses.
+
 Hop can be READ and DRIVEN from outside — by the user's own AI agent, a script,
 or a Shortcut — through two plain JSON files in the app's Application Support
 folder, plus a URL scheme. Files rather than a socket or a CLI because that is
@@ -8042,6 +8051,8 @@ Hop" marks on screenshots, recognised text or converted files (Anton,
   usual `HangingWords` treatment and RTL order for ar, he, fa, ur.
 
 ## The handbook page (settings window)
+
+The handbook is searchable (2026-12-06): a field at the top filters whole sections — general, one per module, apps — by title and body, case- and diacritic-insensitively, with a count-driven empty state. Sections rather than lines, because a section either answers the query whole or steps out of the way.
 
 - Sixth in the sidebar, between updates and about: `docGeneral` (what Hop is,
   the panel, the spaces, the menu bar) followed by every module's own text in
