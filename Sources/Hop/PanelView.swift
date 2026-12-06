@@ -3341,7 +3341,7 @@ struct PanelView: View {
 
     /// The tabs model read straight from UserDefaults, usable from `init` before
     /// the @AppStorage wrappers are readable.
-    private static func storedTabsModel() -> PanelTabsModel {
+    static func storedTabsModel() -> PanelTabsModel {
         let defaults = UserDefaults.standard
         let raw = defaults.string(forKey: SettingsKey.panelTabs) ?? ""
         let orderRaw = defaults.string(forKey: "moduleOrder") ?? defaultModuleOrder

@@ -797,9 +797,18 @@ enum Snapshot {
                let step = Int(args[i + 1]) {
                 UserDefaults.standard.set(step, forKey: SettingsKey.onboardingStep)
             }
+            // `--height N` overrides the window height: a ScrollView unrolls
+            // under ImageRenderer, so at the real 700pt the frame centre-crops
+            // the content and neither the heading nor the group titles render.
+            // Rendering taller shows the whole step as it is laid out.
+            var height: CGFloat = 700
+            if let i = args.firstIndex(of: "--height"), args.count > i + 1,
+               let h = Double(args[i + 1]) {
+                height = h
+            }
             content = AnyView(
                 OnboardingView(updater: model.updater, shelves: model.appShelves, finish: {})
-                    .frame(width: 880, height: 700)
+                    .frame(width: 880, height: height)
                     .background(Theme.panelBackground)
             )
         } else {

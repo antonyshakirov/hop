@@ -267,35 +267,36 @@ struct OnboardingView: View {
         return groups
     }
 
-    /// The arrangement the onboarding edits, straight from storage.
+    /// The arrangement the onboarding edits — read through the panel's own
+    /// migrating accessor, never a raw decode: the wizard can open before
+    /// anything else has touched the panel model on a fresh install, and a
+    /// raw decode would then read an empty store and group every module into
+    /// the tray. This path migrates exactly the way the panel will.
     private func storedArrangement() -> PanelTabsModel {
-        let raw = UserDefaults.standard.string(forKey: SettingsKey.panelTabs) ?? ""
-        var model = PanelTabsModel.decode(raw) ?? PanelTabsModel(tabs: [])
+        var model = PanelView.storedTabsModel()
         model.liftInactiveIntoHidden()
         return model
     }
 
-    /// Tap-to-move, the organizer's own pattern: a compact menu listing the
-    /// other spaces by number and icon. Dragging inside a scrolling list
-    /// would fire on scroll intent, so the merged screen moves by tap — the
-    /// same resolution stage 3 came to for the organizer. The apps shelf is
-    /// not a module key and answers nil: it moves with its space, in the
-    /// settings' own table.
+    /// Tap-to-move: one tap sends the module to the NEXT space, wrapping.
+    /// Spaces are few — never more than four — so cycling costs at most one
+    /// tap more than picking from a menu, and a plain button is what a row
+    /// inside a scrolling list can offer: a popup menu fights the scroll
+    /// view, and dragging fires on scroll intent (the resolution the
+    /// organizer came to as well). The apps shelf is not a module key and
+    /// answers nil: it moves with its space, in the settings' own table.
     private func moveControl(_ key: String) -> AnyView? {
         guard key != Self.appsChoice, ModuleCatalog.module(key) != nil else { return nil }
         let model = storedArrangement()
-        guard let current = model.tabID(containing: key) else { return nil }
-        let others = model.tabs.enumerated().filter { $0.element.id != current }
-        guard !others.isEmpty else { return nil }
+        guard model.tabs.count > 1,
+              let current = model.tabID(containing: key),
+              let currentIndex = model.tabs.firstIndex(where: { $0.id == current })
+        else { return nil }
+        let next = model.tabs[(currentIndex + 1) % model.tabs.count]
+        let nextNumber = (model.tabs.firstIndex(where: { $0.id == next.id }) ?? 0) + 1
         return AnyView(
-            Menu {
-                ForEach(others, id: \.element.id) { index, tab in
-                    Button {
-                        moveModule(key, toTab: tab.id)
-                    } label: {
-                        Label("#\(index + 1)", systemImage: tab.icon)
-                    }
-                }
+            Button {
+                moveModule(key, toTab: next.id)
             } label: {
                 Image(systemName: "arrow.left.arrow.right")
                     .font(.system(size: 9, weight: .semibold))
@@ -303,9 +304,8 @@ struct OnboardingView: View {
                     .frame(width: 20, height: 16)
                     .contentShape(Rectangle())
             }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
-            .help(t(.moduleMoveTo))
+            .buttonStyle(.plain)
+            .help("\(t(.moduleMoveTo)) #\(nextNumber)")
         )
     }
 
