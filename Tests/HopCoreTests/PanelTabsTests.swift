@@ -690,3 +690,150 @@ final class PanelTabsTests: XCTestCase {
         XCTAssertTrue(model.hidden.isEmpty)
     }
 }
+
+// MARK: - Position memory (stage 2)
+
+final class PanelTabsPlacementMemoryTests: XCTestCase {
+
+    private func makeModel() -> PanelTabsModel {
+        PanelTabsModel(tabs: [
+            PanelTab(icon: "house", moduleKeys: ["clipboard"]),
+            PanelTab(icon: "clock", moduleKeys: ["todos"]),
+        ])
+    }
+
+    func testRemoveCapturesPlacement() {
+        var model = makeModel()
+        model.remove(module: "todos")
+        XCTAssertEqual(model.lastPlacement["todos"], ModulePlacement(tabID: model.tabs[1].id, index: 0))
+    }
+
+    func testRestorePutsModuleBackAtRememberedIndex() {
+        var model = PanelTabsModel(tabs: [
+            PanelTab(icon: "house", moduleKeys: ["clipboard"]),
+            PanelTab(icon: "clock", moduleKeys: ["todos", "tracker"]),
+        ])
+        model.remove(module: "todos")                   // remembered index 0
+        XCTAssertTrue(model.restoreToRememberedPlacement(module: "todos"))
+        XCTAssertEqual(model.tabs[1].moduleKeys, ["todos", "tracker"])
+        XCTAssertNil(model.lastPlacement["todos"])
+    }
+
+    func testRestoreClampsIntoShrunkSpace() {
+        var model = makeModel()
+        model.move(module: "tracker", toTab: model.tabs[1].id)
+        model.reorder(module: "todos", inTab: model.tabs[1].id, to: 1)  // tracker, todos — index 1
+        model.remove(module: "todos")
+        model.remove(module: "tracker")                                 // space is now empty
+        XCTAssertTrue(model.restoreToRememberedPlacement(module: "todos"))
+        XCTAssertEqual(model.tabs[1].moduleKeys, ["todos"])             // clamped to 0, no crash
+    }
+
+    func testRestoreFallsBackToFirstSpaceWhenRememberedSpaceIsGone() {
+        var model = makeModel()
+        let clockID = model.tabs[1].id
+        model.remove(module: "todos")              // remembers clock space
+        model.deleteTab(clockID)                   // clock space dissolves
+        XCTAssertTrue(model.restoreToRememberedPlacement(module: "todos"))
+        XCTAssertTrue(model.tabs[0].moduleKeys.contains("todos"))
+    }
+
+    func testRestoreWithoutMemoryReturnsFalse() {
+        var model = makeModel()
+        XCTAssertFalse(model.restoreToRememberedPlacement(module: "color"))
+    }
+
+    func testExplicitMoveClearsMemory() {
+        var model = makeModel()
+        model.remove(module: "todos")
+        model.inactive.append("todos")   // back in the catalog, off the spatial view
+        model.move(module: "todos", toTab: model.tabs[0].id)
+        XCTAssertNil(model.lastPlacement["todos"])
+    }
+
+    func testMemoryRoundTripsThroughEncoding() {
+        var model = makeModel()
+        model.remove(module: "todos")
+        let decoded = PanelTabsModel.decode(model.encoded())
+        XCTAssertEqual(decoded?.lastPlacement, model.lastPlacement)
+    }
+
+    func testLegacyEncodingWithoutMemoryDecodes() {
+        // Models saved before lastPlacement existed must still load.
+        var model = makeModel()
+        model.remove(module: "todos")
+        let raw = model.encoded()
+        var object = try! JSONSerialization.jsonObject(with: Data(raw.utf8)) as! [String: Any]
+        object.removeValue(forKey: "lastPlacement")
+        let stripped = String(data: try! JSONSerialization.data(withJSONObject: object), encoding: .utf8)!
+        XCTAssertNotNil(PanelTabsModel.decode(stripped))
+    }
+}
+
+// MARK: - Visible-coordinate drops and tap-to-add (stage 3)
+
+final class PanelTabsVisibleDropTests: XCTestCase {
+
+    private func makeModel() -> PanelTabsModel {
+        PanelTabsModel(tabs: [PanelTab(icon: "house", moduleKeys: ["a", "b", "c", "d"])])
+    }
+
+    func testVisibleKeysSkipHidden() {
+        var model = makeModel()
+        model.setHidden("b", hidden: true)
+        XCTAssertEqual(model.visibleKeys(inTab: model.tabs[0].id), ["a", "c", "d"])
+    }
+
+    func testDropAtVisibleEndLandsBeforeTrailingHidden() {
+        var model = makeModel()
+        model.setHidden("d", hidden: true)   // a b c [d-hidden]
+        model.move(module: "x", toTab: model.tabs[0].id)  // pretend x was placed then remove for the drop test
+        model.remove(module: "x")
+        model.inactive.append("x")
+        model.applyDropAtVisibleIndex(module: "x", toTab: model.tabs[0].id, visibleIndex: 3)
+        XCTAssertEqual(model.tabs[0].moduleKeys, ["a", "b", "c", "x", "d"])
+    }
+
+    func testDropAtVisibleIndexZeroSkipsLeadingHidden() {
+        var model = makeModel()
+        model.setHidden("a", hidden: true)   // [a-hidden] b c d
+        model.inactive.append("x")
+        model.applyDropAtVisibleIndex(module: "x", toTab: model.tabs[0].id, visibleIndex: 0)
+        XCTAssertEqual(model.tabs[0].moduleKeys, ["a", "x", "b", "c", "d"])
+    }
+
+    func testDropBetweenVisibleKeysAccountsForInterleavedHidden() {
+        var model = makeModel()
+        model.setHidden("b", hidden: true)   // a [b-hidden] c d — visible: a c d
+        model.inactive.append("x")
+        // Drop at visible index 1 = between a and c in visible terms
+        model.applyDropAtVisibleIndex(module: "x", toTab: model.tabs[0].id, visibleIndex: 1)
+        XCTAssertEqual(model.tabs[0].moduleKeys, ["a", "b", "x", "c", "d"])
+    }
+
+    func testDropRepositionWithinSameColumn() {
+        var model = makeModel()
+        model.applyDropAtVisibleIndex(module: "a", toTab: model.tabs[0].id, visibleIndex: 2)
+        // removing "a" first: b c d, insert at visible index 2 → b c a d
+        XCTAssertEqual(model.tabs[0].moduleKeys, ["b", "c", "a", "d"])
+    }
+
+    func testPlaceRestoringMemoryUsesMemoryWhenPresent() {
+        var model = makeModel()
+        model.remove(module: "b")   // memory: tab0 index 1
+        XCTAssertTrue(model.placeRestoringMemory(module: "b"))
+        XCTAssertEqual(model.tabs[0].moduleKeys, ["a", "b", "c", "d"])
+    }
+
+    func testPlaceRestoringMemoryAppendsToFirstSpaceWithoutMemory() {
+        var model = makeModel()
+        model.inactive.append("x")
+        XCTAssertTrue(model.placeRestoringMemory(module: "x"))
+        XCTAssertEqual(model.tabs[0].moduleKeys.last, "x")
+    }
+
+    func testPlaceRestoringMemoryIsFalseWhenAlreadyPlaced() {
+        var model = makeModel()
+        XCTAssertFalse(model.placeRestoringMemory(module: "a"))
+    }
+}
