@@ -4267,6 +4267,8 @@ struct PanelView: View {
             page("arrow.down.circle", t(.updatesLabel)) { updatesSection }
         case .plugins:
             page("puzzlepiece.extension", PluginCopy.text(.title, lang)) { PluginSettingsView(manager: model.plugins, lang: lang) }
+        case .automation:
+            page("terminal", t(.automationTab)) { AutomationSettingsView(lang: lang) }
         case .guide:
             page("book", t(.guideTab)) { guidePage }
         case .about:
@@ -4527,6 +4529,31 @@ struct PanelView: View {
                 Text(t(.windowsInDockNote))
                     .font(Theme.mono(9))
                     .foregroundStyle(Theme.textTertiary)
+            }
+
+            SettingsRule()
+            // The first-run wizard, replayable. Nothing is reset by replaying:
+            // the wizard's switches write through the live arrangement, so a
+            // replay reviews and re-tunes what is there — it never wipes it.
+            // Manual QA rides on this too: any onboarding change is one click
+            // away instead of a wiped install.
+            VStack(alignment: .leading, spacing: 3) {
+                HStack {
+                    Text(t(.setupReplayLabel))
+                        .font(Theme.mono(12))
+                        .foregroundStyle(Theme.textPrimary)
+                    Spacer()
+                    Button(t(.setupReplayButton)) {
+                        UserDefaults.standard.set(0, forKey: SettingsKey.onboardingStep)
+                        NotificationCenter.default.post(name: .init("hop.continueOnboarding"), object: nil)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+                Text(t(.setupReplayNote))
+                    .font(Theme.mono(9))
+                    .foregroundStyle(Theme.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             }
         }
@@ -6111,24 +6138,89 @@ struct PanelView: View {
     // MARK: - About
 
     /// SPEC: docs/spec.md — "The handbook page (settings window)".
+    @State private var guideQuery = ""
+
+    /// A section shows while the query is empty or matches its title or body,
+    /// case- and diacritic-insensitively — the handbook exists in many
+    /// languages and a search that demands exact accents is a search that fails.
+    private func guideShows(_ body: String, title: String?) -> Bool {
+        let query = guideQuery.trimmingCharacters(in: .whitespaces)
+        guard !query.isEmpty else { return true }
+        if body.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil { return true }
+        if let title, title.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil { return true }
+        return false
+    }
+
+    /// How many sections the query keeps, for the empty state.
+    private var guideMatches: Int {
+        var count = 0
+        if guideShows(t(.docGeneral), title: nil) { count += 1 }
+        for entry in ModuleCatalog.modules {
+            let how = ModulePresentation.howKeys(entry.id)
+            if !how.isEmpty, guideShows(how.map { t($0) }.joined(separator: "\n\n"), title: moduleTitle(entry.id)) { count += 1 }
+        }
+        if guideShows(t(.docAppsFull), title: t(.appsLabel)) { count += 1 }
+        return count
+    }
+
     private var guidePage: some View {
         VStack(alignment: .leading, spacing: 22) {
-            DocView(text: t(.docGeneral))
+            // The handbook is a wall of text by design — every module's full
+            // instructions — so it is unfindable without a query. The field
+            // filters sections rather than lines: a section either answers
+            // the query whole or steps out of the way.
+            HStack(spacing: 7) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.textTertiary)
+                TextField(t(.guideSearchPlaceholder), text: $guideQuery)
+                    .textFieldStyle(.plain)
+                    .font(Theme.mono(12))
+                    .foregroundStyle(Theme.textPrimary)
+                if !guideQuery.isEmpty {
+                    Button {
+                        guideQuery = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Theme.textTertiary)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(Theme.fieldBg, in: RoundedRectangle(cornerRadius: 8))
+
+            if !guideQuery.isEmpty && guideMatches == 0 {
+                Text(t(.guideSearchEmpty))
+                    .font(Theme.mono(11))
+                    .foregroundStyle(Theme.textTertiary)
+            }
+
+            if guideShows(t(.docGeneral), title: nil) {
+                DocView(text: t(.docGeneral))
+            }
             ForEach(ModuleCatalog.modules, id: \.id) { entry in
                 let how = ModulePresentation.howKeys(entry.id)
                 if !how.isEmpty {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Rectangle().fill(Theme.divider).frame(height: 1)
-                        settingsSectionHeader(moduleTitle(entry.id))
-                        DocView(text: how.map { t($0) }.joined(separator: "\n\n"))
-                            .padding(.top, 2)
+                    let body = how.map { t($0) }.joined(separator: "\n\n")
+                    if guideShows(body, title: moduleTitle(entry.id)) {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Rectangle().fill(Theme.divider).frame(height: 1)
+                            settingsSectionHeader(moduleTitle(entry.id))
+                            DocView(text: body)
+                                .padding(.top, 2)
+                        }
                     }
                 }
             }
+            if guideShows(t(.docAppsFull), title: t(.appsLabel)) {
             VStack(alignment: .leading, spacing: 12) {
                 Rectangle().fill(Theme.divider).frame(height: 1)
                 settingsSectionHeader(t(.appsLabel))
                 DocView(text: t(.docAppsFull))
+            }
             }
             Link(destination: URL(string: guideURL())!) {
                 HStack(spacing: 5) {
