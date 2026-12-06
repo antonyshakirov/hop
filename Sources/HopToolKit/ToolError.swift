@@ -13,6 +13,11 @@ public enum ToolError: Error, Equatable, Sendable {
     case unknownVerb(String)
     case verbUnavailable(String)
     case invalidInput(String)
+    // Transport failures
+    case runtimeUnavailable
+    case runtimeStopped
+    case runtimeTimeout
+    case memoryLimit
 }
 
 extension ToolError: LocalizedError {
@@ -29,7 +34,10 @@ extension ToolError: LocalizedError {
         case .unknownVerb(let name): return "Unknown agent verb: \(name)"
         case .verbUnavailable(let name): return "Agent verb has no handler: \(name)"
         case .invalidInput(let detail): return "Invalid agent verb input: \(detail)"
+        case .runtimeUnavailable: return "Tool runtime unavailable"
+        case .runtimeStopped: return "Tool runtime stopped"
+        case .runtimeTimeout: return "Tool runtime request timed out"
+        case .memoryLimit: return "Tool runtime exceeded memory limit"
         }
     }
 }
-
