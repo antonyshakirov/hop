@@ -24,30 +24,36 @@ private final class TestProvider: ToolProvider {
     let permissions: Set<ModulePermission>
     let recorder: ProviderRecorder
     let failsActivation: Bool
+    let panel: ToolPanelDescription?
+    let settings: ToolSettingsDescription?
 
     init(id: String = "test.tool", capabilities: [ToolCapability] = [], permissions: Set<ModulePermission> = [],
-         failsActivation: Bool = false, recorder: ProviderRecorder = ProviderRecorder()) {
+         failsActivation: Bool = false, recorder: ProviderRecorder = ProviderRecorder(),
+         panel: ToolPanelDescription? = ToolPanelDescription(nodes: [.text("Panel")]),
+         settings: ToolSettingsDescription? = nil) {
         manifest = ToolManifest(id: id, version: "1.0.0", apiVersion: 1, capabilities: capabilities, entry: "TestProvider", kind: .swift)
         self.permissions = permissions
         self.failsActivation = failsActivation
         self.recorder = recorder
+        self.panel = panel
+        self.settings = settings
     }
 
-    @MainActor func makePanelView(in space: UUID) -> ToolView? { .text("Panel") }
-    @MainActor func makeSettingsView() -> ToolView? { nil }
+    func panelDescription() -> ToolPanelDescription? { panel }
+    func settingsDescription() -> ToolSettingsDescription? { settings }
 
-    @MainActor func activate() async throws {
+    func activate() async throws {
         if failsActivation { throw TestFailure.activation }
         await recorder.recordActivation()
     }
 
-    @MainActor func deactivate() async throws {
+    func deactivate() async throws {
         await recorder.recordDeactivation()
     }
 
-    func handleAgentVerb(_ invocation: AgentVerbInvocation) async throws -> AgentVerbResult {
-        await recorder.recordInvocation(invocation.name)
-        return AgentVerbResult(status: .applied, output: .object(invocation.input))
+    func handleAgentVerb(_ verb: AgentVerb, args: AgentArguments) async throws -> AgentResult {
+        await recorder.recordInvocation(verb.name)
+        return AgentResult(status: .applied, output: .object(args))
     }
 
     func permissionsNeeded() -> Set<ModulePermission> {
@@ -56,6 +62,19 @@ private final class TestProvider: ToolProvider {
 }
 
 final class ToolRegistryTests: XCTestCase {
+    private func echoVerb() -> AgentVerb {
+        AgentVerb(
+            name: "test.echo",
+            inputSchema: .object(
+                properties: ["text": .string(AgentSchemaConstraints())],
+                required: [],
+                additionalProperties: false
+            ),
+            consentTier: .read,
+            effect: "Echoes input"
+        )
+    }
+
     func testRegisterEnableActivateAndDeactivateProviderLifecycle() async throws {
         let registry = ToolRegistry()
         let recorder = ProviderRecorder()
@@ -190,7 +209,7 @@ final class ToolRegistryTests: XCTestCase {
         try await registry.setEnabled("test.tool", true)
 
         do {
-            _ = try await registry.handleAgentVerb("test.tool", invocation: AgentVerbInvocation(name: "test.echo"))
+            _ = try await registry.handleAgentVerb("test.tool", verb: echoVerb(), args: [:])
             XCTFail("inactive dispatch should fail")
         } catch ToolError.inactiveTool(let id) {
             XCTAssertEqual(id, "test.tool")
@@ -199,11 +218,46 @@ final class ToolRegistryTests: XCTestCase {
         try await registry.activate("test.tool")
         let result = try await registry.handleAgentVerb(
             "test.tool",
-            invocation: AgentVerbInvocation(name: "test.echo", input: ["text": .string("hello")])
+            verb: echoVerb(),
+            args: ["text": .string("hello")]
         )
         XCTAssertEqual(result.status, .applied)
         let invocations = await recorder.invocationNames()
         XCTAssertEqual(invocations, ["test.echo"])
+    }
+
+    func testPanelAndSettingsDescriptionsComeFromRegisteredProvider() async throws {
+        let registry = ToolRegistry()
+        let panel = ToolPanelDescription(nodes: [
+            .column([
+                .text("Timer", style: "title"),
+                .button("Start", action: "timer.start"),
+                .module("timer"),
+            ]),
+        ])
+        let settings = ToolSettingsDescription(nodes: [.text("Settings")])
+        try await registry.register(TestProvider(panel: panel, settings: settings))
+
+        let host = await ToolHost(registry: registry)
+        let actualPanel = try await host.panelDescription(for: "test.tool")
+        let actualSettings = try await host.settingsDescription(for: "test.tool")
+        XCTAssertEqual(actualPanel, panel)
+        XCTAssertEqual(actualSettings, settings)
+    }
+
+    func testInvalidDescriptionIsRejectedAtRegistryBoundary() async throws {
+        let registry = ToolRegistry()
+        let invalid = ToolPanelDescription(nodes: [
+            ToolNode(type: .text, text: "bad", children: [.text("child")]),
+        ])
+        try await registry.register(TestProvider(panel: invalid))
+
+        do {
+            _ = try await registry.panelDescription(for: "test.tool")
+            XCTFail("invalid description should fail")
+        } catch ToolError.invalidDescription(let detail) {
+            XCTAssertEqual(detail, "children on a leaf node")
+        }
     }
 
     func testToolHostDrivesEnableAndShutdownLifecycle() async throws {

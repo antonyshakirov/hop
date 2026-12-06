@@ -83,6 +83,20 @@ public actor ToolRegistry {
         }
     }
 
+    public func panelDescription(for id: String) throws -> ToolPanelDescription? {
+        guard let provider = providers[id] else { throw ToolError.unknownTool(id) }
+        let description = provider.panelDescription()
+        try description?.validate()
+        return description
+    }
+
+    public func settingsDescription(for id: String) throws -> ToolSettingsDescription? {
+        guard let provider = providers[id] else { throw ToolError.unknownTool(id) }
+        let description = provider.settingsDescription()
+        try description?.validate()
+        return description
+    }
+
     public func permissions(for id: String) throws -> Set<ModulePermission> {
         guard let provider = providers[id] else { throw ToolError.unknownTool(id) }
         return provider.permissionsNeeded()
@@ -106,9 +120,10 @@ public actor ToolRegistry {
         safetyByTool[id] = ToolSafety(blocksUpdate: blocksUpdate, reason: blocksUpdate ? reason : nil)
     }
 
-    public func handleAgentVerb(_ id: String, invocation: AgentVerbInvocation) async throws -> AgentVerbResult {
+    public func handleAgentVerb(_ id: String, verb: AgentVerb, args: AgentArguments) async throws -> AgentResult {
         guard let provider = providers[id] else { throw ToolError.unknownTool(id) }
         guard activeTools.contains(id) else { throw ToolError.inactiveTool(id) }
-        return try await provider.handleAgentVerb(invocation)
+        try verb.validateInput(args)
+        return try await provider.handleAgentVerb(verb, args: args)
     }
 }

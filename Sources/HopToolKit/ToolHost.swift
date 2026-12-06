@@ -40,7 +40,15 @@ public final class ToolHost: Sendable {
         if let firstError { throw firstError }
     }
 
-    public func handleAgentVerb(_ id: String, invocation: AgentVerbInvocation) async throws -> AgentVerbResult {
-        try await registry.handleAgentVerb(id, invocation: invocation)
+    public func panelDescription(for id: String) async throws -> ToolPanelDescription? {
+        try await registry.panelDescription(for: id)
+    }
+
+    public func settingsDescription(for id: String) async throws -> ToolSettingsDescription? {
+        try await registry.settingsDescription(for: id)
+    }
+
+    public func handleAgentVerb(_ id: String, verb: AgentVerb, args: AgentArguments) async throws -> AgentResult {
+        try await registry.handleAgentVerb(id, verb: verb, args: args)
     }
 }

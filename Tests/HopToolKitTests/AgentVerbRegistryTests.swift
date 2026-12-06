@@ -47,9 +47,9 @@ final class AgentVerbRegistryTests: XCTestCase {
     func testRegisterListAndDispatchVerb() async throws {
         let registry = AgentVerbRegistry()
         let recorder = VerbRecorder()
-        try await registry.register(timerVerb()) { invocation in
-            await recorder.record(invocation)
-            return AgentVerbResult(status: .applied, output: .object(invocation.input))
+        try await registry.register(timerVerb()) { verb, args in
+            await recorder.record(AgentVerbInvocation(name: verb.name, input: args))
+            return AgentResult(status: .applied, output: .object(args))
         }
 
         let verbs = await registry.list()
@@ -64,9 +64,9 @@ final class AgentVerbRegistryTests: XCTestCase {
     func testDispatchValidatesInputBeforeCallingHandler() async throws {
         let registry = AgentVerbRegistry()
         let recorder = VerbRecorder()
-        try await registry.register(timerVerb()) { invocation in
-            await recorder.record(invocation)
-            return AgentVerbResult(status: .applied)
+        try await registry.register(timerVerb()) { verb, args in
+            await recorder.record(AgentVerbInvocation(name: verb.name, input: args))
+            return AgentResult(status: .applied)
         }
 
         do {

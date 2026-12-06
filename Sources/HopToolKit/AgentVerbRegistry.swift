@@ -1,6 +1,6 @@
 import Foundation
 
-public typealias AgentVerbHandler = @Sendable (AgentVerbInvocation) async throws -> AgentVerbResult
+public typealias AgentVerbHandler = @Sendable (AgentVerb, AgentArguments) async throws -> AgentResult
 
 /// The concurrency boundary that owns the invocable agent verb surface.
 public actor AgentVerbRegistry {
@@ -34,7 +34,7 @@ public actor AgentVerbRegistry {
         guard let registration = registrations[invocation.name] else { throw ToolError.unknownVerb(invocation.name) }
         guard let handler = registration.handler else { throw ToolError.verbUnavailable(invocation.name) }
         try registration.verb.validateInput(invocation.input)
-        return try await handler(invocation)
+        return try await handler(registration.verb, invocation.input)
     }
 
     public func dispatch(name: String, input: [String: AgentValue] = [:]) async throws -> AgentVerbResult {

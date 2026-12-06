@@ -46,12 +46,39 @@ final class ToolManifestTests: XCTestCase {
         XCTAssertThrowsError(try badVersion.validate())
     }
 
-    func testToolViewTreeRoundTripsThroughCodable() throws {
-        let view = ToolView(kind: .column, children: [
-            .text("Timer", style: "title"),
-            .button("Start", action: "timer.start"),
+    func testToolDescriptionTreeRoundTripsThroughCodable() throws {
+        let description = ToolPanelDescription(nodes: [
+            .column([
+                .text("Timer", style: "title"),
+                .button("Start", action: "timer.start"),
+                .module("timer"),
+            ]),
         ])
-        let decoded = try JSONDecoder().decode(ToolView.self, from: JSONEncoder().encode(view))
-        XCTAssertEqual(decoded, view)
+        XCTAssertNoThrow(try description.validate())
+        let data = try JSONEncoder().encode(description)
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let nodes = try XCTUnwrap(object["nodes"] as? [[String: Any]])
+        XCTAssertEqual(nodes.first?["type"] as? String, "column")
+        let decoded = try JSONDecoder().decode(ToolPanelDescription.self, from: data)
+        XCTAssertEqual(decoded, description)
+    }
+
+    func testToolDescriptionValidationIsBounded() {
+        var deep = ToolNode.text("leaf")
+        for _ in 0..<9 { deep = .column([deep]) }
+        XCTAssertThrowsError(try ToolPanelDescription(nodes: [deep]).validate()) { error in
+            guard case ToolError.invalidDescription = error else { return XCTFail("unexpected error: \(error)") }
+        }
+
+        let wide = ToolPanelDescription(nodes: Array(repeating: ToolNode(type: .spacer), count: 257))
+        XCTAssertThrowsError(try wide.validate()) { error in
+            guard case ToolError.invalidDescription = error else { return XCTFail("unexpected error: \(error)") }
+        }
+    }
+
+    func testModuleNodeIsRegistryOpaqueRatherThanHardcoded() {
+        XCTAssertNoThrow(try ToolPanelDescription(nodes: [.module("future.tool")]).validate())
+        XCTAssertThrowsError(try ToolPanelDescription(nodes: [.module("Future")]).validate())
+        XCTAssertThrowsError(try ToolPanelDescription(nodes: [.module("future.tool"), .module("future.tool")]).validate())
     }
 }

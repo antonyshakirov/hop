@@ -3,6 +3,7 @@ import Foundation
 /// An error raised by the tool manifest, registry, or agent verb surface.
 public enum ToolError: Error, Equatable, Sendable {
     case invalidManifest(String)
+    case invalidDescription(String)
     case duplicateTool(String)
     case unknownTool(String)
     case inactiveTool(String)
@@ -18,6 +19,7 @@ extension ToolError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .invalidManifest(let detail): return "Invalid tool manifest: \(detail)"
+        case .invalidDescription(let detail): return "Invalid tool description: \(detail)"
         case .duplicateTool(let id): return "Duplicate tool: \(id)"
         case .unknownTool(let id): return "Unknown tool: \(id)"
         case .inactiveTool(let id): return "Inactive tool: \(id)"

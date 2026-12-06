@@ -243,6 +243,13 @@ public struct AgentVerb: Codable, Equatable, Sendable {
     }
 }
 
+
+/// The arguments passed to one agent verb invocation.
+public typealias AgentArguments = [String: AgentValue]
+
+/// The structured outcome of one agent verb invocation.
+public typealias AgentResult = AgentVerbResult
+
 /// One concrete invocation of an agent verb.
 public struct AgentVerbInvocation: Codable, Equatable, Sendable {
     public let name: String
