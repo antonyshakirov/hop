@@ -93,6 +93,54 @@ struct SettingsGroupLabel: View {
     }
 }
 
+/// The explanatory line under a setting's title: one step under the title in
+/// size, in the tertiary ink, and never wider than the title's own column —
+/// the control on the trailing edge is not part of the sentence, so the text
+/// stops short of it instead of running underneath it.
+struct SettingsNote: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(Theme.mono(10))
+            .foregroundStyle(Theme.textTertiary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// A labelled switch with its explanation, the house shape for a setting that
+/// needs a sentence: the title and the switch share the first line, the note
+/// sits under the title with air around it, and the note's column ends before
+/// the switch begins so the two never touch.
+struct SettingsSwitchRow: View {
+    let title: String
+    let note: String?
+    @Binding var isOn: Bool
+
+    init(_ title: String, note: String? = nil, isOn: Binding<Bool>) {
+        self.title = title
+        self.note = note
+        self._isOn = isOn
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: SettingsNoteLayout.noteGap) {
+            HStack(spacing: 12) {
+                Text(title)
+                    .font(Theme.mono(12))
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer(minLength: 12)
+                Theme.MiniSwitch(isOn: $isOn)
+            }
+            if let note {
+                SettingsNote(text: note)
+                    .padding(.trailing, SettingsNoteLayout.controlReserve)
+            }
+        }
+        .help(title)
+    }
+}
+
 /// The settings window's left column: the sections, then every module of the
 /// registry in panel order.
 struct SettingsSidebar: View {

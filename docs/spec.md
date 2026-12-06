@@ -6684,6 +6684,16 @@ converter (Anton, 2026-07-28).
   the middle of space one has its page in the middle of the list, and a new one
   slots in where it belongs rather than at the end (Anton, 2026-09-06). A module
   the arrangement does not mention keeps its registry position at the tail.
+- **A setting's explanation is its own block, and it stops short of the
+  control.** `SettingsSwitchRow` (SettingsWindowView.swift) is the house shape
+  for a switch that needs a sentence: the title and the switch share the first
+  line, the note sits under the title with `SettingsNoteLayout.noteGap` (6pt)
+  above it, and the note's column ends `SettingsNoteLayout.controlReserve`
+  (42pt) before the row's trailing edge, so the text never runs underneath the
+  switch. The note is `SettingsNote` — mono 10 in the tertiary ink, one step
+  under the 12pt title. A note drawn at 8 or 9pt, or run the full width of the
+  row, is the cramped block this replaces (2026-12-06). Test:
+  `SettingsNoteLayoutTests`.
 
 ## Localization
 

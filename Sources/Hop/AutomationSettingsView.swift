@@ -74,10 +74,7 @@ struct AutomationSettingsView: View {
                     Spacer()
                     copyButton("sudo ln -sf \"\(hopctlPath)\" /usr/local/bin/hopctl", id: "link")
                 }
-                Text(t(.automationHopctlLinkNote))
-                    .font(Theme.mono(9))
-                    .foregroundStyle(Theme.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
+                SettingsNote(text: t(.automationHopctlLinkNote))
             }
 
             // The MCP server: the exact block the client's config file wants.
@@ -103,14 +100,11 @@ struct AutomationSettingsView: View {
     }
 
     private func row(title: String, note: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(Theme.mono(12))
                 .foregroundStyle(Theme.textPrimary)
-            Text(note)
-                .font(Theme.mono(9.5))
-                .foregroundStyle(Theme.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
+            SettingsNote(text: note)
         }
     }
 

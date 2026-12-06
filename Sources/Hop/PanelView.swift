@@ -4494,23 +4494,8 @@ struct PanelView: View {
             SettingsRule()
             switchSetting(t(.menuBarIconOnly), isOn: $menuBarIconOnly)
             SettingsRule()
-            // colour the menu-bar icon's corner badges; off = monochrome, shape
-            // tells the same-corner pairs apart. The title says "indicators"
-            // and names nothing to point at, so the row carries a note like the
-            // dock one does.
-            VStack(alignment: .leading, spacing: 3) {
-                HStack {
-                    Text(t(.coloredIndicators))
-                        .font(Theme.mono(12))
-                        .foregroundStyle(Theme.textPrimary)
-                    Spacer()
-                    Theme.MiniSwitch(isOn: $coloredIndicators)
-                }
-                Text(t(.coloredIndicatorsNote))
-                    .font(Theme.mono(9))
-                    .foregroundStyle(Theme.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            SettingsSwitchRow(t(.coloredIndicators), note: t(.coloredIndicatorsNote),
+                              isOn: $coloredIndicators)
             .disabled(menuBarIconOnly)
             .opacity(menuBarIconOnly ? 0.45 : 1)
 
@@ -4518,18 +4503,8 @@ struct PanelView: View {
             // a Dock icon while one of Hop's own windows is open, so the window
             // can be reached without opening the panel first. OFF keeps Hop out
             // of the Dock entirely, which is why some people run a menu-bar app
-            VStack(alignment: .leading, spacing: 3) {
-                HStack {
-                    Text(t(.windowsInDock))
-                        .font(Theme.mono(12))
-                        .foregroundStyle(Theme.textPrimary)
-                    Spacer()
-                    Theme.MiniSwitch(isOn: $showWindowsInDock)
-                }
-                Text(t(.windowsInDockNote))
-                    .font(Theme.mono(9))
-                    .foregroundStyle(Theme.textTertiary)
-            }
+            SettingsSwitchRow(t(.windowsInDock), note: t(.windowsInDockNote),
+                              isOn: $showWindowsInDock)
 
             SettingsRule()
             // The first-run wizard, replayable. Nothing is reset by replaying:
@@ -4537,12 +4512,12 @@ struct PanelView: View {
             // replay reviews and re-tunes what is there — it never wipes it.
             // Manual QA rides on this too: any onboarding change is one click
             // away instead of a wiped install.
-            VStack(alignment: .leading, spacing: 3) {
-                HStack {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 12) {
                     Text(t(.setupReplayLabel))
                         .font(Theme.mono(12))
                         .foregroundStyle(Theme.textPrimary)
-                    Spacer()
+                    Spacer(minLength: 12)
                     Button(t(.setupReplayButton)) {
                         UserDefaults.standard.set(0, forKey: SettingsKey.onboardingStep)
                         NotificationCenter.default.post(name: .init("hop.continueOnboarding"), object: nil)
@@ -4550,10 +4525,8 @@ struct PanelView: View {
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                 }
-                Text(t(.setupReplayNote))
-                    .font(Theme.mono(9))
-                    .foregroundStyle(Theme.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
+                SettingsNote(text: t(.setupReplayNote))
+                    .padding(.trailing, SettingsNoteLayout.controlReserve)
             }
             }
         }
@@ -4862,20 +4835,14 @@ struct PanelView: View {
             }
             switchSetting(t(.settingsVpnMark), isOn: $vpnMenuBarMark)
             switchSetting(t(.settingsVpnHoldOff), isOn: $vpnHoldOff)
-            Text(t(.settingsVpnHoldOffNote))
-                .font(Theme.mono(8))
-                .foregroundStyle(Theme.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
+            SettingsNote(text: t(.settingsVpnHoldOffNote))
         }
     }
 
     private var networkSettings: some View {
         VStack(spacing: 14) {
             switchSetting(t(.settingsNetworkAsk), isOn: $networkAsk)
-            Text(t(.settingsNetworkAskNote))
-                .font(Theme.mono(8))
-                .foregroundStyle(Theme.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
+            SettingsNote(text: t(.settingsNetworkAskNote))
         }
         .onChange(of: networkAsk) { _, _ in model.networkFilter.syncAsking() }
     }
@@ -5289,21 +5256,19 @@ struct PanelView: View {
 
     private var awakeSettings: some View {
         VStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 12) {
                     Text(t(.awakeKeepDisplay))
                         .font(Theme.mono(12))
                         .foregroundStyle(Theme.textPrimary)
-                    Spacer()
+                    Spacer(minLength: 12)
                     Theme.MiniSwitch(isOn: $awakeKeepDisplay)
                         .onChange(of: awakeKeepDisplay) { _, _ in
                             model.keepAwake.refreshForSettingsChange()
                         }
                 }
-                Text(t(.awakeKeepDisplayNote))
-                    .font(Theme.mono(8))
-                    .foregroundStyle(Theme.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
+                SettingsNote(text: t(.awakeKeepDisplayNote))
+                    .padding(.trailing, SettingsNoteLayout.controlReserve)
             }
 
         }
@@ -5311,17 +5276,15 @@ struct PanelView: View {
 
     private var clipboardSettings: some View {
         VStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 12) {
                     Text(t(.clipboardLimit))
                         .font(Theme.mono(12))
                         .foregroundStyle(Theme.textPrimary)
-                    Spacer()
+                    Spacer(minLength: 12)
                     NumericField(value: $clipboardMax, range: 5...300)
                 }
-                Text(t(.clipboardLimitNote))
-                    .font(Theme.mono(8))
-                    .foregroundStyle(Theme.textTertiary)
+                SettingsNote(text: t(.clipboardLimitNote))
             }
             HStack {
                 Text(t(.clipVisibleRows))
@@ -5346,13 +5309,12 @@ struct PanelView: View {
                         }
                     }
                 }
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 6) {
                     switchSetting(t(.settingsClipToFileAsk), isOn: $clipboardToFileAsk)
                     // Where an unasked save lands, said out loud: without this the
                     // switch reads as "choose a place" versus "choose nothing".
-                    Text(t(.settingsClipToFileNote))
-                        .font(Theme.mono(8))
-                        .foregroundStyle(Theme.textTertiary)
+                    SettingsNote(text: t(.settingsClipToFileNote))
+                        .padding(.trailing, SettingsNoteLayout.controlReserve)
                 }
             }
         }
@@ -5755,18 +5717,16 @@ struct PanelView: View {
     }
 
     private var soundsSettings: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 12) {
                 Text(t(.muteAllLabel))
                     .font(Theme.mono(12))
                     .foregroundStyle(Theme.textPrimary)
-                Spacer()
+                Spacer(minLength: 12)
                 Theme.MiniSwitch(isOn: $appSoundsOn)
             }
-            Text(t(.muteAllNote))
-                .font(Theme.mono(8))
-                .foregroundStyle(Theme.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
+            SettingsNote(text: t(.muteAllNote))
+                .padding(.trailing, SettingsNoteLayout.controlReserve)
         }
     }
 
@@ -6065,41 +6025,33 @@ struct PanelView: View {
 
             // free input, digits only; red is always stricter than yellow
             HStack {
-                Text(t(.thGeneralNote))
-                    .font(Theme.mono(9))
-                    .foregroundStyle(Theme.textTertiary)
+                SettingsNote(text: t(.thGeneralNote))
                 Spacer()
             }
             .padding(.top, 2)
             ThresholdRow(label: t(.thLoad), yellow: $loadYellow, red: $loadRed, maxValue: 100)
             ThresholdRow(label: t(.thGpu), yellow: $gpuYellow, red: $gpuRed, maxValue: 100)
             ThresholdRow(label: t(.thDisk), yellow: $diskYellow, red: $diskRed, maxValue: 100)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 6) {
                 // battery is inverted: lower = worse, hence red < yellow
                 ThresholdRow(label: t(.thBatt), yellow: $battYellow, red: $battRed,
                              maxValue: 100, inverted: true)
-                Text(t(.thBattNote))
-                    .font(Theme.mono(8))
-                    .foregroundStyle(Theme.textTertiary)
+                SettingsNote(text: t(.thBattNote))
             }
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 6) {
                 // memory is the one row with TWO signals: macOS's pressure
                 // verdict always applies, and this threshold catches what that
                 // verdict is blind to — memory quietly parked on disk
                 ThresholdRow(label: t(.thSwap), yellow: $swapYellow, red: $swapRed,
                              maxValue: 100)
-                Text(t(.memPressureNote))
-                    .font(Theme.mono(8))
-                    .foregroundStyle(Theme.textTertiary)
+                SettingsNote(text: t(.memPressureNote))
             }
 
             // temperature has no threshold row on purpose: its color comes from
             // macOS's own verdict, and the caption says so
             HStack {
-                Text(t(.thermalNote))
-                    .font(Theme.mono(9))
-                    .foregroundStyle(Theme.textTertiary)
+                SettingsNote(text: t(.thermalNote))
                 Spacer()
             }
 
