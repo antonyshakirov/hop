@@ -506,24 +506,44 @@ theme, launch at login, the privacy claims compressed into it) → **tools** →
 **The tools step is one merged screen** (2026-12-06). Choosing and arranging
 were two steps, and the arrangement half asked "where do you want it?" about
 modules the person had met ten seconds earlier — unanswerable, so the steps
-merged rather than staying split. The screen is the shared catalog rows
-(`ModuleCatalogRows`) grouped by the arrangement itself: one section per space
-in panel order, titled by the space's number the way the organizer and the
-move menus already name spaces, so the taxonomy learned here is the one the
-person lives with rather than a functional grouping never seen again. Rows
-keep their place whether on or off — a switch flipping must not make the row
-jump out from under the cursor — and anything the arrangement does not place
-collects in a trailing tray. Each row carries the expandable preview, the
-permission-cost chips, the shortcut opt-in, the switch, and tap-to-move: a
-compact menu listing the other spaces by number and icon, the organizer's own
-pattern, because dragging inside a scrolling list fires on scroll intent.
-Moves write through to the stored arrangement immediately, exactly like the
-switches. The grouping reads through the panel's own migrating accessor, never a
-raw decode: the wizard can open before anything else has touched the panel model
-on a fresh install, and a raw decode would then read an empty store and group
-every module into the tray (found by rendering the step, 2026-12-06). Moves
-cycle to the next space on a plain button — a popup menu inside the scrolling
-list rendered as a missing-symbol badge and fought the scroll view. Empty spaces are dropped only when the step is LEFT
+merged rather than staying split. The screen is the arrangement itself as
+columns (`OnboardingToolsColumns`), one per space in panel order, titled by
+the space's number the way the organizer and the move menus already name
+spaces, so the taxonomy learned here is the one the person lives with rather
+than a functional grouping never seen again. Cards carry the module's icon,
+name, the one-line purpose, the permission-cost glyphs, the switch, and the
+shortcut as text — solid when claimed, dimmed when it is only the factory
+default the module would claim, never a generic keyboard icon that makes you
+click every card to discover the actual keys. Cards keep their place whether
+on or off — a switch flipping must not make the card jump out from under the
+cursor — and anything the arrangement does not place collects in a trailing
+tray column. Cards drag between and within columns, a drop on a card inserting
+at that card's position (`move(module:toTab:at:)`, an insertion move, not a
+swap). Moves write through to the stored arrangement immediately, exactly
+like the switches. The grouping reads through the panel's own migrating
+accessor, never a raw decode: the wizard can open before anything else has
+touched the panel model on a fresh install, and a raw decode would then read
+an empty store and group every module into the tray (found by rendering the
+step, 2026-12-06).
+
+**Detail is master-detail, not an overlay** (2026-12-06). Clicking a card
+opens a strip pinned at the bottom of the step — part of the layout, so there
+is nothing to dismiss and it can never cover the wizard's back/next bar the
+way a toast or dialog would — carrying the full-size preview drawn by the
+panel's own code, the module's complete handbook text (the same `howKeys`
+the settings guide prints, not a second shorter truth), the permission chips
+and the shortcut opt-in. Clicking another card swaps the content, so browsing
+nineteen modules costs nineteen single clicks and zero close gestures;
+re-clicking the selected card or the ✕ collapses the strip. Hover tooltips
+were rejected (no interactive content, undiscoverable, hiding exactly the
+neighbouring cards being read) and modal dialogs were rejected (nineteen
+open-then-dismiss cycles in a wizard that is itself already modal). One card
+— the first of the first space — opens pre-selected, because a closed strip
+is a feature nobody finds. The strip is a fixed height: a strip that resized
+per module would bounce the columns above it on every click. The step owns
+its own scrolling, between the heading and the pinned strip — the wizard
+therefore renders it outside the unrolling snapshot scroll, since a nested
+scroll view collapses to zero height when the outer one unrolls. Empty spaces are dropped only when the step is LEFT
 (`dropEmptyOnboardingSpaces` runs on arrival at permissions): dropping them
 live would punish a user for emptying a space they were about to refill.
 

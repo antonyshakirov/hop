@@ -68,17 +68,28 @@ struct OnboardingView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SnapshotAwareScroll {
+            if step == .chooseTools {
+                // The tools step scrolls internally, between its heading and
+                // the pinned detail strip — wrapping it in the unrolling
+                // snapshot scroll would collapse that inner scroll to nothing.
                 content
-                    .frame(maxWidth: contentWidth)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding(.horizontal, 30)
-                    .padding(.vertical, 30)
-                    // A short screen sits in the middle of the window rather
-                    // than at the top of it; a long one (permissions) outgrows
-                    // this and scrolls as usual.
-                    .frame(maxWidth: .infinity, minHeight: Self.contentHeight, alignment: .center)
+                    .padding(.top, 30)
+                    .padding(.bottom, 8)
+            } else {
+                SnapshotAwareScroll {
+                    content
+                        .frame(maxWidth: contentWidth)
+                        .padding(.horizontal, 30)
+                        .padding(.vertical, 30)
+                        // A short screen sits in the middle of the window rather
+                        // than at the top of it; a long one (permissions) outgrows
+                        // this and scrolls as usual.
+                        .frame(maxWidth: .infinity, minHeight: Self.contentHeight, alignment: .center)
+                }
+                .frame(maxHeight: .infinity)
             }
-            .frame(maxHeight: .infinity)
             footer
         }
         .frame(minWidth: 880, maxWidth: .infinity, minHeight: 700, maxHeight: .infinity)
@@ -219,52 +230,46 @@ struct OnboardingView: View {
     private var chooseToolsStep: some View {
         VStack(spacing: 16) {
             stepHeading(t(.onbChooseTitle), subtitle: t(.onbChooseHint))
-            SnapshotAwareScroll {
-                ModuleCatalogRows(
+            OnboardingToolsColumns(
                     lang: lang,
-                    groups: chooseGroups(),
+                    spaces: toolSpaces(),
+                    unplaced: unplacedTools(),
                     isOn: { key in moduleIsOn(key) },
                     setOn: { key, on in setModule(key, on: on) },
                     hotkeyText: { key in moduleHotkey(key) },
                     hotkeyClaimed: { key in moduleHotkey(key) != nil },
                     toggleHotkey: { key in toggleModuleHotkey(key) },
+                    title: { key in moduleTitle(key) },
+                    blurb: { key in moduleBlurb(key) },
                     preview: { key in AnyView(previewBody(key == Self.appsChoice ? shelfPreviewKey() : key)) },
-                    extraTitle: { key in key == Self.appsChoice ? t(.appsLabel) : nil },
-                    extraBlurb: { key in key == Self.appsChoice ? t(.purposeApps) : nil },
-                    moveControl: { key in moveControl(key) }
+                    move: { key, tab, at in moveModule(key, toTab: tab, at: at) }
                 )
                 .id(moduleRevision)
-            }
         }
     }
 
-    /// The merged step's grouping: the arrangement itself. Each space is a
-    /// section in panel order, titled by its number the way the organizer
-    /// and the move menus already name spaces — so the taxonomy learned here
-    /// is the one the user lives with, not a functional grouping they never
-    /// see again. Rows keep their place whether on or off: a switch flipping
-    /// must not make the row jump away from under the cursor. Anything the
-    /// arrangement does not place (a module added after the fact) collects
-    /// in a trailing tray. The apps shelf is not arrangement data; it rides
-    /// at the top of the first space, where onboarding seeds it.
-    private func chooseGroups() -> [(id: String, title: String, modules: [String])] {
+    /// The merged step's columns: the arrangement itself, one per space in
+    /// panel order — the taxonomy learned here is the one the user lives
+    /// with. Cards keep their place whether on or off: a switch flipping must
+    /// not make the card jump away from under the cursor. The apps shelf is
+    /// not arrangement data; it rides at the top of the first space, where
+    /// onboarding seeds it.
+    private func toolSpaces() -> [(id: UUID, icon: String, number: Int, modules: [String])] {
         let model = storedArrangement()
         let catalog = Set(ModuleCatalog.allIDs)
-        var groups: [(id: String, title: String, modules: [String])] = []
-        var placed: Set<String> = []
-        for (index, tab) in model.tabs.enumerated() {
+        return model.tabs.enumerated().map { index, tab in
             var keys = tab.moduleKeys.filter { catalog.contains($0) }
-            placed.formUnion(keys)
             if index == 0 { keys.insert(Self.appsChoice, at: 0) }
-            groups.append((id: tab.id.uuidString,
-                           title: "#\(index + 1)",
-                           modules: keys))
+            return (id: tab.id, icon: tab.icon, number: index + 1, modules: keys)
         }
-        let rest = ModuleCatalog.allIDs.filter { !placed.contains($0) }
-        if !rest.isEmpty {
-            groups.append((id: "tray", title: t(.catalogTrayTitle), modules: rest))
-        }
-        return groups
+    }
+
+    /// Modules no space claims — one added after the arrangement was built —
+    /// collect in the tray column so they are never invisible.
+    private func unplacedTools() -> [String] {
+        let model = storedArrangement()
+        let placed = Set(model.tabs.flatMap(\.moduleKeys))
+        return ModuleCatalog.allIDs.filter { !placed.contains($0) }
     }
 
     /// The arrangement the onboarding edits — read through the panel's own
@@ -278,42 +283,14 @@ struct OnboardingView: View {
         return model
     }
 
-    /// Tap-to-move: one tap sends the module to the NEXT space, wrapping.
-    /// Spaces are few — never more than four — so cycling costs at most one
-    /// tap more than picking from a menu, and a plain button is what a row
-    /// inside a scrolling list can offer: a popup menu fights the scroll
-    /// view, and dragging fires on scroll intent (the resolution the
-    /// organizer came to as well). The apps shelf is not a module key and
-    /// answers nil: it moves with its space, in the settings' own table.
-    private func moveControl(_ key: String) -> AnyView? {
-        guard key != Self.appsChoice, ModuleCatalog.module(key) != nil else { return nil }
-        let model = storedArrangement()
-        guard model.tabs.count > 1,
-              let current = model.tabID(containing: key),
-              let currentIndex = model.tabs.firstIndex(where: { $0.id == current })
-        else { return nil }
-        let next = model.tabs[(currentIndex + 1) % model.tabs.count]
-        let nextNumber = (model.tabs.firstIndex(where: { $0.id == next.id }) ?? 0) + 1
-        return AnyView(
-            Button {
-                moveModule(key, toTab: next.id)
-            } label: {
-                Image(systemName: "arrow.left.arrow.right")
-                    .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(Theme.textTertiary)
-                    .frame(width: 20, height: 16)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help("\(t(.moduleMoveTo)) #\(nextNumber)")
-        )
-    }
-
     /// The move writes through to the stored arrangement, exactly like the
     /// switches: what is arranged here is the arrangement the panel opens with.
-    private func moveModule(_ key: String, toTab tabID: UUID) {
+    /// Drops land at a position — a card is a position, not just a destination.
+    private func moveModule(_ key: String, toTab tabID: UUID, at index: Int = .max) {
+        // The apps pseudo-card is not arrangement data: it cannot be dragged.
+        guard key != Self.appsChoice else { return }
         var model = storedArrangement()
-        model.move(module: key, toTab: tabID)
+        model.move(module: key, toTab: tabID, at: index)
         UserDefaults.standard.set(model.encoded(), forKey: SettingsKey.panelTabs)
         ModuleActivation.announceChange()
         moduleRevision += 1
