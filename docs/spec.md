@@ -518,7 +518,12 @@ permission-cost chips, the shortcut opt-in, the switch, and tap-to-move: a
 compact menu listing the other spaces by number and icon, the organizer's own
 pattern, because dragging inside a scrolling list fires on scroll intent.
 Moves write through to the stored arrangement immediately, exactly like the
-switches. Empty spaces are dropped only when the step is LEFT
+switches. The grouping reads through the panel's own migrating accessor, never a
+raw decode: the wizard can open before anything else has touched the panel model
+on a fresh install, and a raw decode would then read an empty store and group
+every module into the tray (found by rendering the step, 2026-12-06). Moves
+cycle to the next space on a plain button — a popup menu inside the scrolling
+list rendered as a missing-symbol badge and fought the scroll view. Empty spaces are dropped only when the step is LEFT
 (`dropEmptyOnboardingSpaces` runs on arrival at permissions): dropping them
 live would punish a user for emptying a space they were about to refill.
 
