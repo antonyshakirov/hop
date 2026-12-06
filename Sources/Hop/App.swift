@@ -618,6 +618,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !defaults.bool(forKey: "onboardingDone") {
             showOnboarding()
         }
+        NotificationCenter.default.addObserver(
+            forName: .init("hop.continueOnboarding"), object: nil, queue: .main
+        ) { [weak self] _ in
+            // No onboardingDone guard: both callers mean it. The menu item only
+            // exists while the wizard is unfinished, and the settings replay
+            // button is an explicit request to walk through it again — the
+            // wizard is non-destructive, so reopening it costs nothing.
+            guard let self, self.onboardingWindow == nil else { return }
+            self.showOnboarding()
+        }
 
         // SPEC: docs/spec.md — "A permission that goes missing says so", the
         // restart; and "Onboarding", where the wizard is the only thing on screen.
@@ -1450,8 +1460,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func showOnboarding() {
-        // No close button and no .closable: onboarding is finished, not
-        // dismissed, and quitting only means it reopens on the same step.
+        // Closable since the compression: closing is a pause, not an escape —
+        // the step is stored continuously, the wizard reopens on the next
+        // launch, and the menu carries "continue setup" while it is unfinished.
         // SPEC: docs/spec.md — "Onboarding", the window's frame before it shows.
         let size = NSSize(width: 880, height: 700)
         let visible = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame
@@ -1460,7 +1471,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             contentRect: NSRect(x: visible.midX - size.width / 2,
                                 y: visible.midY - size.height / 2,
                                 width: size.width, height: size.height),
-            styleMask: [.titled, .fullSizeContentView],
+            styleMask: [.titled, .closable, .fullSizeContentView],
             backing: .buffered, defer: false
         )
         window.titlebarAppearsTransparent = true

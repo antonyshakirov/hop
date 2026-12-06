@@ -5,7 +5,7 @@ import HopCore
 /// takes and what the window is left on.
 /// SPEC: docs/spec.md — "Settings window".
 enum SettingsSelection: Hashable {
-    case general, menuBar, spaces, hotkeys, permissions, updates, guide, about, plugins
+    case general, menuBar, spaces, hotkeys, permissions, updates, guide, about, plugins, automation
     case module(String)
 
     var id: String {
@@ -17,6 +17,7 @@ enum SettingsSelection: Hashable {
         case .permissions: return "permissions"
         case .updates: return "updates"
         case .plugins: return "plugins"
+        case .automation: return "automation"
         case .guide: return "guide"
         case .about: return "about"
         case .module(let key): return "\(Self.modulePrefix)\(key)"
@@ -35,6 +36,7 @@ enum SettingsSelection: Hashable {
         case "permissions": self = .permissions
         case "updates": self = .updates
         case "plugins": self = .plugins
+        case "automation": self = .automation
         case "guide": self = .guide
         case "about": self = .about
         case "modules": self = .spaces
@@ -91,11 +93,62 @@ struct SettingsGroupLabel: View {
     }
 }
 
+/// The explanatory line under a setting's title: one step under the title in
+/// size, in the tertiary ink, and never wider than the title's own column —
+/// the control on the trailing edge is not part of the sentence, so the text
+/// stops short of it instead of running underneath it.
+struct SettingsNote: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(Theme.mono(10))
+            .foregroundStyle(Theme.textTertiary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// A labelled switch with its explanation, the house shape for a setting that
+/// needs a sentence: the title and the switch share the first line, the note
+/// sits under the title with air around it, and the note's column ends before
+/// the switch begins so the two never touch.
+struct SettingsSwitchRow: View {
+    let title: String
+    let note: String?
+    @Binding var isOn: Bool
+
+    init(_ title: String, note: String? = nil, isOn: Binding<Bool>) {
+        self.title = title
+        self.note = note
+        self._isOn = isOn
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: SettingsNoteLayout.noteGap) {
+            HStack(spacing: 12) {
+                Text(title)
+                    .font(Theme.mono(12))
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer(minLength: 12)
+                Theme.MiniSwitch(isOn: $isOn)
+            }
+            if let note {
+                SettingsNote(text: note)
+                    .padding(.trailing, SettingsNoteLayout.controlReserve)
+            }
+        }
+        .help(title)
+    }
+}
+
 /// The settings window's left column: the sections, then every module of the
 /// registry in panel order.
 struct SettingsSidebar: View {
     let lang: AppLanguage
     @Binding var selection: String
+    /// The window's own search. nil when the window has no search field — the
+    /// sidebar is also drawn on its own in a snapshot.
+    var query: Binding<String>? = nil
 
     static let width: CGFloat = 220
 
@@ -113,6 +166,7 @@ struct SettingsSidebar: View {
             Item(id: SettingsSelection.hotkeys.id, icon: "command", title: t(.hotkeysLabel)),
             Item(id: SettingsSelection.permissions.id, icon: "lock.shield", title: t(.permTab)),
             Item(id: SettingsSelection.plugins.id, icon: "puzzlepiece.extension", title: PluginCopy.text(.title, lang)),
+            Item(id: SettingsSelection.automation.id, icon: "terminal", title: t(.automationTab)),
             Item(id: SettingsSelection.updates.id, icon: "arrow.down.circle", title: t(.updatesLabel)),
             Item(id: SettingsSelection.guide.id, icon: "book", title: t(.guideTab)),
             Item(id: SettingsSelection.about.id, icon: "info.circle", title: t(.aboutTitle)),
@@ -128,6 +182,45 @@ struct SettingsSidebar: View {
             return Item(id: SettingsSelection.module(id).id,
                         icon: ModulePresentation.icon(id), title: L10n.t(key, lang))
         }
+    }
+
+    /// The words a page answers to: its own title, what it says about itself
+    /// and what it holds. A query is matched against this whole string, so
+    /// "shortcut" finds the hotkeys page and "clipboard" finds the clipboard
+    /// module's page, whichever language the window is in.
+    private func keywords(for item: Item) -> String {
+        var parts = [item.title]
+        if item.id.hasPrefix(SettingsSelection.modulePrefix) {
+            let key = String(item.id.dropFirst(SettingsSelection.modulePrefix.count))
+            if let purpose = ModulePresentation.purposeKey(key) {
+                parts.append(L10n.t(purpose, lang))
+            }
+        }
+        return parts.joined(separator: " ")
+    }
+
+    /// Whether a page survives the query. An empty query keeps everything.
+    private func shows(_ item: Item) -> Bool {
+        guard let query else { return true }
+        let entry = SettingsSearchEntry(section: item.id, title: item.title,
+                                        keywords: keywords(for: item))
+        return SettingsSearchIndex.matches(entry, query: query.wrappedValue)
+    }
+
+    /// The pages the sidebar shows, grouped as it shows them. A group with no
+    /// page left in it does not appear: its caption would label nothing.
+    private var visibleGroups: [(title: String, items: [Item])] {
+        ModuleCatalog.settingsGroups(in: PanelView.storedModuleOrder()).compactMap { group in
+            let items = modules(in: group).filter { shows($0) }
+            guard !items.isEmpty else { return nil }
+            return (Self.groupTitle(group.id, lang: lang), items)
+        }
+    }
+
+    /// Whether the query leaves the sidebar with nothing at all.
+    private var showsNothing: Bool {
+        guard query != nil else { return false }
+        return sections.allSatisfy { !shows($0) } && visibleGroups.isEmpty
     }
 
     static func groupTitle(_ id: String, lang: AppLanguage) -> String {
@@ -146,17 +239,29 @@ struct SettingsSidebar: View {
     var body: some View {
         SnapshotAwareScroll {
             VStack(alignment: .leading, spacing: 1) {
+                if let query {
+                    searchField(query)
+                        .padding(.bottom, 8)
+                }
                 SettingsGroupLabel(title: t(.settingsTitle))
                     .padding(.leading, 10)
                     .padding(.bottom, 6)
-                ForEach(sections) { row($0) }
+                ForEach(sections.filter { shows($0) }) { row($0) }
 
-                ForEach(ModuleCatalog.settingsGroups(in: PanelView.storedModuleOrder()), id: \.id) { group in
-                    SettingsGroupLabel(title: Self.groupTitle(group.id, lang: lang))
+                ForEach(visibleGroups, id: \.title) { group in
+                    SettingsGroupLabel(title: group.title)
                         .padding(.leading, 10)
                         .padding(.top, 18)
                         .padding(.bottom, 6)
-                    ForEach(modules(in: group)) { row($0) }
+                    ForEach(group.items) { row($0) }
+                }
+                if showsNothing {
+                    Text(t(.settingsSearchEmpty))
+                        .font(Theme.mono(10))
+                        .foregroundStyle(Theme.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.leading, 10)
+                        .padding(.top, 10)
                 }
             }
             .padding(10)
@@ -165,6 +270,34 @@ struct SettingsSidebar: View {
         }
         .frame(width: Self.width)
         .background(Theme.rowBg)
+    }
+
+    /// The search field: the same shape as the handbook's, so the two windows
+    /// answer a query the same way.
+    private func searchField(_ query: Binding<String>) -> some View {
+        HStack(spacing: 7) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 11))
+                .foregroundStyle(Theme.textTertiary)
+            TextField(t(.settingsSearchPlaceholder), text: query)
+                .textFieldStyle(.plain)
+                .font(Theme.mono(11))
+                .foregroundStyle(Theme.textPrimary)
+                .accessibilityIdentifier("settings.search")
+            if !query.wrappedValue.isEmpty {
+                Button {
+                    query.wrappedValue = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.textTertiary)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(Theme.fieldBg, in: RoundedRectangle(cornerRadius: 7))
     }
 
     private func row(_ item: Item) -> some View {

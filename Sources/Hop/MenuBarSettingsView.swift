@@ -55,10 +55,7 @@ struct MenuBarSettingsView: View {
                     Theme.MiniSwitch(isOn: Binding(get: { settings.detailed }, set: { value in update { $0.detailed = value } }))
                 }
                 .disabled(iconOnly)
-                Text(t(.barHint))
-                    .font(Theme.mono(10))
-                    .foregroundStyle(Theme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                SettingsNote(text: t(.barHint))
                 preview
             }
             SettingsCard(spacing: 8) {
