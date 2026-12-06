@@ -1,20 +1,21 @@
 import Foundation
 import HopCore
 
-/// The onboarding's running order, compressed to five steps (2026-12-05):
-/// start / choose tools / arrange / permissions / done. What is stored is the
-/// INDEX in `ordered`; the compressed sequence has no generated group screens,
-/// so the index is stable arithmetic rather than the old per-group collapse.
+/// The onboarding's running order: start / tools / permissions / done.
+/// "tools" is one merged screen — the catalog grouped by the spaces the
+/// modules actually sit on, with toggles, shortcut opt-ins and tap-to-move
+/// in the same rows — because arrangement questions about a module the
+/// person has not met yet are unanswerable, and a separate arrange screen
+/// forced exactly those. What is stored is the INDEX in `ordered`.
 /// SPEC: docs/spec.md — "Onboarding".
 enum OnboardStep: Equatable {
     case start
     case chooseTools
-    case arrange
     case permissions
     case done
 
     static var ordered: [OnboardStep] {
-        [.start, .chooseTools, .arrange, .permissions, .done]
+        [.start, .chooseTools, .permissions, .done]
     }
 
     /// Where a stored index lands, clamped to a step that exists.
@@ -37,7 +38,8 @@ enum OnboardStep: Equatable {
     /// Version 3: compressed to five — welcome/setup/privacy fold into start,
     /// all nine module-group screens fold into chooseTools, layout becomes
     /// arrange, permissions and done keep their roles.
-    static let sequenceVersion = 3
+    /// Version 4: arrange folds into chooseTools — the merged tools screen.
+    static let sequenceVersion = 4
 
     static func migratedIndex(_ index: Int, from version: Int) -> Int {
         switch version {
@@ -50,13 +52,26 @@ enum OnboardStep: Equatable {
         case 2:
             // The fifteen-step sequence: 0 welcome, 1 setup, 2 privacy,
             // 3...11 the module groups, 12 layout, 13 permissions, 14 done.
+            // Mapped onto the FIVE-step v3 sequence first, then chained.
             guard (0..<15).contains(index) else { return 0 }
+            let v3: Int
             switch index {
-            case 0...2: return 0    // start
-            case 3...11: return 1   // chooseTools
-            case 12: return 2       // arrange
-            case 13: return 3       // permissions
-            default: return 4       // done
+            case 0...2: v3 = 0    // start
+            case 3...11: v3 = 1   // chooseTools
+            case 12: v3 = 2       // arrange
+            case 13: v3 = 3       // permissions
+            default: v3 = 4       // done
+            }
+            return migratedIndex(v3, from: 3)
+        case 3:
+            // Five steps: 0 start, 1 chooseTools, 2 arrange, 3 permissions,
+            // 4 done. Arrange folds into the merged tools screen.
+            guard (0..<5).contains(index) else { return 0 }
+            switch index {
+            case 0: return 0
+            case 1, 2: return 1   // chooseTools absorbs arrange
+            case 3: return 2      // permissions
+            default: return 3     // done
             }
         default:
             return ordered.indices.contains(index) ? index : 0

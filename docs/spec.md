@@ -499,12 +499,32 @@ window reopens on it, which is also what makes granting a permission survivable.
 macOS answers a permission question once per process, hop restarts to ask again,
 and the wizard comes back where it was.
 
-The order (`OnboardStep.ordered`): **hop** (language, theme, launch at login) →
-**nothing leaves this Mac** (the same pledge the permissions page carries, plus
-one card saying the app is free, has no paid tier and lives on donations) → the
-**module groups** → **layout** → **permissions** → **done**.
+The order (`OnboardStep.ordered`, sequence version 4): **start** (language,
+theme, launch at login, the privacy claims compressed into it) → **tools** →
+**permissions** → **done**.
 
-**The layout screen** (Anton, 2026-09-16). Right after the modules are chosen,
+**The tools step is one merged screen** (2026-12-06). Choosing and arranging
+were two steps, and the arrangement half asked "where do you want it?" about
+modules the person had met ten seconds earlier — unanswerable, so the steps
+merged rather than staying split. The screen is the shared catalog rows
+(`ModuleCatalogRows`) grouped by the arrangement itself: one section per space
+in panel order, titled by the space's number the way the organizer and the
+move menus already name spaces, so the taxonomy learned here is the one the
+person lives with rather than a functional grouping never seen again. Rows
+keep their place whether on or off — a switch flipping must not make the row
+jump out from under the cursor — and anything the arrangement does not place
+collects in a trailing tray. Each row carries the expandable preview, the
+permission-cost chips, the shortcut opt-in, the switch, and tap-to-move: a
+compact menu listing the other spaces by number and icon, the organizer's own
+pattern, because dragging inside a scrolling list fires on scroll intent.
+Moves write through to the stored arrangement immediately, exactly like the
+switches. Empty spaces are dropped only when the step is LEFT
+(`dropEmptyOnboardingSpaces` runs on arrival at permissions): dropping them
+live would punish a user for emptying a space they were about to refill.
+
+**The layout screen** (Anton, 2026-09-16; folded into the merged tools step,
+sequence version 4, 2026-12-06 — kept here as the reasoning that led there).
+Right after the modules are chosen,
 one screen shows the panel's tabs as columns and lets them be arranged at once:
 a module dragged onto another tab, a column dragged to move the tab itself. It is the table of settings → modules and
 tabs itself (`PanelView(layoutTableOnly:)`), not a picture of it, so what is
@@ -520,7 +540,8 @@ one on here would also ask for permissions ahead of their own step; the power
 button stays in settings, where arranging and switching go together. A module
 switched off earlier stands dimmed in its column and can still be placed.
 
-- The groups are `ModuleCatalog.onboardingGroups`, tested to cover every module
+- The groups were `ModuleCatalog.onboardingGroups` until sequence version 4
+  regrouped by space; still tested to cover every module
   exactly once: time (timer, tracker, to-dos) · files (converter, archives) ·
   screen and clipboard (clipboard, eyedropper, recognition) · the Mac itself
   (monitor, sleep block, keyboard lock) · network (speed, vpn, torrents) ·
@@ -1016,6 +1037,13 @@ agent can drive the module (`ModuleCatalogMeta.agentControllable`). Every
 input arrives as a closure, so the component owns no state policy and
 neither host's shape leaks into the other. The adaptive permissions rule
 is the union over enabled modules only — what is off never asks.
+
+**The shortcut control always names its keys** (2026-12-06): a claimed
+combination is a solid key cap, an unclaimed one is the SAME combination as
+dimmed text — the combo the module would claim, visible before any click. The
+earlier glyph hid the keys behind a click per row, which made comparing twenty
+modules' shortcuts impossible; a module with no factory default draws nothing,
+because there is nothing to offer.
 
 **A module that leaves every space keeps its memory** (`lastPlacement` in the
 stored arrangement): the space and the index it last sat at are captured as it

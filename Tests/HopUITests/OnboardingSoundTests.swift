@@ -20,7 +20,9 @@ final class OnboardingSoundTests: XCTestCase {
             XCTAssertEqual(OnboardStep.stored(OnboardStep.migratedIndex(index, from: 2)), .chooseTools,
                            "legacy group \(index) should fold into chooseTools")
         }
-        XCTAssertEqual(OnboardStep.stored(OnboardStep.migratedIndex(12, from: 2)), .arrange)
+        // Layout folds into the merged tools screen: the arrangement questions
+        // live in the same rows as the toggles now.
+        XCTAssertEqual(OnboardStep.stored(OnboardStep.migratedIndex(12, from: 2)), .chooseTools)
         XCTAssertEqual(OnboardStep.stored(OnboardStep.migratedIndex(13, from: 2)), .permissions)
         XCTAssertEqual(OnboardStep.stored(OnboardStep.migratedIndex(14, from: 2)), .done)
     }
@@ -38,6 +40,16 @@ final class OnboardingSoundTests: XCTestCase {
         XCTAssertEqual(OnboardStep.migratedIndex(-1, from: 0), 0)
         XCTAssertEqual(OnboardStep.migratedIndex(99, from: 0), 0)
         XCTAssertEqual(OnboardStep.migratedIndex(14, from: 1), 0)
+    }
+
+    func testVersion3ArrangeFoldsIntoTools() {
+        // Five-step v3: 0 start, 1 chooseTools, 2 arrange, 3 permissions, 4 done.
+        XCTAssertEqual(OnboardStep.stored(OnboardStep.migratedIndex(0, from: 3)), .start)
+        XCTAssertEqual(OnboardStep.stored(OnboardStep.migratedIndex(1, from: 3)), .chooseTools)
+        XCTAssertEqual(OnboardStep.stored(OnboardStep.migratedIndex(2, from: 3)), .chooseTools)
+        XCTAssertEqual(OnboardStep.stored(OnboardStep.migratedIndex(3, from: 3)), .permissions)
+        XCTAssertEqual(OnboardStep.stored(OnboardStep.migratedIndex(4, from: 3)), .done)
+        XCTAssertEqual(OnboardStep.migratedIndex(5, from: 3), 0)
     }
 
     func testCurrentVersionIndicesAreIdentity() {
@@ -59,7 +71,7 @@ final class OnboardingSoundTests: XCTestCase {
         XCTAssertEqual(defaults.integer(forKey: SettingsKey.onboardingStep), first)
     }
 
-    func testCompressedSequenceIsFiveSteps() {
-        XCTAssertEqual(OnboardStep.ordered, [.start, .chooseTools, .arrange, .permissions, .done])
+    func testMergedSequenceIsFourSteps() {
+        XCTAssertEqual(OnboardStep.ordered, [.start, .chooseTools, .permissions, .done])
     }
 }

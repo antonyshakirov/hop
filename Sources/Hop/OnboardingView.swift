@@ -98,7 +98,6 @@ struct OnboardingView: View {
         switch step {
         case .start: startStep
         case .chooseTools: chooseToolsStep
-        case .arrange: layoutStep
         case .permissions: permissionsStep
         case .done: doneStep
         }
@@ -231,20 +230,93 @@ struct OnboardingView: View {
                     toggleHotkey: { key in toggleModuleHotkey(key) },
                     preview: { key in AnyView(previewBody(key == Self.appsChoice ? shelfPreviewKey() : key)) },
                     extraTitle: { key in key == Self.appsChoice ? t(.appsLabel) : nil },
-                    extraBlurb: { key in key == Self.appsChoice ? t(.purposeApps) : nil }
+                    extraBlurb: { key in key == Self.appsChoice ? t(.purposeApps) : nil },
+                    moveControl: { key in moveControl(key) }
                 )
                 .id(moduleRevision)
             }
         }
     }
 
-    /// The onboarding grouping straight from the catalog, titles resolved.
+    /// The merged step's grouping: the arrangement itself. Each space is a
+    /// section in panel order, titled by its number the way the organizer
+    /// and the move menus already name spaces — so the taxonomy learned here
+    /// is the one the user lives with, not a functional grouping they never
+    /// see again. Rows keep their place whether on or off: a switch flipping
+    /// must not make the row jump away from under the cursor. Anything the
+    /// arrangement does not place (a module added after the fact) collects
+    /// in a trailing tray. The apps shelf is not arrangement data; it rides
+    /// at the top of the first space, where onboarding seeds it.
     private func chooseGroups() -> [(id: String, title: String, modules: [String])] {
-        ModuleCatalog.onboardingGroups.map { group in
-            (id: group.titleID,
-             title: L10nKey(rawValue: group.titleID).map { t($0) } ?? group.titleID,
-             modules: group.modules)
+        let model = storedArrangement()
+        let catalog = Set(ModuleCatalog.allIDs)
+        var groups: [(id: String, title: String, modules: [String])] = []
+        var placed: Set<String> = []
+        for (index, tab) in model.tabs.enumerated() {
+            var keys = tab.moduleKeys.filter { catalog.contains($0) }
+            placed.formUnion(keys)
+            if index == 0 { keys.insert(Self.appsChoice, at: 0) }
+            groups.append((id: tab.id.uuidString,
+                           title: "#\(index + 1)",
+                           modules: keys))
         }
+        let rest = ModuleCatalog.allIDs.filter { !placed.contains($0) }
+        if !rest.isEmpty {
+            groups.append((id: "tray", title: t(.catalogTrayTitle), modules: rest))
+        }
+        return groups
+    }
+
+    /// The arrangement the onboarding edits, straight from storage.
+    private func storedArrangement() -> PanelTabsModel {
+        let raw = UserDefaults.standard.string(forKey: SettingsKey.panelTabs) ?? ""
+        var model = PanelTabsModel.decode(raw) ?? PanelTabsModel(tabs: [])
+        model.liftInactiveIntoHidden()
+        return model
+    }
+
+    /// Tap-to-move, the organizer's own pattern: a compact menu listing the
+    /// other spaces by number and icon. Dragging inside a scrolling list
+    /// would fire on scroll intent, so the merged screen moves by tap — the
+    /// same resolution stage 3 came to for the organizer. The apps shelf is
+    /// not a module key and answers nil: it moves with its space, in the
+    /// settings' own table.
+    private func moveControl(_ key: String) -> AnyView? {
+        guard key != Self.appsChoice, ModuleCatalog.module(key) != nil else { return nil }
+        let model = storedArrangement()
+        guard let current = model.tabID(containing: key) else { return nil }
+        let others = model.tabs.enumerated().filter { $0.element.id != current }
+        guard !others.isEmpty else { return nil }
+        return AnyView(
+            Menu {
+                ForEach(others, id: \.element.id) { index, tab in
+                    Button {
+                        moveModule(key, toTab: tab.id)
+                    } label: {
+                        Label("#\(index + 1)", systemImage: tab.icon)
+                    }
+                }
+            } label: {
+                Image(systemName: "arrow.left.arrow.right")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(Theme.textTertiary)
+                    .frame(width: 20, height: 16)
+                    .contentShape(Rectangle())
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .help(t(.moduleMoveTo))
+        )
+    }
+
+    /// The move writes through to the stored arrangement, exactly like the
+    /// switches: what is arranged here is the arrangement the panel opens with.
+    private func moveModule(_ key: String, toTab tabID: UUID) {
+        var model = storedArrangement()
+        model.move(module: key, toTab: tabID)
+        UserDefaults.standard.set(model.encoded(), forKey: SettingsKey.panelTabs)
+        ModuleActivation.announceChange()
+        moduleRevision += 1
     }
 
     /// The launcher preview needs the shelf the staged model made, not a module key.
@@ -311,17 +383,6 @@ struct OnboardingView: View {
         default:
             PanelView(previewModules: [key].compactMap { $0 })
                 .environmentObject(previewModel)
-        }
-    }
-
-    /// The settings page's own table, so what is learned here is what settings show later.
-    /// SPEC: docs/spec.md — "Onboarding", the layout screen.
-    private var layoutStep: some View {
-        VStack(spacing: 16) {
-            stepHeading(t(.onbLayoutTitle), subtitle: t(.onbLayoutBody))
-            PanelView(layoutTableOnly: true)
-                .environmentObject(previewModel)
-                .id(moduleRevision)
         }
     }
 
@@ -476,9 +537,12 @@ struct OnboardingView: View {
         let all = OnboardStep.ordered
         guard stepIndex + 1 < all.count else { return finishOnboarding() }
         stepIndex += 1
-        if all[stepIndex] == .arrange {
+        if all[stepIndex] == .permissions {
+            // Empty spaces are dropped only when the tools screen is LEFT:
+            // dropping them live would punish a user for emptying a space
+            // they were about to refill.
             PanelView.dropEmptyOnboardingSpaces()
-        ModuleActivation.announceChange()
+            ModuleActivation.announceChange()
             moduleRevision += 1
         }
         if all[stepIndex] == .done { checkForUpdate() }
