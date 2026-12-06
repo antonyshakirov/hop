@@ -1,0 +1,33 @@
+import Foundation
+
+/// An error raised by the tool manifest, registry, or agent verb surface.
+public enum ToolError: Error, Equatable, Sendable {
+    case invalidManifest(String)
+    case duplicateTool(String)
+    case unknownTool(String)
+    case inactiveTool(String)
+    case permissionDenied(String)
+    case invalidVerb(String)
+    case duplicateVerb(String)
+    case unknownVerb(String)
+    case verbUnavailable(String)
+    case invalidInput(String)
+}
+
+extension ToolError: LocalizedError {
+    public var errorDescription: String? {
+        switch self {
+        case .invalidManifest(let detail): return "Invalid tool manifest: \(detail)"
+        case .duplicateTool(let id): return "Duplicate tool: \(id)"
+        case .unknownTool(let id): return "Unknown tool: \(id)"
+        case .inactiveTool(let id): return "Inactive tool: \(id)"
+        case .permissionDenied(let detail): return "Tool permission denied: \(detail)"
+        case .invalidVerb(let detail): return "Invalid agent verb: \(detail)"
+        case .duplicateVerb(let name): return "Duplicate agent verb: \(name)"
+        case .unknownVerb(let name): return "Unknown agent verb: \(name)"
+        case .verbUnavailable(let name): return "Agent verb has no handler: \(name)"
+        case .invalidInput(let detail): return "Invalid agent verb input: \(detail)"
+        }
+    }
+}
+
