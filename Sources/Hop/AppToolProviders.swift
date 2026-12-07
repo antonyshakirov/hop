@@ -28,7 +28,6 @@ enum AppToolModules {
 /// A module with no verb surface of its own: it shows a panel and nothing
 /// else. The tool exists so the registry knows the module is there and can
 /// be switched on and off with it.
-@MainActor
 final class PassiveToolProvider: ToolProvider, @unchecked Sendable {
     let manifest: ToolManifest
 
@@ -63,7 +62,6 @@ final class PassiveToolProvider: ToolProvider, @unchecked Sendable {
 }
 
 /// The timer as a tool: the countdown and the stopwatch behind one manifest.
-@MainActor
 final class TimerToolProvider: ToolProvider, @unchecked Sendable {
     let manifest: ToolManifest
     private let engine: TimerEngine
@@ -114,7 +112,6 @@ final class TimerToolProvider: ToolProvider, @unchecked Sendable {
 }
 
 /// The to-do list as a tool.
-@MainActor
 final class TodosToolProvider: ToolProvider, @unchecked Sendable {
     let manifest: ToolManifest
     private let controller: TodosController
@@ -156,7 +153,6 @@ final class TodosToolProvider: ToolProvider, @unchecked Sendable {
 }
 
 /// The tracker as a tool: the tasks and the stretches of time they take.
-@MainActor
 final class TrackerToolProvider: ToolProvider, @unchecked Sendable {
     let manifest: ToolManifest
     private let controller: TrackerController
@@ -198,7 +194,6 @@ final class TrackerToolProvider: ToolProvider, @unchecked Sendable {
 }
 
 /// The prompter as a tool: the scripts and the panel that reads them.
-@MainActor
 final class PrompterToolProvider: ToolProvider, @unchecked Sendable {
     let manifest: ToolManifest
     private let controller: PrompterController
@@ -241,7 +236,6 @@ final class PrompterToolProvider: ToolProvider, @unchecked Sendable {
 
 /// The converter as a tool: the same pipeline the window drives, under the
 /// module's own name.
-@MainActor
 final class ConvertToolProvider: ToolProvider, @unchecked Sendable {
     let manifest: ToolManifest
     private let converter: FileConverter
@@ -285,7 +279,6 @@ final class ConvertToolProvider: ToolProvider, @unchecked Sendable {
 }
 
 /// The secret store as a tool: the names an agent can set, read and forget.
-@MainActor
 final class SecretToolProvider: ToolProvider, @unchecked Sendable {
     let manifest: ToolManifest
     private let store: SecretStore
