@@ -798,6 +798,17 @@ enum Snapshot {
             // TorrentAddSheet swaps in demoAddSheetPending() under Snapshot.active
             // instead of calling fetchFiles, so no engine/network is touched.
             content = AnyView(TorrentAddSheet(source: .link("magnet:?xt=urn:btih:demo"), torrent: model.torrent) {})
+        } else if args.contains("--palette") {
+            // The command palette as a flat render: `--palette-query <text>`
+            // fills the field so a filtered result list can be reviewed.
+            let paletteModel = CommandPaletteModel()
+            paletteModel.reload(lang: L10n.current)
+            if let i = args.firstIndex(of: "--palette-query"), args.count > i + 1 {
+                paletteModel.query = args[i + 1]
+            }
+            content = AnyView(CommandPaletteView(model: paletteModel, lang: L10n.current,
+                                                 choose: { _ in }, preview: true)
+                .frame(width: 560, height: 400))
         } else if args.contains("--onboarding") {
             UserDefaults.standard.set(OnboardStep.sequenceVersion, forKey: "onboardingSequenceVersion")
             // First-launch form (module choices incl. torrents) for design review.

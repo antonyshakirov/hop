@@ -33,6 +33,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusController: StatusItemController?
     private var onboardingWindow: NSWindow?
     private var settingsWindow: NSWindow?
+    private var palette: CommandPaletteController?
+    private var paletteKeyMonitor: Any?
     private var converterWindow: ConverterWindow?
     private let shotWindows = ShotEditorWindows()
     private var archiveWindow: ConverterWindow?
@@ -342,6 +344,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let name = action.zoneName,
                   let position = WindowSnapController.Position(rawValue: name) else { continue }
             hotkeys.setHandler(action) { WindowSnapController.shared.apply(position) }
+        }
+
+        // ⌘K is the palette's key, but only while a Hop window is key: the
+        // monitor is local, so it never steals the chord from other apps.
+        // Inside the palette the window's own monitor answers ⌘K first and
+        // dismisses, so the two never fight over one press.
+        palette = CommandPaletteController { [weak self] action in
+            guard let self else { return }
+            switch action {
+            case .settings(let section):
+                self.model.settingsSectionRequest = section
+                self.showSettingsWindow()
+            case .handbook:
+                self.model.settingsSectionRequest = SettingsSelection.guide.id
+                self.showSettingsWindow()
+            case .replayOnboarding:
+                NotificationCenter.default.post(name: .init("hop.continueOnboarding"), object: nil)
+            }
+        }
+        paletteKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self,
+                  event.keyCode == 40, event.modifierFlags.contains(.command),
+                  !event.modifierFlags.contains(.option),
+                  !event.modifierFlags.contains(.control),
+                  !event.modifierFlags.contains(.shift) else { return event }
+            if let editor = event.window?.firstResponder as? NSTextView, editor.hasMarkedText() {
+                return event
+            }
+            self.palette?.toggle()
+            return nil
         }
 
         let model = self.model
@@ -769,7 +801,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             host.sizingOptions = []
             window.contentViewController = host
             window.contentMinSize = NSSize(width: 820, height: 480)
-            window.contentMaxSize = NSSize(width: 100_000, height: 100_000)
+            // Past ~1100pt the settings columns stretch into unreadable line
+            // lengths; the window stops growing rather than the type shrinking.
+            window.contentMaxSize = NSSize(width: 1100, height: 100_000)
             // "latest version installed" must not survive the settings window:
             // an update may ship while it's closed and the note would lie
             NotificationCenter.default.addObserver(

@@ -85,7 +85,7 @@ struct SettingsGroupLabel: View {
 
     var body: some View {
         Text(title)
-            .font(Theme.mono(9, weight: .semibold))
+            .font(Theme.font(.micro, weight: .semibold))
             .foregroundStyle(Theme.textTertiary)
             .textCase(.uppercase)
             .tracking(0.6)
@@ -102,7 +102,7 @@ struct SettingsNote: View {
 
     var body: some View {
         Text(text)
-            .font(Theme.mono(10))
+            .font(Theme.font(.caption))
             .foregroundStyle(Theme.textTertiary)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -127,7 +127,7 @@ struct SettingsSwitchRow: View {
         VStack(alignment: .leading, spacing: SettingsNoteLayout.noteGap) {
             HStack(spacing: 12) {
                 Text(title)
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer(minLength: 12)
                 Theme.MiniSwitch(isOn: $isOn)
@@ -207,6 +207,57 @@ struct SettingsSidebar: View {
         return SettingsSearchIndex.matches(entry, query: query.wrappedValue)
     }
 
+    /// One page of the settings window, as the command palette sees it: the
+    /// id the window selects by, the glyph the sidebar draws, and the words
+    /// the page answers to.
+    struct Page: Equatable {
+        let id: String
+        let icon: String
+        let title: String
+        let keywords: String
+    }
+
+    /// Every page the window can show, in the sidebar's own order — the
+    /// command palette searches the same pages the window's own search field
+    /// does, so a query means the same thing in both places.
+    static func pages(lang: AppLanguage) -> [Page] {
+        func keywords(_ id: String, _ title: String) -> String {
+            var parts = [title]
+            if id.hasPrefix(SettingsSelection.modulePrefix) {
+                let key = String(id.dropFirst(SettingsSelection.modulePrefix.count))
+                if let purpose = ModulePresentation.purposeKey(key) {
+                    parts.append(L10n.t(purpose, lang))
+                }
+            }
+            return parts.joined(separator: " ")
+        }
+
+        var pages: [Page] = [
+            ("general", "gearshape", L10n.t(.aboutTabGeneral, lang)),
+            ("menu-bar", "menubar.rectangle", L10n.t(.barTitle, lang)),
+            ("layout", "square.grid.2x2", L10n.t(.settingsTabLayout, lang)),
+            ("hotkeys", "command", L10n.t(.hotkeysLabel, lang)),
+            ("permissions", "lock.shield", L10n.t(.permTab, lang)),
+            ("plugins", "puzzlepiece.extension", PluginCopy.text(.title, lang)),
+            ("automation", "terminal", L10n.t(.automationTab, lang)),
+            ("updates", "arrow.down.circle", L10n.t(.updatesLabel, lang)),
+            ("guide", "book", L10n.t(.guideTab, lang)),
+            ("about", "info.circle", L10n.t(.aboutTitle, lang)),
+        ].map { Page(id: $0.0, icon: $0.1, title: $0.2,
+                     keywords: keywords($0.0, $0.2)) }
+
+        for group in ModuleCatalog.settingsGroups(in: PanelView.storedModuleOrder()) {
+            for id in group.modules {
+                guard let key = ModulePresentation.titleKey(id) else { continue }
+                let title = L10n.t(key, lang)
+                let section = "\(SettingsSelection.modulePrefix)\(id)"
+                pages.append(Page(id: section, icon: ModulePresentation.icon(id),
+                                  title: title, keywords: keywords(section, title)))
+            }
+        }
+        return pages
+    }
+
     /// The pages the sidebar shows, grouped as it shows them. A group with no
     /// page left in it does not appear: its caption would label nothing.
     private var visibleGroups: [(title: String, items: [Item])] {
@@ -257,7 +308,7 @@ struct SettingsSidebar: View {
                 }
                 if showsNothing {
                     Text(t(.settingsSearchEmpty))
-                        .font(Theme.mono(10))
+                        .font(Theme.font(.caption))
                         .foregroundStyle(Theme.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.leading, 10)
@@ -281,7 +332,7 @@ struct SettingsSidebar: View {
                 .foregroundStyle(Theme.textTertiary)
             TextField(t(.settingsSearchPlaceholder), text: query)
                 .textFieldStyle(.plain)
-                .font(Theme.mono(11))
+                .font(Theme.font(.callout))
                 .foregroundStyle(Theme.textPrimary)
                 .accessibilityIdentifier("settings.search")
             if !query.wrappedValue.isEmpty {
@@ -310,7 +361,7 @@ struct SettingsSidebar: View {
                     .font(.system(size: 11))
                     .frame(width: 16)
                 Text(item.title)
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     // two lines rather than an ellipsis: the longest module
                     // names in de/fr do not fit 220pt on one
                     .lineLimit(2)

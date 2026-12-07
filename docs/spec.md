@@ -8863,3 +8863,13 @@ Hop2.5.3 follows [Plugin SDK v1](plugins/sdk-v1.md). Plugins are off on installa
   Invalid owner or temporary-directory discovery fails before launching; no
   inherited temporary-directory fallback is used. Literal arguments and child
   exit failures are preserved. This does not change hardware update barriers.
+
+## Type scale, doc markup, shared search and the command palette
+
+Text sizes are a decision, not a literal: `Theme.font(_ role:)` names the band — `.micro` (9, the floor for badges and fine print), `.caption` (10), `.callout` (11), `.body` (12), `.title` (13), `.display` (15) — and the weight still names the emphasis. `Theme.mono(_:)` remains for one-off display numerals (timers, big readouts); every textual call site picks a role. Long-form prose takes `Theme.prop(_:)`, the proportional system face with monospaced digits — mono is for data, and prose set in a fixed-width face reads measurably slower.
+
+`DocView` speaks two inline tokens on top of `{sym:}` icons: `**bold**` emphasizes a phrase and `` `code` `` sets a literal in the mono face. An unclosed marker shows as typed rather than eating the rest of the paragraph.
+
+Every search surface shares `SearchMatcher` (HopCore): a query is a bag of whitespace-separated tokens and every token must appear, case- and diacritic-insensitive, with title hits outranking body hits and a whole-query title hit outranking everything. The settings sidebar, the handbook filter, the clipboard list and picker, and the palette all rank through it — "shortcut panel" finds the same page wherever it is typed.
+
+The command palette (⌘K while any Hop window is key — local, never global, so it steals the chord from no other app) is the jump-to-anything surface: app actions first, then every settings page in the sidebar's own order, then handbook sections whose keywords are the section text itself. `--palette` and `--palette-query <text>` render it for review. Choosing a settings or handbook row opens the settings window on that page; choosing replay walks through setup again.

@@ -265,7 +265,7 @@ enum L10nKey: String, CaseIterable {
     case moduleDisable, moduleTurnOff
     case moduleOffCountdown, moduleOffAwake, moduleOffTracker
     case moduleOffTorrent, moduleOffJob, moduleOffReminders
-    case onbWelcomeBody, onbFreeBody, onbGroupHint, onbPermBody, onbChooseTitle, onbChooseHint, onbContinueSetup, setupReplayLabel, setupReplayButton, setupReplayNote, automationTab, automationCopy, automationCopied, automationReveal, automationBridgeTitle, automationBridgeNote, automationHopctlTitle, automationHopctlNote, automationHopctlLinkNote, automationMcpTitle, automationMcpNote, automationLinksTitle, automationLinksNote, guideSearchPlaceholder, guideSearchEmpty, settingsSearchPlaceholder, settingsSearchEmpty
+    case onbWelcomeBody, onbFreeBody, onbGroupHint, onbPermBody, onbChooseTitle, onbChooseHint, onbContinueSetup, setupReplayLabel, setupReplayButton, setupReplayNote, automationTab, automationCopy, automationCopied, automationReveal, automationBridgeTitle, automationBridgeNote, automationHopctlTitle, automationHopctlNote, automationHopctlLinkNote, automationMcpTitle, automationMcpNote, automationLinksTitle, automationLinksNote, guideSearchPlaceholder, guideSearchEmpty, settingsSearchPlaceholder, settingsSearchEmpty, paletteTitle, palettePlaceholder, paletteEmpty
     case onbGroupTime, onbGroupFiles, onbGroupScreen, onbGroupMarkup, onbGroupMac, onbGroupNetwork, onbGroupDesk
     case onbDoneTitle, onbDoneBody, onbNext, onbBack, purposeApps, onbLayoutTitle, onbLayoutBody
     case onbPrivacyTitle
