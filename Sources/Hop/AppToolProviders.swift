@@ -277,38 +277,3 @@ final class ConvertToolProvider: ToolProvider, @unchecked Sendable {
 
     func permissionsNeeded() -> Set<ModulePermission> { [] }
 }
-
-/// The secret store as a tool: the names an agent can set, read and forget.
-final class SecretToolProvider: ToolProvider, @unchecked Sendable {
-    let manifest: ToolManifest
-    private let store: SecretStore
-
-    init(store: SecretStore = SecretStore()) {
-        self.store = store
-        self.manifest = ToolManifest(
-            id: "hop.tool.secret",
-            version: "1.0.0",
-            apiVersion: 1,
-            capabilities: [.fileRead, .fileWrite],
-            entry: "secret",
-            kind: .swift
-        )
-    }
-
-    func panelDescription() -> ToolPanelDescription? {
-        ToolPanelDescription(nodes: [
-            ToolNode(type: .text, text: "Secrets", style: "title"),
-            ToolNode(type: .text, text: "Named values an agent can fill in", style: "body")
-        ])
-    }
-
-    func settingsDescription() -> ToolSettingsDescription? { nil }
-    func activate() async throws { }
-    func deactivate() async throws { }
-
-    func handleAgentVerb(_ verb: AgentVerb, args: AgentArguments) async throws -> AgentResult {
-        throw ToolError.unknownVerb(verb.name)
-    }
-
-    func permissionsNeeded() -> Set<ModulePermission> { [] }
-}

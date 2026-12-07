@@ -20,7 +20,7 @@ final class AppModelToolIntegrationTests: XCTestCase {
         UserDefaults.standard.removeObject(forKey: SettingsKey.panelTabs)
         model = AppModel(preview: true)
         await settle {
-            await self.model.toolHost.registry.providerIDs().count == AppToolModules.all.count + 1 &&
+            await self.model.toolHost.registry.providerIDs().count == AppToolModules.all.count &&
             self.model.toolHostReady
         }
     }
@@ -50,11 +50,9 @@ final class AppModelToolIntegrationTests: XCTestCase {
         for module in ModuleCatalog.allIDs {
             XCTAssertTrue(ids.contains(ToolID.forModule(module)), "missing tool for \(module)")
         }
-        // The secret store is a tool too: the agent's named values ride along.
-        XCTAssertTrue(ids.contains("hop.tool.secret"))
         // No duplicates, and nothing outside the catalog.
         XCTAssertEqual(Set(ids).count, ids.count)
-        XCTAssertEqual(ids.count, ModuleCatalog.allIDs.count + 1)
+        XCTAssertEqual(ids.count, ModuleCatalog.allIDs.count)
     }
 
     func testAgentControllableModulesHaveTheirOwnToolKinds() async throws {

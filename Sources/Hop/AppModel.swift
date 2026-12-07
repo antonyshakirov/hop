@@ -345,7 +345,6 @@ final class AppModel: ObservableObject {
             TrackerToolProvider(controller: tracker),
             PrompterToolProvider(controller: prompter),
             ConvertToolProvider(converter: converter),
-            SecretToolProvider(),
         ] + AppToolModules.passive.map { PassiveToolProvider(moduleID: $0) }
 
         Task { [weak self] in
