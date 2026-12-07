@@ -4,6 +4,10 @@
 
 # Hop
 
+**2.6.1**
+
+- Başka bir uygulama uykuya yeniden izin verse bile kapak modu Mac'i uyanık tutar.
+
 **2.6.0**
 
 - Yeni prompter modülü: yayın ya da sunum sırasında ekranın üstünde okunacak metni gösterir.

@@ -590,6 +590,35 @@ enum L10n {
         return patchNewsText(text, lang: lang)
     }
 
+    static func patch261Text(_ lang: AppLanguage) -> [String] {
+        let text: [String]
+        switch lang {
+        case .en: text = ["Lid mode keeps the Mac awake even if another app turns sleep back on."]
+        case .ru: text = ["Режим крышки не даёт Mac уснуть, даже если другое приложение снова разрешает сон."]
+        case .de: text = ["Der Deckelmodus hält den Mac wach, auch wenn eine andere App den Ruhezustand wieder erlaubt."]
+        case .es: text = ["El modo tapa mantiene el Mac despierto aunque otra app vuelva a permitir el reposo."]
+        case .pt: text = ["O modo tampa mantém o Mac acordado mesmo se outro app voltar a permitir o repouso."]
+        case .fr: text = ["Le mode capot garde le Mac éveillé même si une autre app réautorise la veille."]
+        case .it: text = ["La modalità coperchio tiene il Mac sveglio anche se un'altra app riattiva lo stop."]
+        case .zh: text = ["即使其他应用重新允许睡眠，合盖模式也会让 Mac 保持唤醒。"]
+        case .ja: text = ["ほかのアプリがスリープを再び許可しても、ふたモードは Mac を起こしたままにします。"]
+        case .nl: text = ["De klepmodus houdt de Mac wakker, ook als een andere app de sluimerstand weer toestaat."]
+        case .ko: text = ["다른 앱이 잠자기를 다시 허용해도 덮개 모드가 Mac을 깨어 있게 유지합니다."]
+        case .th: text = ["โหมดฝาพับยังคงให้ Mac ทำงานอยู่ แม้แอปอื่นจะอนุญาตให้พักเครื่องอีกครั้ง"]
+        case .vi: text = ["Chế độ gập nắp giữ Mac luôn thức, kể cả khi ứng dụng khác cho phép ngủ trở lại."]
+        case .hi: text = ["कोई दूसरा ऐप स्लीप फिर से चालू कर दे, तब भी लिड मोड Mac को जगाए रखता है।"]
+        case .id: text = ["Mode tutup menjaga Mac tetap aktif meski aplikasi lain mengizinkan tidur lagi."]
+        case .tr: text = ["Başka bir uygulama uykuya yeniden izin verse bile kapak modu Mac'i uyanık tutar."]
+        case .pl: text = ["Tryb klapy nie pozwala Macowi zasnąć, nawet gdy inna aplikacja znów zezwoli na uśpienie."]
+        case .ar: text = ["يُبقي وضع الغطاء جهاز Mac مستيقظًا حتى لو سمح تطبيق آخر بالسكون مجددًا."]
+        case .he: text = ["מצב המכסה משאיר את ה-Mac ער גם אם אפליקציה אחרת מאפשרת שוב שינה."]
+        case .fa: text = ["حالت درِ دستگاه Mac را بیدار نگه می‌دارد، حتی اگر برنامهٔ دیگری دوباره اجازهٔ خواب بدهد."]
+        case .ur: text = ["کوئی دوسری ایپ دوبارہ سلیپ کی اجازت دے دے، تب بھی ڈھکن موڈ Mac کو جاگتا رکھتا ہے۔"]
+        case .sr: text = ["Режим поклопца држи Mac будним чак и ако друга апликација поново дозволи спавање."]
+        }
+        return text.map { patchNewsText($0, lang: lang) }
+    }
+
     static func patch2510Text(_ lang: AppLanguage) -> [String] {
         let text: [String]
         switch lang {
@@ -823,7 +852,8 @@ enum L10n {
     }
 
     private static func news25Notes(_ lang: AppLanguage, previous: String) -> String {
-        "2.6.0 – 2026-12-03\n\n" + release26Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
+        "2.6.1 – 2026-12-07\n\n" + patch261Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
+            + "2.6.0 – 2026-12-03\n\n" + release26Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
             + "2.5.10 – 2026-11-30\n\n" + patch2510Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
             + "2.5.9 – 2026-11-25\n\n" + patch259Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
             + "2.5.8 – 2026-11-24\n\n" + patch258Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"

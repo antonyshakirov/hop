@@ -4,6 +4,10 @@
 
 # Hop
 
+**2.6.1**
+
+- La modalità coperchio tiene il Mac sveglio anche se un'altra app riattiva lo stop.
+
 **2.6.0**
 
 - Nuovo modulo teleprompter: mostra un testo da leggere sopra lo schermo durante una diretta o una presentazione.

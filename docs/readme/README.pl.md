@@ -4,6 +4,10 @@
 
 # Hop
 
+**2.6.1**
+
+- Tryb klapy nie pozwala Macowi zasnąć, nawet gdy inna aplikacja znów zezwoli na uśpienie.
+
 **2.6.0**
 
 - Nowy moduł prompter: pokazuje tekst do czytania nad ekranem podczas transmisji lub prezentacji.

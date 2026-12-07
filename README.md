@@ -4,6 +4,10 @@
 
 # Hop
 
+**2.6.1**
+
+- Lid mode keeps the Mac awake even if another app turns sleep back on.
+
 **2.6.0**
 
 - New prompter module: shows text to read over your screen while you stream or present.

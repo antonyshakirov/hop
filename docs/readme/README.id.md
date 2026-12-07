@@ -4,6 +4,10 @@
 
 # Hop
 
+**2.6.1**
+
+- Mode tutup menjaga Mac tetap aktif meski aplikasi lain mengizinkan tidur lagi.
+
 **2.6.0**
 
 - Modul prompter baru: menampilkan teks untuk dibaca di atas layar saat siaran atau presentasi.

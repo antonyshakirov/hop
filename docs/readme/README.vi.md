@@ -4,6 +4,10 @@
 
 # Hop
 
+**2.6.1**
+
+- Chế độ gập nắp giữ Mac luôn thức, kể cả khi ứng dụng khác cho phép ngủ trở lại.
+
 **2.6.0**
 
 - Mô-đun máy nhắc chữ mới: hiện văn bản để đọc ngay trên màn hình khi bạn phát trực tiếp hoặc thuyết trình.

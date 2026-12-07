@@ -4,6 +4,10 @@
 
 # Hop
 
+**2.6.1**
+
+- O modo tampa mantém o Mac acordado mesmo se outro app voltar a permitir o repouso.
+
 **2.6.0**
 
 - Novo módulo teleprompter: mostra texto para ler sobre o ecrã durante uma transmissão ou apresentação.

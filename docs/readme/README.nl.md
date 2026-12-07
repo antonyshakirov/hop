@@ -4,6 +4,10 @@
 
 # Hop
 
+**2.6.1**
+
+- De klepmodus houdt de Mac wakker, ook als een andere app de sluimerstand weer toestaat.
+
 **2.6.0**
 
 - Nieuwe module prompter: toont tekst om voor te lezen boven je scherm tijdens een stream of presentatie.

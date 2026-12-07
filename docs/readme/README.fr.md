@@ -4,6 +4,10 @@
 
 # Hop
 
+**2.6.1**
+
+- Le mode capot garde le Mac éveillé même si une autre app réautorise la veille.
+
 **2.6.0**
 
 - Nouveau module prompteur : affiche un texte à lire par-dessus l’écran pendant un direct ou une présentation.

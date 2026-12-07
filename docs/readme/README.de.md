@@ -4,6 +4,10 @@
 
 # Hop
 
+**2.6.1**
+
+- Der Deckelmodus hält den Mac wach, auch wenn eine andere App den Ruhezustand wieder erlaubt.
+
 **2.6.0**
 
 - Neues Modul Teleprompter: zeigt Text zum Ablesen über dem Bildschirm, während du streamst oder präsentierst.
