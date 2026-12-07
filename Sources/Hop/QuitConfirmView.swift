@@ -16,7 +16,7 @@ struct QuitConfirmView: View {
                 .font(Theme.mono(14, weight: .bold))
                 .foregroundStyle(Theme.textPrimary)
             Text(t(.quitConfirmBody))
-                .font(Theme.mono(10))
+                .font(Theme.font(.caption))
                 .foregroundStyle(Theme.docText)
                 .multilineTextAlignment(.center)
                 .lineSpacing(3)
@@ -24,7 +24,7 @@ struct QuitConfirmView: View {
             HStack(spacing: 10) {
                 Button(action: onCancel) {
                     Text(t(.quitCancel))
-                        .font(Theme.mono(11, weight: .semibold))
+                        .font(Theme.font(.callout, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
@@ -36,7 +36,7 @@ struct QuitConfirmView: View {
                 .hoverDim()
                 Button(action: onQuit) {
                     Text(t(.quitConfirm))
-                        .font(Theme.mono(11, weight: .bold))
+                        .font(Theme.font(.callout, weight: .bold))
                         .foregroundStyle(Theme.playFg)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)

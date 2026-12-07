@@ -83,7 +83,7 @@ struct AutomationSettingsView: View {
                 SettingsRule()
                 HStack(alignment: .top, spacing: 8) {
                     Text(mcpConfig)
-                        .font(Theme.mono(9))
+                        .font(Theme.font(.micro))
                         .foregroundStyle(Theme.textSecondary)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
@@ -102,7 +102,7 @@ struct AutomationSettingsView: View {
     private func row(title: String, note: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(Theme.mono(12))
+                .font(Theme.font(.body))
                 .foregroundStyle(Theme.textPrimary)
             SettingsNote(text: note)
         }
@@ -110,7 +110,7 @@ struct AutomationSettingsView: View {
 
     private func pathText(_ path: String) -> some View {
         Text(path)
-            .font(Theme.mono(9))
+            .font(Theme.font(.micro))
             .foregroundStyle(Theme.textSecondary)
             .textSelection(.enabled)
             .lineLimit(2)

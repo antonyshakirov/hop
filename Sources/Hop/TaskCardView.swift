@@ -99,20 +99,20 @@ struct TaskCardView: View {
     /// Here Return adds a line in both fields, the ✓ button or ⌘Return commits,
     /// and Escape abandons.
     private var title: some View {
-        editor(text: $draft.text, font: Theme.mono(12), color: Theme.textPrimary,
+        editor(text: $draft.text, font: Theme.font(.body), color: Theme.textPrimary,
                minHeight: 18, maxHeight: 64)
             .focused($titleFocused)
             .onAppear { if !Snapshot.active { titleFocused = true } }
     }
 
     private var description: some View {
-        editor(text: $draft.note, font: Theme.mono(11), color: Theme.textSecondary,
+        editor(text: $draft.note, font: Theme.font(.callout), color: Theme.textSecondary,
                minHeight: 34, maxHeight: 120)
             .overlay(alignment: .topLeading) {
                 // TextEditor has no placeholder of its own.
                 if draft.note.isEmpty {
                     Text(t(.todoNotePlaceholder))
-                        .font(Theme.mono(11))
+                        .font(Theme.font(.callout))
                         .foregroundStyle(Theme.textTertiary)
                         .allowsHitTesting(false)
                 }
@@ -165,7 +165,7 @@ struct TaskCardView: View {
                 dayChip
                 clockField(hourBinding, range: 0...23)
                 Text(":")
-                    .font(Theme.mono(11, weight: .semibold))
+                    .font(Theme.font(.callout, weight: .semibold))
                     .foregroundStyle(Theme.textTertiary)
                 clockField(minuteBinding, range: 0...59)
             }
@@ -246,7 +246,7 @@ struct TaskCardView: View {
             }
         } label: {
             Text(dayChipTitle)
-                .font(Theme.mono(11))
+                .font(Theme.font(.callout))
                 .foregroundStyle(Theme.textPrimary)
                 .lineLimit(1)
                 .padding(.horizontal, 8)
@@ -329,7 +329,7 @@ struct TaskCardView: View {
             // A word, not a glyph: an icon here read as one more button, and
             // without anything the squares were a mystery.
             Text(t(.todoRepeatLabel))
-                .font(Theme.mono(9))
+                .font(Theme.font(.micro))
                 .foregroundStyle(Theme.textTertiary)
                 .fixedSize()
                 .padding(.trailing, 6)
@@ -344,7 +344,7 @@ struct TaskCardView: View {
         let on = draft.reminder?.repeatDays.contains(weekday) ?? false
         return Button { toggleWeekday(weekday) } label: {
             Text(FirstWeekday.initial(for: weekday))
-                .font(Theme.mono(9, weight: .semibold))
+                .font(Theme.font(.micro, weight: .semibold))
                 .foregroundStyle(on ? Theme.background : Theme.textTertiary)
                 .frame(width: 18, height: 18)
                 .background(on ? Theme.textSecondary : Theme.fieldBg,

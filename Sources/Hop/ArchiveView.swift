@@ -31,7 +31,7 @@ struct ArchiveView: View {
                 ModuleMarkIcon(symbol: "archivebox",
                                color: targeted ? Theme.editing : Theme.textSecondary)
                 Text(L10n.t(.archiveLabel, lang))
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
                 Spacer()
@@ -39,7 +39,7 @@ struct ArchiveView: View {
                 // opening the window
                 if let running = archive.jobs.first(where: { $0.state == .running }) {
                     Text(L10n.t(running.kind == .extract ? .archiveUnpacking : .archivePacking, lang))
-                        .font(Theme.mono(9.5))
+                        .font(Theme.font(.micro))
                         .foregroundStyle(Theme.textTertiary)
                         .lineLimit(1)
                 }
@@ -104,7 +104,7 @@ struct ArchiveDefaultHandlerRow: View {
                 } label: {
                     HStack {
                         Text(restoreLabel)
-                            .font(Theme.mono(11, weight: .semibold))
+                            .font(Theme.font(.callout, weight: .semibold))
                             .foregroundStyle(Theme.textPrimary)
                             .lineLimit(1)
                             .truncationMode(.tail)

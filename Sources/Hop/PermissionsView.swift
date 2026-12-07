@@ -85,11 +85,11 @@ struct PermissionsView: View {
             if showsPledge {
             VStack(alignment: .leading, spacing: 7) {
                 Text(L10n.t(.permPledgeTitle, lang))
-                    .font(Theme.mono(13, weight: .bold))
+                    .font(Theme.font(.title, weight: .bold))
                     .foregroundStyle(Theme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(L10n.t(.permPledgeBody, lang))
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(Theme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 6) {
@@ -98,7 +98,7 @@ struct PermissionsView: View {
                         .foregroundStyle(Theme.textTertiary)
                     FooterLink(url: "https://github.com/antonyshakirov/hop",
                                label: L10n.t(.permPledgeLink, lang))
-                        .font(Theme.mono(11, weight: .semibold))
+                        .font(Theme.font(.callout, weight: .semibold))
                 }
             }
             .padding(14)

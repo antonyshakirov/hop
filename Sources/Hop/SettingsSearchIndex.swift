@@ -25,16 +25,15 @@ struct SettingsSearchEntry: Equatable {
 /// that lead to each of them. The window has thirty pages and no way to jump
 /// to one, so a question like "where is the shortcut" means scrolling the
 /// sidebar until the right entry happens to be on screen.
+///
+/// Matching itself lives in `SearchMatcher` (HopCore) — the same engine the
+/// command palette and the clipboard picker use, so "shortcut panel" finds
+/// the same page wherever it is typed.
 enum SettingsSearchIndex {
-    /// Whether a page answers to the query. The comparison is case- and
-    /// diacritic-insensitive: the window is in twenty-two languages and a
-    /// search that demands exact accents is a search that fails.
+    /// Whether a page answers to the query.
     static func matches(_ entry: SettingsSearchEntry, query: String) -> Bool {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return true }
-        let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
-        if entry.title.range(of: trimmed, options: options) != nil { return true }
-        return entry.keywords.range(of: trimmed, options: options) != nil
+        SearchMatcher.matches(
+            .init(title: entry.title, text: entry.keywords), query: query)
     }
 
     /// The pages that answer to the query, in the order they were given. The

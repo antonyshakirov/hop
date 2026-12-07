@@ -107,7 +107,7 @@ struct FinderArchiveProgressView: View {
                     .foregroundStyle(model.batch.presentation == .failure
                                      ? Theme.accentRed : Theme.textSecondary)
                 Text(L10n.t(.archiveLabel, lang).capitalizedFirst)
-                    .font(Theme.mono(12, weight: .bold))
+                    .font(Theme.font(.body, weight: .bold))
                     .foregroundStyle(Theme.textPrimary)
             }
             .padding(.horizontal, 20)
@@ -144,7 +144,7 @@ struct FinderArchiveProgressView: View {
                 .foregroundStyle(Theme.textTertiary)
                 .frame(width: 16)
             Text(Substitutions.isolate(item.progress.fileName))
-                .font(Theme.mono(10.5))
+                .font(Theme.font(.caption))
                 .foregroundStyle(Theme.listText)
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -164,7 +164,7 @@ struct FinderArchiveProgressView: View {
                 }
             }
             Text(stateText(item.progress.phase))
-                .font(Theme.mono(9.5))
+                .font(Theme.font(.micro))
                 .foregroundStyle(stateColor(item.progress.phase))
                 .lineLimit(1)
         }

@@ -49,7 +49,7 @@ struct ModuleCatalogRows: View {
             ForEach(groups, id: \.id) { group in
                 VStack(alignment: .leading, spacing: 8) {
                     Text(group.title)
-                        .font(Theme.mono(10, weight: .semibold))
+                        .font(Theme.font(.caption, weight: .semibold))
                         .foregroundStyle(Theme.textTertiary)
                     VStack(spacing: 6) {
                         ForEach(group.modules, id: \.self) { key in
@@ -74,10 +74,10 @@ struct ModuleCatalogRows: View {
                     .background(RoundedRectangle(cornerRadius: 7).fill(Theme.chipBg))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title(key))
-                        .font(Theme.mono(12))
+                        .font(Theme.font(.body))
                         .foregroundStyle(Theme.textPrimary)
                     Text(blurb(key))
-                        .font(Theme.mono(9.5))
+                        .font(Theme.font(.micro))
                         .foregroundStyle(Theme.textTertiary)
                         .lineLimit(expanded.contains(key) ? nil : 1)
                         .fixedSize(horizontal: false, vertical: true)
@@ -176,14 +176,14 @@ struct ModuleCatalogRows: View {
             Button { toggleHotkey(key) } label: {
                 if let combo = hotkeyText(key), hotkeyClaimed(key) {
                     Text(combo)
-                        .font(Theme.mono(9, weight: .semibold))
+                        .font(Theme.font(.micro, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 3)
                         .background(Theme.fieldBg, in: RoundedRectangle(cornerRadius: 4))
                 } else if let combo = defaultComboText(key) {
                     Text(combo)
-                        .font(Theme.mono(9, weight: .semibold))
+                        .font(Theme.font(.micro, weight: .semibold))
                         .foregroundStyle(Theme.textTertiary.opacity(0.55))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 3)

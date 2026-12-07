@@ -75,7 +75,7 @@ struct OnboardingToolsColumns: View {
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.textPrimary)
                 Text("#\(space.number)")
-                    .font(Theme.mono(10, weight: .semibold))
+                    .font(Theme.font(.caption, weight: .semibold))
                     .foregroundStyle(Theme.textTertiary)
                 Spacer()
             }
@@ -113,7 +113,7 @@ struct OnboardingToolsColumns: View {
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.textTertiary)
                 Text(t(.catalogTrayTitle))
-                    .font(Theme.mono(9, weight: .semibold))
+                    .font(Theme.font(.micro, weight: .semibold))
                     .foregroundStyle(Theme.textTertiary)
                     .lineLimit(1)
                 Spacer()
@@ -141,7 +141,7 @@ struct OnboardingToolsColumns: View {
                     .frame(width: 22, height: 22)
                     .background(RoundedRectangle(cornerRadius: 6).fill(Theme.chipBg))
                 Text(title(key))
-                    .font(Theme.mono(10.5, weight: .semibold))
+                    .font(Theme.font(.caption, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
                 Spacer(minLength: 2)
@@ -151,7 +151,7 @@ struct OnboardingToolsColumns: View {
                 ))
             }
             Text(blurb(key))
-                .font(Theme.mono(9))
+                .font(Theme.font(.micro))
                 .foregroundStyle(Theme.textTertiary)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -195,14 +195,14 @@ struct OnboardingToolsColumns: View {
             Button { toggleHotkey(key) } label: {
                 if let combo = hotkeyText(key), hotkeyClaimed(key) {
                     Text(combo)
-                        .font(Theme.mono(8, weight: .semibold))
+                        .font(Theme.font(.micro, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 2)
                         .background(Theme.fieldBg, in: RoundedRectangle(cornerRadius: 4))
                 } else if let combo = defaultComboText(key) {
                     Text(combo)
-                        .font(Theme.mono(8, weight: .semibold))
+                        .font(Theme.font(.micro, weight: .semibold))
                         .foregroundStyle(Theme.textTertiary.opacity(0.55))
                         .padding(.horizontal, 5)
                         .padding(.vertical, 2)
@@ -268,7 +268,7 @@ struct OnboardingToolsColumns: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text(title(key))
-                        .font(Theme.mono(13, weight: .semibold))
+                        .font(Theme.font(.title, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                     Spacer()
                     Button {
@@ -284,7 +284,7 @@ struct OnboardingToolsColumns: View {
                 }
                 ScrollView(.vertical) {
                     Text(detailText(key))
-                        .font(Theme.mono(10.5))
+                        .font(Theme.font(.caption))
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)

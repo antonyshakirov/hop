@@ -124,14 +124,14 @@ struct OnboardingView: View {
                     .foregroundStyle(Theme.textPrimary)
                     .modifier(Rises(after: 0.14, shown: entered))
                 Text(t(.onbWelcomeBody))
-                    .font(Theme.mono(13))
+                    .font(Theme.font(.title))
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: 420)
                     .modifier(Rises(after: 0.28, shown: entered))
                 Text(t(.onbWelcomeSetup))
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(Theme.textTertiary)
                     .modifier(Rises(after: 0.38, shown: entered))
             }
@@ -141,7 +141,7 @@ struct OnboardingView: View {
             opaque(10) { SettingsCard {
                 HStack {
                     Text(t(.language))
-                        .font(Theme.mono(12))
+                        .font(Theme.font(.body))
                         .foregroundStyle(Theme.textPrimary)
                     Spacer()
                     LanguagePicker(selection: $languageRaw)
@@ -149,7 +149,7 @@ struct OnboardingView: View {
                 SettingsRule()
                 HStack {
                     Text(t(.themeLabel))
-                        .font(Theme.mono(12))
+                        .font(Theme.font(.body))
                         .foregroundStyle(Theme.textPrimary)
                     Spacer()
                     themeChip("auto", t(.themeAuto))
@@ -159,7 +159,7 @@ struct OnboardingView: View {
                 SettingsRule()
                 HStack {
                     Text(t(.launchAtLogin))
-                        .font(Theme.mono(12))
+                        .font(Theme.font(.body))
                         .foregroundStyle(Theme.textPrimary)
                     Spacer()
                     Theme.MiniSwitch(isOn: $launchAtLogin)
@@ -208,7 +208,7 @@ struct OnboardingView: View {
                 .font(.system(size: 12))
                 .foregroundStyle(tint)
             Text(text)
-                .font(Theme.mono(12))
+                .font(Theme.font(.body))
                 .foregroundStyle(Theme.textPrimary)
                 .multilineTextAlignment(.center)
         }
@@ -388,7 +388,7 @@ struct OnboardingView: View {
                 .font(Theme.mono(28, weight: .bold))
                 .foregroundStyle(Theme.textPrimary)
             Text(t(.onbDoneBody))
-                .font(Theme.mono(13))
+                .font(Theme.font(.title))
                 .foregroundStyle(Theme.textSecondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -401,7 +401,7 @@ struct OnboardingView: View {
                         .font(.system(size: 10))
                         .foregroundStyle(Theme.textTertiary)
                     Text(t(.shareTitle))
-                        .font(Theme.mono(11))
+                        .font(Theme.font(.callout))
                         .foregroundStyle(Theme.textSecondary)
                 }
                 .contentShape(Rectangle())
@@ -412,13 +412,13 @@ struct OnboardingView: View {
             if case .offer(let info) = phase {
                 VStack(spacing: 10) {
                     Text(L10n.fill(.updateAvailable, lang, info.version))
-                        .font(Theme.mono(11, weight: .semibold))
+                        .font(Theme.font(.callout, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                     Button {
                         Task { await updater.install(info) } // restarts on its own
                     } label: {
                         Text(t(.updateNow))
-                            .font(Theme.mono(12, weight: .bold))
+                            .font(Theme.font(.body, weight: .bold))
                             .foregroundStyle(Theme.playFg)
                             .padding(.horizontal, 20)
                             .padding(.vertical, 8)
@@ -446,7 +446,7 @@ struct OnboardingView: View {
                 .fixedSize(horizontal: false, vertical: true)
             if let subtitle {
                 Text(subtitle)
-                    .font(Theme.mono(11.5))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -483,7 +483,7 @@ struct OnboardingView: View {
             Spacer()
             Button { goForward() } label: {
                 Text(step == .done ? t(.onboardStart) : t(.onbNext))
-                    .font(Theme.mono(12, weight: .bold))
+                    .font(Theme.font(.body, weight: .bold))
                     .foregroundStyle(Theme.playFg)
                     .padding(.horizontal, 22)
                     .padding(.vertical, 9)
