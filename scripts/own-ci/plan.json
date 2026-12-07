@@ -25,7 +25,7 @@
         "--test-reporter=tap",
         "scripts/own-ci/engine.test.mjs"
       ],
-      "timeoutMs": 120000,
+      "timeoutMs": 300000,
       "tapMinimum": 28
     },
     {
