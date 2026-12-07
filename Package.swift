@@ -34,7 +34,7 @@ let package = Package(
         // optimization level ("Optimize for size" in Xcode), not a debug setting.
         .executableTarget(
             name: "Hop",
-            dependencies: ["HopCore", "HopAudioDSP", "HopAudioEngine", "HopHardwareKit", "HopPluginAPI", "HopPluginProcess"],
+            dependencies: ["HopCore", "HopAudioDSP", "HopAudioEngine", "HopHardwareKit", "HopPluginAPI", "HopPluginProcess", "HopToolKit"],
             swiftSettings: [.unsafeFlags(["-Osize"], .when(configuration: .release))]
         ),
         // SPEC: docs/spec.md — "Network access". The content filter, shipped

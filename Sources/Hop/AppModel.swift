@@ -3,11 +3,15 @@ import Foundation
 import CoreGraphics
 import HopCore
 import HopPluginAPI
+import HopToolKit
 
 @MainActor
 final class AppModel: ObservableObject {
     /// For emergency cleanup of awake on app exit.
     static var sharedKeepAwake: KeepAwakeController?
+    /// The live model, for the code that has no reference to it: the module
+    /// activation sync reaches for it when a module is switched on or off.
+    static var sharedModel: AppModel?
 
     let engine = TimerEngine()
     lazy var plugins = PluginManager(engine: engine,
@@ -58,6 +62,18 @@ final class AppModel: ObservableObject {
     let uninstall = UninstallController()
     let appShelves: AppShelvesController
 
+    /// The unified tool registry: every module of the panel is registered
+    /// here as a tool, so the app has ONE place that knows which modules
+    /// exist, which are on, and which are busy. Additive: the model still
+    /// owns the controllers, and the tools wrap them.
+    let toolHost = ToolHost()
+    /// Whether the registration has finished. Until it has, the registry
+    /// knows nothing and must not be read as "no tools are busy".
+    private(set) var toolHostReady = false
+    /// The registry's own answer, mirrored: the registry is an actor and
+    /// `hasActiveUpdateWork` is read synchronously.
+    private var toolUpdateWork = false
+
     var hasActiveUpdateWork: Bool {
         let timerBusy = engine.state != .idle && engine.state != .finished
         let archiveBusy = archive.operationsInFlight > 0
@@ -70,6 +86,7 @@ final class AppModel: ObservableObject {
             || sound.checking || sound.requestingAccess || sound.playing || sound.hasRecording
             || soundCallMix.running || soundCallMix.starting || soundCallMix.requestingMicrophone
             || (soundMixer.running && soundMixer.apps.contains { $0.sourceRunning })
+            || toolUpdateWork
     }
 
     /// Last time the user actively touched Hop. The updater installs a found
@@ -313,6 +330,60 @@ final class AppModel: ObservableObject {
                 title: L10n.t(nextIsWork ? .workLabel : .restLabel, lang)
             )
         }
+        Self.sharedModel = self
+        registerTools()
+    }
+
+    /// Registers every module of the panel as a tool and switches on the ones
+    /// the user has on. The registry is an actor, so this is the one async
+    /// corner of the model's launch: it settles on its own, and the model
+    /// keeps working exactly as it did before the tools existed.
+    private func registerTools() {
+        let providers: [any ToolProvider] = [
+            TimerToolProvider(engine: engine),
+            TodosToolProvider(controller: todos),
+            TrackerToolProvider(controller: tracker),
+            PrompterToolProvider(controller: prompter),
+            ConvertToolProvider(converter: converter),
+            SecretToolProvider(),
+        ] + AppToolModules.passive.map { PassiveToolProvider(moduleID: $0) }
+
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                for provider in providers {
+                    try await toolHost.register(provider)
+                }
+                // The modules that are on at launch are the tools that run.
+                for module in ModuleCatalog.allIDs where ModuleActivation.isOn(module) {
+                    try await toolHost.enableTool(ToolID.forModule(module))
+                }
+            } catch {
+                print("Tool registration failed: \(error)")
+            }
+            toolUpdateWork = await toolHost.registry.hasActiveUpdateWork
+            toolHostReady = true
+        }
+    }
+
+    /// Switches the registry's tools on and off to match the modules the
+    /// user has switched on and off. Called when the activation changes.
+    func syncToolsWithActivation() async {
+        guard toolHostReady else { return }
+        for module in ModuleCatalog.allIDs {
+            let id = ToolID.forModule(module)
+            do {
+                if ModuleActivation.isOn(module) {
+                    try await toolHost.enableTool(id)
+                } else {
+                    try await toolHost.disableTool(id)
+                }
+            } catch {
+                // A tool that cannot be switched is not a reason to stop the
+                // others: the panel's own state stays the truth.
+            }
+        }
+        toolUpdateWork = await toolHost.registry.hasActiveUpdateWork
     }
 
     private func panelModuleChanged() {
