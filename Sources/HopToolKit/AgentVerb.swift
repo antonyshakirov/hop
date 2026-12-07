@@ -32,6 +32,15 @@ public enum AgentValue: Codable, Equatable, Sendable {
     }
 }
 
+extension AgentValue {
+    public var string: String? { if case .string(let value) = self { return value }; return nil }
+    public var number: Double? { if case .number(let value) = self { return value }; return nil }
+    public var bool: Bool? { if case .bool(let value) = self { return value }; return nil }
+    public var array: [AgentValue]? { if case .array(let value) = self { return value }; return nil }
+    public var object: [String: AgentValue]? { if case .object(let value) = self { return value }; return nil }
+    public var isNull: Bool { if case .null = self { return true }; return false }
+}
+
 /// The scalar and collection constraints an agent input schema can express.
 public struct AgentSchemaConstraints: Codable, Equatable, Sendable {
     public var enumValues: [AgentValue]
@@ -274,10 +283,15 @@ public struct AgentVerbResult: Codable, Equatable, Sendable {
     public let status: Status
     public let output: AgentValue?
     public let message: String?
+    /// The identifiers the verb produced — written paths, new record ids, the
+    /// like. The agent protocol carries the same list under the same name, so a
+    /// tool's result and an app verb's result read the same way.
+    public let entityIDs: [String]
 
-    public init(status: Status, output: AgentValue? = nil, message: String? = nil) {
+    public init(status: Status, output: AgentValue? = nil, message: String? = nil, entityIDs: [String] = []) {
         self.status = status
         self.output = output
         self.message = message
+        self.entityIDs = entityIDs
     }
 }

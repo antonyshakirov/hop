@@ -10,6 +10,7 @@ public enum ToolCapability: String, Codable, Equatable, Hashable, Sendable, Case
     case audioControl = "audio.control"
     case fileRead = "file.read"
     case fileWrite = "file.write"
+    case imageConvert = "image.convert"
     case processRun = "process.run"
     case networkAccess = "network.access"
     case windowManage = "window.manage"
