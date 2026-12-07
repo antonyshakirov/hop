@@ -22,7 +22,7 @@ struct LanguagePicker: View {
         } label: {
             HStack(spacing: 6) {
                 Text(selection == "auto" ? autoTitle : current.nativeName)
-                    .font(Theme.mono(11, weight: .semibold))
+                    .font(Theme.font(.callout, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
                 Image(systemName: "chevron.down")

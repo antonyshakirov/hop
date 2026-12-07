@@ -17,7 +17,7 @@ struct ShotView: View {
             // German runs to "bildschirmfoto"; the buttons keep their size and
             // the name gives way instead.
             Text(L10n.t(.shotLabel, lang))
-                .font(Theme.mono(12))
+                .font(Theme.font(.body))
                 .foregroundStyle(Theme.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
@@ -61,7 +61,7 @@ private struct ShotButton: View {
                 Image(systemName: symbol)
                     .font(.system(size: 10.5))
                 Text(title)
-                    .font(Theme.mono(11, weight: .medium))
+                    .font(Theme.font(.callout, weight: .medium))
                     .lineLimit(1)
             }
             .foregroundStyle(hovering ? Theme.textPrimary : Theme.textSecondary)
@@ -88,7 +88,7 @@ struct ScreenAnnotateRow: View {
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: 16)
             Text(L10n.t(.annotateLabel, lang))
-                .font(Theme.mono(12))
+                .font(Theme.font(.body))
                 .foregroundStyle(Theme.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)

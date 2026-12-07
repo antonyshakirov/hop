@@ -56,7 +56,7 @@ struct ScreenTextArt: View {
             ForEach(Array(L10n.t(.onbSampleOcr, lang)
                 .split(separator: "\n").enumerated()), id: \.offset) { _, line in
                 Text(String(line))
-                    .font(Theme.mono(9.5))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.listText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -101,7 +101,7 @@ struct KeyboardLockArt: View {
                     .font(.system(size: 20))
                     .foregroundStyle(Theme.accentYellow)
                 Text(L10n.t(.keylockLabel, lang))
-                    .font(Theme.mono(10, weight: .semibold))
+                    .font(Theme.font(.caption, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
             }
             .padding(.horizontal, 16)
@@ -116,7 +116,7 @@ struct KeyboardLockArt: View {
 
     private func cap(_ letter: String, width: CGFloat) -> some View {
         Text(letter)
-            .font(Theme.mono(7.5, weight: .medium))
+            .font(Theme.font(.micro, weight: .medium))
             .foregroundStyle(Theme.textTertiary)
             .frame(width: Self.key * width + Self.gap * (width - 1), height: 18)
             .background(Theme.rowBg, in: RoundedRectangle(cornerRadius: 3.5))
@@ -160,7 +160,7 @@ struct ShotArt: View {
                 .frame(width: 6, height: 6)
                 .position(x: Self.pick.minX, y: Self.pick.minY)
             Text("1240 × 644")
-                .font(Theme.mono(7))
+                .font(Theme.font(.micro))
                 .foregroundStyle(Color.white)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 2.5)
@@ -347,7 +347,7 @@ private struct ArtStep: View {
 
     var body: some View {
         Text(number)
-            .font(Theme.mono(7.5, weight: .bold))
+            .font(Theme.font(.micro, weight: .bold))
             .foregroundStyle(Color.white)
             .frame(width: 15, height: 15)
             .background(Theme.accentBlue, in: Circle())

@@ -98,6 +98,43 @@ enum Theme {
             : .system(size: size, weight: weight, design: .monospaced)
     }
 
+    /// Long-form reading face: proportional system font with monospaced
+    /// digits. Mono is for data — figures, paths, key caps — but prose set
+    /// in a fixed-width face reads measurably slower, so the handbook and
+    /// onboarding paragraphs take this instead.
+    static func prop(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        let size = size * (pluginOverlay?.fontScale ?? 1)
+        return .system(size: size, weight: weight).monospacedDigit()
+    }
+
+    /// The type scale: named size bands so a text size is a decision, not a
+    /// literal. `mono(_:)` stays for one-off display numerals (timers, big
+    /// readouts); anything that is text picks a role. A role names the band —
+    /// the weight still names the emphasis.
+    enum TextRole {
+        case micro    // 9 — the floor: badges, fine print, dense metadata
+        case caption  // 10 — hints, secondary labels
+        case callout  // 11 — descriptions, list subtitles
+        case body     // 12 — default reading text
+        case title    // 13 — headers, emphasized rows
+        case display  // 15 — section titles, empty states
+
+        var size: CGFloat {
+            switch self {
+            case .micro: 9
+            case .caption: 10
+            case .callout: 11
+            case .body: 12
+            case .title: 13
+            case .display: 15
+            }
+        }
+    }
+
+    static func font(_ role: TextRole, weight: Font.Weight = .medium) -> Font {
+        mono(role.size, weight: weight)
+    }
+
     // Mini toggle in the panel style (the system Toggle does not render in
     // ImageRenderer and clashes with the dark style)
     struct MiniSwitch: ThemeScoped {

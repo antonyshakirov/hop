@@ -7,9 +7,8 @@ public enum ClipboardPicker {
     }
 
     public static func results(in items: [ClipboardItem], query: String) -> [ClipboardItem] {
-        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return items }
-        return items.filter { $0.text.localizedCaseInsensitiveContains(query) }
+        SearchMatcher.rank(items, query: query,
+                           title: { $0.text }, text: { $0.text })
     }
 
     public static func action(keyCode: UInt16, modifiers: UInt) -> Action? {

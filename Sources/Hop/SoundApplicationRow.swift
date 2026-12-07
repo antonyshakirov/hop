@@ -75,7 +75,7 @@ struct SoundMixerChannelRow: View {
     private var channelDetails: some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 4) {
-                Text(channel.name).font(Theme.mono(11)).lineLimit(1).truncationMode(.middle)
+                Text(channel.name).font(Theme.font(.callout)).lineLimit(1).truncationMode(.middle)
                 if channel.preference.pinned { Image(systemName: "pin.fill").font(.system(size: 8)) }
             }.foregroundStyle(!editable ? Theme.disabledForeground : channel.appRunning ? Theme.textPrimary : Theme.textSecondary)
                 .help(channel.name + " · " + status)
@@ -88,7 +88,7 @@ struct SoundMixerChannelRow: View {
                 Text(destination).lineLimit(1).truncationMode(.middle)
                 Image(systemName: destinationIcon)
                     .font(.system(size: 8))
-            }.font(Theme.mono(9))
+            }.font(Theme.font(.micro))
                 .contentShape(Rectangle())
         }.buttonStyle(SoundTextActionStyle(normal: Theme.textTertiary))
             .help(destination + " · " + status)
@@ -109,7 +109,7 @@ struct SoundMixerChannelRow: View {
             ForEach(mixer.outputDevices) { device in choice(device.name, uid: device.uid) }
             if let uid = channel.preference.outputUID, !mixer.outputDevices.contains(where: { $0.uid == uid }) {
                 Text(destination + " · " + L10n.t(.soundAppWaiting, lang))
-                    .font(Theme.mono(10)).foregroundStyle(Theme.textTertiary).padding(8)
+                    .font(Theme.font(.caption)).foregroundStyle(Theme.textTertiary).padding(8)
             }
         }.padding(6)
     }

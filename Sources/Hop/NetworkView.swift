@@ -14,14 +14,14 @@ struct NetworkView: View {
         Button(action: openWindow) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(t(.networkLabel))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.listText)
                     .lineLimit(1)
                     .layoutPriority(1)
                 Spacer(minLength: 12)
                 if let status = NetworkStatusText.line(network, lang) {
                     Text(status.text)
-                        .font(Theme.mono(10))
+                        .font(Theme.font(.caption))
                         .foregroundStyle(status.warning ? Theme.accentOrange : Theme.textTertiary)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -102,13 +102,13 @@ struct NetworkWindowView: View {
                 toolbar
                 if network.state == .off {
                     Text(t(.networkOffAllowsAll))
-                        .font(Theme.mono(11))
+                        .font(Theme.font(.callout))
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let note {
                     Text(note)
-                        .font(Theme.mono(11))
+                        .font(Theme.font(.callout))
                         .foregroundStyle(Theme.textSecondary)
                 }
                 content
@@ -138,7 +138,7 @@ struct NetworkWindowView: View {
                     .font(Theme.mono(15, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                 Text(t(.purposeNetwork))
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(Theme.textSecondary)
             }
             Spacer(minLength: 12)
@@ -150,7 +150,7 @@ struct NetworkWindowView: View {
     private var filterSwitch: some View {
         HStack(spacing: 8) {
             Text(t(.networkFilterSwitch))
-                .font(Theme.mono(12))
+                .font(Theme.font(.body))
                 .foregroundStyle(Theme.textPrimary)
             Theme.MiniSwitch(isOn: Binding(
                 get: { network.shownOn },
@@ -169,7 +169,7 @@ struct NetworkWindowView: View {
             switch network.state {
             case .needsApproval:
                 Text(t(.networkSetupTitle))
-                    .font(Theme.mono(13, weight: .semibold))
+                    .font(Theme.font(.title, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                 step(1, t(.networkStepOpen))
                 step(2, t(.networkStepPath))
@@ -180,16 +180,16 @@ struct NetworkWindowView: View {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
                     Text(t(.networkInstalling))
-                        .font(Theme.mono(12))
+                        .font(Theme.font(.body))
                         .foregroundStyle(Theme.textSecondary)
                 }
             case .failed(let reason):
                 Text(t(.networkFailed))
-                    .font(Theme.mono(13, weight: .semibold))
+                    .font(Theme.font(.title, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                 if !reason.isEmpty {
                     Text(reason)
-                        .font(Theme.mono(11))
+                        .font(Theme.font(.callout))
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -203,12 +203,12 @@ struct NetworkWindowView: View {
     private func step(_ number: Int, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text("\(number)")
-                .font(Theme.mono(10, weight: .bold))
+                .font(Theme.font(.caption, weight: .bold))
                 .foregroundStyle(Theme.textPrimary)
                 .frame(width: 20, height: 20)
                 .background(Theme.chipBg, in: Circle())
             Text(text)
-                .font(Theme.mono(12))
+                .font(Theme.font(.body))
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -217,7 +217,7 @@ struct NetworkWindowView: View {
     private func primary(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(Theme.mono(11, weight: .bold))
+                .font(Theme.font(.callout, weight: .bold))
                 .foregroundStyle(Theme.playFg)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 7)
@@ -239,13 +239,13 @@ struct NetworkWindowView: View {
                 // WORKAROUND: a TextField renders as a yellow block in a snapshot.
                 if staged {
                     Text(t(.networkSearch))
-                        .font(Theme.mono(12))
+                        .font(Theme.font(.body))
                         .foregroundStyle(Theme.textTertiary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
                     TextField(t(.networkSearch), text: $query)
                         .textFieldStyle(.plain)
-                        .font(Theme.mono(12))
+                        .font(Theme.font(.body))
                 }
             }
             .padding(.horizontal, 10)
@@ -295,7 +295,7 @@ struct NetworkWindowView: View {
                 }
                 Button { filter = option } label: {
                     Text(t(label))
-                        .font(Theme.mono(11))
+                        .font(Theme.font(.callout))
                         .foregroundStyle(filter == option ? Theme.textPrimary : Theme.textTertiary)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
@@ -315,7 +315,7 @@ struct NetworkWindowView: View {
     private var addForm: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(t(.networkAddTitle))
-                .font(Theme.mono(13, weight: .semibold))
+                .font(Theme.font(.title, weight: .semibold))
                 .foregroundStyle(Theme.textPrimary)
             labelled(t(.networkRuleProgram)) {
                 Menu {
@@ -332,7 +332,7 @@ struct NetworkWindowView: View {
                     Button(t(.networkChooseApp)) { chooseApp() }
                 } label: {
                     Text(newApp.isEmpty ? t(.networkChooseApp) : programName(newApp, nil))
-                        .font(Theme.mono(12))
+                        .font(Theme.font(.body))
                 }
                 .menuStyle(.borderlessButton)
                 .padding(.horizontal, 10)
@@ -342,7 +342,7 @@ struct NetworkWindowView: View {
             labelled(t(.networkRuleAddress)) {
                 TextField(t(.networkAddressHint), text: $newHost)
                     .textFieldStyle(.plain)
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .padding(.horizontal, 10)
                     .padding(.vertical, 7)
                     .background(Theme.fieldBg, in: RoundedRectangle(cornerRadius: 8))
@@ -369,7 +369,7 @@ struct NetworkWindowView: View {
     private func labelled<Content: View>(_ label: String, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(label)
-                .font(Theme.mono(10))
+                .font(Theme.font(.caption))
                 .foregroundStyle(Theme.textTertiary)
             content()
         }
@@ -475,7 +475,7 @@ struct NetworkWindowView: View {
         let seen = self.seen, any = anyProgram, others = self.others
         if seen.isEmpty && any == nil && others.isEmpty {
             Text(network.programs.isEmpty ? t(.networkEmpty) : t(.networkNothingFound))
-                .font(Theme.mono(11))
+                .font(Theme.font(.callout))
                 .foregroundStyle(Theme.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -552,11 +552,11 @@ struct NetworkWindowView: View {
                             .frame(width: 22, height: 22)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(programName(program.app, program.path))
-                                .font(Theme.mono(12, weight: .semibold))
+                                .font(Theme.font(.body, weight: .semibold))
                                 .foregroundStyle(Theme.textPrimary)
                                 .lineLimit(1)
                             Text(summary(program, hosts: hosts.count))
-                                .font(Theme.mono(10))
+                                .font(Theme.font(.caption))
                                 .foregroundStyle(Theme.textTertiary)
                                 .lineLimit(1)
                         }
@@ -592,7 +592,7 @@ struct NetworkWindowView: View {
                 .resizable()
                 .frame(width: 18, height: 18)
             Text(NetworkProgramLook.name(app, nil))
-                .font(Theme.mono(12))
+                .font(Theme.font(.body))
                 .foregroundStyle(Theme.textSecondary)
                 .lineLimit(1)
             Spacer(minLength: 8)
@@ -620,14 +620,14 @@ struct NetworkWindowView: View {
         return HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(host)
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(Theme.listText)
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .textSelection(.enabled)
                 if let seen {
                     Text(":\(seen.port) · ×\(seen.count)")
-                        .font(Theme.mono(9))
+                        .font(Theme.font(.micro))
                         .foregroundStyle(Theme.textTertiary)
                 }
             }

@@ -101,7 +101,7 @@ struct ConvertWindowView: View {
             model.converter.clearDone()
         } label: {
             Text(t(.convClearDone))
-                .font(Theme.mono(10))
+                .font(Theme.font(.caption))
                 .foregroundStyle(Theme.textTertiary)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
@@ -125,7 +125,7 @@ struct ConvertWindowView: View {
                     .font(.system(size: 20))
                     .foregroundStyle(targeted ? Theme.editing : Theme.textTertiary)
                 Text(t(.convDrop))
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(targeted ? Theme.editing : Theme.textTertiary)
             }
             .frame(height: 160)
@@ -192,11 +192,11 @@ struct ConvertWindowView: View {
     private func capLine(_ label: String, _ input: String, _ output: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(label)
-                .font(Theme.mono(10, weight: .semibold))
+                .font(Theme.font(.caption, weight: .semibold))
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: 80, alignment: .leading)
             Text(input.isEmpty ? "→ \(output)" : "\(input)  →  \(output)")
-                .font(Theme.mono(9.5))
+                .font(Theme.font(.micro))
                 .foregroundStyle(Theme.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -218,7 +218,7 @@ struct ConvertWindowView: View {
 
     private func sizeText(_ text: String) -> some View {
         Text(text)
-            .font(Theme.mono(9.5))
+            .font(Theme.font(.micro))
             .foregroundStyle(Theme.textTertiary)
             .lineLimit(1)
             .fixedSize()
@@ -263,14 +263,14 @@ struct ConvertWindowView: View {
                             .help(file.failed ? t(.convFileFailed) : "")
                         FileThumbnail(url: file.url)
                         Text(Self.rowName(file.url))
-                            .font(Theme.mono(10))
+                            .font(Theme.font(.caption))
                             .foregroundStyle(file.done ? Theme.textTertiary : Theme.textSecondary)
                             .lineLimit(1)
                             .truncationMode(.middle)
                         Spacer(minLength: 8)
                         if let res = model.converter.resolutionTransition(file.url) {
                             Text(res)
-                                .font(Theme.mono(9.5))
+                                .font(Theme.font(.micro))
                                 .foregroundStyle(Theme.textTertiary)
                         }
                         // an address weighs nothing until fetched
@@ -283,7 +283,7 @@ struct ConvertWindowView: View {
                 }
                 if files.count > 8 {
                     Text("+\(files.count - 8)")
-                        .font(Theme.mono(9.5))
+                        .font(Theme.font(.micro))
                         .foregroundStyle(Theme.textTertiary)
                 }
             }
@@ -293,7 +293,7 @@ struct ConvertWindowView: View {
                 // for a single file it repeats the line above verbatim
                 if files.count > 1, let estimate = model.converter.estimates[kind] {
                     Text(estimate)
-                        .font(Theme.mono(11, weight: .semibold))
+                        .font(Theme.font(.callout, weight: .semibold))
                         .foregroundStyle(Theme.textSecondary)
                 }
                 Spacer()
@@ -301,7 +301,7 @@ struct ConvertWindowView: View {
             HStack {
                 if doneCount > 0 {
                     Text("✓ \(doneCount)/\(files.count)")
-                        .font(Theme.mono(10, weight: .semibold))
+                        .font(Theme.font(.caption, weight: .semibold))
                         .foregroundStyle(Theme.accentGreen)
                 } else if hasPending, model.converter.activeKind != kind,
                           kind != .document, kind != .iwork, kind != .html {
@@ -309,7 +309,7 @@ struct ConvertWindowView: View {
                     // and iWork exports show no size forecast at all, so the note
                     // would be answering a question nobody asked.
                     Text(t(.convApproxNote))
-                        .font(Theme.mono(9.5))
+                        .font(Theme.font(.micro))
                         .foregroundStyle(Theme.textTertiary)
                 }
                 Spacer()
@@ -338,18 +338,18 @@ struct ConvertWindowView: View {
                     // fill lag its own colour — the percentage went green while
                     // the bar was still orange.
                     Text("\(Int(fraction * 100))%")
-                        .font(Theme.mono(10))
+                        .font(Theme.font(.caption))
                         .foregroundStyle(tint)
                         .monospacedDigit()
                     Text("\(t(.convConverting)) \(progress)")
-                        .font(Theme.mono(11, weight: .semibold))
+                        .font(Theme.font(.callout, weight: .semibold))
                         .foregroundStyle(tint)
                 } else if hasPending {
                     Button {
                         model.converter.convert(kind)
                     } label: {
                         Text(t(.convConvert))
-                            .font(Theme.mono(11, weight: .bold))
+                            .font(Theme.font(.callout, weight: .bold))
                             .foregroundStyle(Theme.playFg)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 5)
@@ -433,7 +433,7 @@ struct ConvertWindowView: View {
                 // export their own documents, so their export is what you get,
                 // and macOS asks for permission the first time.
                 Text(t(.convIWorkNote))
-                    .font(Theme.mono(9))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -450,7 +450,7 @@ struct ConvertWindowView: View {
                 }
                 Text(t(HTMLConversion.Target(rawValue: htmlTarget)?.rendersPage ?? true
                        ? .convPageRenderNote : .convPageTextNote))
-                    .font(Theme.mono(9))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -467,7 +467,7 @@ struct ConvertWindowView: View {
                 }
                 // the honest caveat, in the UI rather than only in the docs
                 Text(t(.convDocNote))
-                    .font(Theme.mono(9))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -579,7 +579,7 @@ struct ConvertWindowView: View {
                         // own guidance in.
                         if let rate = model.converter.projectedBitrateText {
                             Text(rate)
-                                .font(Theme.mono(10))
+                                .font(Theme.font(.caption))
                                 .foregroundStyle(Theme.textTertiary)
                                 .monospacedDigit()
                         }
@@ -590,7 +590,7 @@ struct ConvertWindowView: View {
                         // thing and looked the same.
                         Spacer().frame(width: 10)
                         Text(t(.convQualityOriginal))
-                            .font(Theme.mono(10))
+                            .font(Theme.font(.caption))
                             .foregroundStyle(Theme.textTertiary)
                     }
                     Spacer()
@@ -614,18 +614,18 @@ struct ConvertWindowView: View {
     private func unsupportedCard(_ files: [FileConverter.BatchFile]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("\(t(.convUnsupported)) · \(files.count)")
-                .font(Theme.mono(11, weight: .semibold))
+                .font(Theme.font(.callout, weight: .semibold))
                 .foregroundStyle(Theme.accentOrange)
             ForEach(files.prefix(6)) { file in
                 Text(Substitutions.isolate(file.url.lastPathComponent))
-                    .font(Theme.mono(9.5))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
             if files.count > 6 {
                 Text("+\(files.count - 6)")
-                    .font(Theme.mono(9.5))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
             }
         }
@@ -640,7 +640,7 @@ struct ConvertWindowView: View {
                 model.converter.clearBatch()
             } label: {
                 Text(t(.convClear))
-                    .font(Theme.mono(10, weight: .medium))
+                    .font(Theme.font(.caption, weight: .medium))
                     .foregroundStyle(Theme.textTertiary)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
@@ -656,7 +656,7 @@ struct ConvertWindowView: View {
             Spacer()
             if let result = model.converter.lastResult {
                 Text(result)
-                    .font(Theme.mono(11, weight: .semibold))
+                    .font(Theme.font(.callout, weight: .semibold))
                     .foregroundStyle(Theme.accentGreen)
             }
             // "where did it go" — answered by Finder, with the file selected
@@ -669,7 +669,7 @@ struct ConvertWindowView: View {
                             .font(.system(size: 10))
                         Text(Substitutions.isolate(output.deletingLastPathComponent()
                                                           .lastPathComponent, or: "…"))
-                            .font(Theme.mono(10))
+                            .font(Theme.font(.caption))
                             .lineLimit(1)
                     }
                     .foregroundStyle(Theme.textSecondary)
@@ -709,7 +709,7 @@ struct ConvertWindowView: View {
             // in the format it already is, nothing is re-encoded.
             if kind == .image, model.converter.imagesPassThrough {
                 Text(t(.convQualityOriginal))
-                    .font(Theme.mono(10))
+                    .font(Theme.font(.caption))
                     .foregroundStyle(Theme.textTertiary)
             }
             Spacer()
@@ -724,7 +724,7 @@ struct ConvertWindowView: View {
 
     private func rowLabel(_ text: String) -> some View {
         Text(text)
-            .font(Theme.mono(10))
+            .font(Theme.font(.caption))
             .foregroundStyle(Theme.textTertiary)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
@@ -745,22 +745,22 @@ struct ConvertWindowView: View {
         switch model.converter.remuxer.state {
         case .downloading(let fraction):
             Text("\(t(.convRepackFetching)) \(Int(fraction * 100))%")
-                .font(Theme.mono(9))
+                .font(Theme.font(.micro))
                 .foregroundStyle(Theme.textTertiary)
         case .verifying:
             Text(t(.convRepackFetching))
-                .font(Theme.mono(9))
+                .font(Theme.font(.micro))
                 .foregroundStyle(Theme.textTertiary)
         case .failed:
             Text(t(.convRepackFailed))
-                .font(Theme.mono(9))
+                .font(Theme.font(.micro))
                 .foregroundStyle(Theme.accentYellow)
                 .fixedSize(horizontal: false, vertical: true)
         case .installed:
             EmptyView()
         case .notInstalled:
             Text(t(.convRepackNote))
-                .font(Theme.mono(9))
+                .font(Theme.font(.micro))
                 .foregroundStyle(Theme.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
         }

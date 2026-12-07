@@ -1,5 +1,19 @@
 import Foundation
 
+/// Where a module last sat in the spatial view: which space and at what
+/// index. Remembered when the module leaves every space, so re-adding it
+/// later can put it back where the user had it instead of at some default
+/// end. SPEC: docs/spec.md — "Modules".
+public struct ModulePlacement: Codable, Equatable {
+    public var tabID: UUID
+    public var index: Int
+
+    public init(tabID: UUID, index: Int) {
+        self.tabID = tabID
+        self.index = index
+    }
+}
+
 /// A single user-managed tab ("space") in the panel: an icon plus the
 /// ordered module keys shown while that tab is selected.
 public struct PanelTab: Codable, Equatable, Identifiable {
@@ -20,16 +34,22 @@ public struct PanelTabsModel: Codable, Equatable {
     public var inactive: [String]
     /// Modules that keep their place on a space but are not drawn there.
     public var hidden: Set<String>
+    /// Where each module sat the last time it was on a space, captured as it
+    /// left. Modules currently on a space do not need an entry — their
+    /// placement is their position — so this only holds keys for modules
+    /// that are off the spatial view entirely.
+    public var lastPlacement: [String: ModulePlacement]
 
     public static let maxTabs = 4
 
-    public init(tabs: [PanelTab], inactive: [String] = [], hidden: Set<String> = []) {
+    public init(tabs: [PanelTab], inactive: [String] = [], hidden: Set<String> = [], lastPlacement: [String: ModulePlacement] = [:]) {
         self.tabs = tabs
         self.inactive = inactive
         self.hidden = hidden
+        self.lastPlacement = lastPlacement
     }
 
-    private enum CodingKeys: String, CodingKey { case tabs, inactive, hidden }
+    private enum CodingKeys: String, CodingKey { case tabs, inactive, hidden, lastPlacement }
 
     /// `inactive` is decoded leniently so models saved before the field
     /// existed keep loading (missing → empty bucket) instead of failing to
@@ -39,6 +59,7 @@ public struct PanelTabsModel: Codable, Equatable {
         tabs = try container.decode([PanelTab].self, forKey: .tabs)
         inactive = try container.decodeIfPresent([String].self, forKey: .inactive) ?? []
         hidden = try container.decodeIfPresent(Set<String>.self, forKey: .hidden) ?? []
+        lastPlacement = try container.decodeIfPresent([String: ModulePlacement].self, forKey: .lastPlacement) ?? [:]
     }
 
     /// Adds an empty tab with `icon`. Returns its id, or nil (no change) if
@@ -76,6 +97,32 @@ public struct PanelTabsModel: Codable, Equatable {
         tabs[index].icon = icon
     }
 
+    /// Moves `module` into `toTab` at `index` (clamped into the tab's range),
+    /// removing it from wherever it currently lives. The positioned sibling
+    /// of `move(module:toTab:)`: column layouts drop ON a card, and the card
+    /// is a position, not just a destination.
+    public mutating func move(module: String, toTab: UUID, at index: Int) {
+        guard let toIndex = tabs.firstIndex(where: { $0.id == toTab }) else { return }
+        var keys = tabs.map(\.moduleKeys)
+        var inactiveCopy = inactive
+        var found = false
+        for tabIndex in keys.indices {
+            if let at = keys[tabIndex].firstIndex(of: module) {
+                keys[tabIndex].remove(at: at)
+                found = true
+            }
+        }
+        if !found {
+            guard let inactiveAt = inactiveCopy.firstIndex(of: module) else { return }
+            inactiveCopy.remove(at: inactiveAt)
+        }
+        let clamped = max(0, min(index, keys[toIndex].count))
+        keys[toIndex].insert(module, at: clamped)
+        for tabIndex in keys.indices { tabs[tabIndex].moduleKeys = keys[tabIndex] }
+        inactive = inactiveCopy
+        lastPlacement.removeValue(forKey: module)
+    }
+
     /// Moves `module` to the end of `toTab`'s module list, removing it from
     /// wherever it currently lives — another tab OR the inactive bucket (so
     /// this is also how a hidden module is reactivated). No-op if the module or
@@ -90,13 +137,48 @@ public struct PanelTabsModel: Codable, Equatable {
             return   // unknown module — no-op
         }
         tabs[toIndex].moduleKeys.append(module)
+        lastPlacement.removeValue(forKey: module)
     }
 
     /// Forgets `module` completely — for one that is gone, not one that is hidden.
+    /// Its position is captured into `lastPlacement` first: gone from the
+    /// spatial view should not mean gone from memory.
     public mutating func remove(module: String) {
+        capturePlacement(module)
         for index in tabs.indices { tabs[index].moduleKeys.removeAll { $0 == module } }
         inactive.removeAll { $0 == module }
         hidden.remove(module)
+    }
+
+    /// Records the module's current space and index into `lastPlacement`.
+    /// No-op for a module that is not on any space — memory is only ever
+    /// written from a real position, never invented.
+    public mutating func capturePlacement(_ module: String) {
+        for tab in tabs {
+            if let index = tab.moduleKeys.firstIndex(of: module) {
+                lastPlacement[module] = ModulePlacement(tabID: tab.id, index: index)
+                return
+            }
+        }
+    }
+
+    /// Puts `module` back where `lastPlacement` says the user last had it:
+    /// same space if it still exists (clamped into its current range), the
+    /// nearest surviving space if it does not. Returns false when there is
+    /// nothing to restore — no memory, or no spaces at all — so the caller
+    /// can fall back to its default placement. Explicit placement (a drop, a
+    /// move) always wins over memory: both `move` and `applyDrop` clear the
+    /// entry, since the module is once again where the user put it.
+    @discardableResult
+    public mutating func restoreToRememberedPlacement(module: String) -> Bool {
+        guard let remembered = lastPlacement[module], !tabs.isEmpty else { return false }
+        guard !tabs.contains(where: { $0.moduleKeys.contains(module) }) else { return false }
+        inactive.removeAll { $0 == module }
+        let tabIndex = tabs.firstIndex(where: { $0.id == remembered.tabID }) ?? 0
+        let clamped = min(max(remembered.index, 0), tabs[tabIndex].moduleKeys.count)
+        tabs[tabIndex].moduleKeys.insert(module, at: clamped)
+        lastPlacement.removeValue(forKey: module)
+        return true
     }
 
     public func isHidden(_ module: String) -> Bool { hidden.contains(module) }
@@ -160,6 +242,61 @@ public struct PanelTabsModel: Codable, Equatable {
     public mutating func applyDrop(module: String, toTab tabID: UUID, at index: Int) {
         move(module: module, toTab: tabID)
         reorder(module: module, inTab: tabID, to: index)
+    }
+
+    /// Drop resolution in VISIBLE coordinates. The organizer's columns draw
+    /// only the modules that are on; hidden ones keep their place in
+    /// `moduleKeys` but take no visible slot, so an insertion index read off
+    /// the screen counts only visible chips. This maps that index back into
+    /// the full list: the position after the (visibleIndex)-th visible key,
+    /// skipping hidden ones. Dropping at the visible end lands after the last
+    /// visible key but before any hidden keys that trail it — a hidden module
+    /// never leaps ahead of one the user can see.
+    public mutating func applyDropAtVisibleIndex(module: String, toTab tabID: UUID, visibleIndex: Int) {
+        guard let tabIndex = tabs.firstIndex(where: { $0.id == tabID }) else { return }
+        move(module: module, toTab: tabID)
+        guard let full = tabs[tabIndex].moduleKeys.firstIndex(of: module) else { return }
+        tabs[tabIndex].moduleKeys.remove(at: full)
+        var visibleSeen = 0
+        var insertion = tabs[tabIndex].moduleKeys.count
+        for (index, key) in tabs[tabIndex].moduleKeys.enumerated() {
+            if hidden.contains(key) { continue }
+            if visibleSeen == visibleIndex {
+                insertion = index
+                break
+            }
+            visibleSeen += 1
+        }
+        // Past the last visible key: land right after it, ahead of trailing hidden ones.
+        if visibleSeen == visibleIndex && insertion == tabs[tabIndex].moduleKeys.count {
+            insertion = tabs[tabIndex].moduleKeys.count
+            for (index, key) in tabs[tabIndex].moduleKeys.enumerated().reversed() {
+                if hidden.contains(key) { insertion = index } else { break }
+            }
+        }
+        tabs[tabIndex].moduleKeys.insert(module, at: min(insertion, tabs[tabIndex].moduleKeys.count))
+    }
+
+    /// The visible keys of a tab, in order — what the organizer's columns
+    /// draw and what visible-coordinate drops count over.
+    public func visibleKeys(inTab tabID: UUID) -> [String] {
+        guard let tab = tabs.first(where: { $0.id == tabID }) else { return [] }
+        return tab.moduleKeys.filter { !hidden.contains($0) }
+    }
+
+    /// Puts a module back into the spatial view: where the memory says the
+    /// user had it when there is a memory, the end of the first space when
+    /// there is not. Used by tap-to-add in the catalog tray — the path that
+    /// has no drop coordinates to be explicit with. Returns false when the
+    /// module cannot be placed at all (no spaces, which a valid model never
+    /// has, or the module already placed).
+    @discardableResult
+    public mutating func placeRestoringMemory(module: String) -> Bool {
+        guard !tabs.isEmpty, !tabs.contains(where: { $0.moduleKeys.contains(module) }) else { return false }
+        if restoreToRememberedPlacement(module: module) { return true }
+        inactive.removeAll { $0 == module }
+        tabs[0].moduleKeys.append(module)
+        return true
     }
 
     /// The id of the tab holding `module`, or nil if no tab does.

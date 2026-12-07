@@ -15,7 +15,7 @@ struct PrompterRow: View {
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: 16)
             Text(prompter.currentTitle ?? PrompterCopy.text(.title, lang))
-                .font(Theme.mono(12))
+                .font(Theme.font(.body))
                 .foregroundStyle(Theme.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
@@ -191,7 +191,7 @@ struct PrompterScriptsView: View {
             .accessibilityIdentifier("prompter.new")
             if prompter.scripts.isEmpty {
                 Text(PrompterCopy.text(.noScriptsYet, lang))
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(Theme.textTertiary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Spacer(minLength: 0)
@@ -214,14 +214,14 @@ struct PrompterScriptsView: View {
             if model.renaming == script.id {
                 TextField("", text: $model.renameDraft)
                     .textFieldStyle(.plain)
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .focused($renameFocused)
                     .onSubmit { model.commitRename() }
                     .onExitCommand { model.renaming = nil }
                     .onAppear { renameFocused = true }
             } else {
                 Text(script.title)
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(selected ? Theme.textPrimary : Theme.textSecondary)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -264,7 +264,7 @@ struct PrompterScriptsView: View {
         if model.selectedID == nil {
             VStack(spacing: 10) {
                 Text(PrompterCopy.text(.noScriptsYet, lang))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textTertiary)
                 Button { model.create() } label: {
                     HoverLabel(text: PrompterCopy.text(.newScript, lang), glyph: "plus", size: 12, color: Theme.textSecondary)
@@ -275,7 +275,7 @@ struct PrompterScriptsView: View {
         } else {
             VStack(alignment: .leading, spacing: 10) {
                 TextEditor(text: $model.text)
-                    .font(Theme.mono(13))
+                    .font(Theme.font(.title))
                     .scrollContentBackground(.hidden)
                     .safeAreaPadding(10)
                     .background(Theme.fieldBg, in: RoundedRectangle(cornerRadius: 8))
@@ -284,11 +284,11 @@ struct PrompterScriptsView: View {
                 HStack(spacing: 10) {
                     if model.actionFailed {
                         Text(PrompterCopy.text(.actionFailed, lang))
-                            .font(Theme.mono(11))
+                            .font(Theme.font(.callout))
                             .foregroundStyle(Theme.accentRed)
                     } else if model.saveFailed {
                         Text(PrompterCopy.text(.saveFailed, lang))
-                            .font(Theme.mono(11))
+                            .font(Theme.font(.callout))
                             .foregroundStyle(Theme.accentRed)
                         Button { model.write() } label: {
                             HoverLabel(text: PrompterCopy.text(.retry, lang), color: Theme.textSecondary)
@@ -296,7 +296,7 @@ struct PrompterScriptsView: View {
                         .buttonStyle(.plain)
                     } else {
                         Text(model.stats)
-                            .font(Theme.mono(11))
+                            .font(Theme.font(.callout))
                             .foregroundStyle(Theme.textTertiary)
                             .lineLimit(1)
                     }
@@ -344,7 +344,7 @@ struct PrompterSettingsSection: View {
                    value: binding(\.brightness), id: "brightness")
             PrompterSwitchRow(title: t(.sideProgress), isOn: prompter.binding(\.sideProgress), id: "sideProgress")
             HStack {
-                Text(t(.font)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+                Text(t(.font)).font(Theme.font(.body)).foregroundStyle(Theme.textPrimary)
                 Spacer()
                 PrompterFontPicker(prompter: prompter, lang: lang)
             }
@@ -358,7 +358,7 @@ struct PrompterSettingsSection: View {
                     .opacity(widthWorks ? 1 : 0.5)
                 if !widthWorks {
                     Text(t(.letterWidthFixed))
-                        .font(Theme.mono(10))
+                        .font(Theme.font(.caption))
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -372,7 +372,7 @@ struct PrompterSettingsSection: View {
             HStack {
                 Button { prompter.resetLook() } label: {
                     Label(t(.resetLook), systemImage: "arrow.counterclockwise")
-                        .font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+                        .font(Theme.font(.body)).foregroundStyle(Theme.textPrimary)
                 }
                 .buttonStyle(.plain).hoverDim()
                 .accessibilityIdentifier("prompter.settings.reset")

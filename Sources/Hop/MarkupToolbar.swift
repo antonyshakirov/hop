@@ -418,10 +418,10 @@ struct MarkupWidthPopover: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(L10n.t(.mkWidth, lang)).font(Theme.mono(10)).foregroundStyle(Theme.textTertiary)
+                Text(L10n.t(.mkWidth, lang)).font(Theme.font(.caption)).foregroundStyle(Theme.textTertiary)
                 Spacer()
                 Text("\(Int(current.width.rounded()))")
-                    .font(Theme.mono(10)).foregroundStyle(Theme.textSecondary)
+                    .font(Theme.font(.caption)).foregroundStyle(Theme.textSecondary)
             }
 
             // A slider as well as the four: a tool whose width is not one of
@@ -548,7 +548,7 @@ struct MarkupBlurPopover: View {
                 let item = items[index]
                 Button { pick(item.1) } label: {
                     Text(item.0)
-                        .font(Theme.mono(10))
+                        .font(Theme.font(.caption))
                         .lineLimit(1)
                         .foregroundStyle(current == item.1 ? Theme.textPrimary : Theme.textSecondary)
                         .padding(.horizontal, 8)
@@ -567,9 +567,9 @@ struct MarkupBlurPopover: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(title).font(Theme.mono(10)).foregroundStyle(Theme.textTertiary)
+                Text(title).font(Theme.font(.caption)).foregroundStyle(Theme.textTertiary)
                 Spacer()
-                Text("\(value)").font(Theme.mono(10)).foregroundStyle(Theme.textSecondary)
+                Text("\(value)").font(Theme.font(.caption)).foregroundStyle(Theme.textSecondary)
             }
             Slider(value: Binding(get: { Double(value) }, set: { set(Int($0.rounded())) }),
                    in: Double(range.lowerBound)...Double(range.upperBound))

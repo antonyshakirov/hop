@@ -1,0 +1,10 @@
+# intl-ai pipeline: the 20 locales nobody maintains are filled from the
+# English and Russian sources at build time. The source of truth per key is
+# en.json; ru.json is maintained by hand alongside it. Everything else is
+# machine-filled and marked for review rather than silently trusted —
+# a machine translation a human never saw is better than silent English
+# fallback only when it is honest about what it is.
+#
+# Provider configuration lives outside the repo (API keys): see
+# docs/automation.md and intl-ai's own docs. `scripts/translate.sh` is the
+# entry point; it validates the English source before anything translates.

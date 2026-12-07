@@ -49,7 +49,7 @@ struct PrompterFontPicker: ThemeScoped {
         if inline {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text(PrompterCopy.text(.font, lang)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+                    Text(PrompterCopy.text(.font, lang)).font(Theme.font(.body)).foregroundStyle(Theme.textPrimary)
                     Spacer(minLength: 8)
                     button
                 }
@@ -68,7 +68,7 @@ struct PrompterFontPicker: ThemeScoped {
         } label: {
             HStack(spacing: 6) {
                 Text(title)
-                    .font(Theme.mono(11, weight: .semibold))
+                    .font(Theme.font(.callout, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
                 Image(systemName: "chevron.down")
@@ -134,7 +134,7 @@ struct PrompterFontPicker: ThemeScoped {
             ScrollView(showsIndicators: false) {
                 LazyVStack(spacing: 1) {
                     ForEach(presets, id: \.self) { choice in
-                        row(PrompterCopy.fontName(choice, lang), face: Theme.mono(11, weight: .medium),
+                        row(PrompterCopy.fontName(choice, lang), face: Theme.font(.callout, weight: .medium),
                             selected: look.fontFamily.isEmpty && look.font == choice) {
                             prompter.updateAppearance { $0.font = choice; $0.fontFamily = "" }
                         }
@@ -143,7 +143,7 @@ struct PrompterFontPicker: ThemeScoped {
                         Divider().padding(.vertical, 4)
                     }
                     ForEach(families, id: \.name) { family in
-                        row(family.name, face: family.readable ? .custom(family.name, size: 12) : Theme.mono(11, weight: .medium),
+                        row(family.name, face: family.readable ? .custom(family.name, size: 12) : Theme.font(.callout, weight: .medium),
                             selected: look.fontFamily == family.name) {
                             prompter.updateAppearance { $0.fontFamily = family.name }
                         }

@@ -69,7 +69,7 @@ struct TorrentView: View {
     private var defaultHandlerBanner: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(t(.torrentDefaultAsk))
-                .font(Theme.mono(11))
+                .font(Theme.font(.callout))
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 14) {
@@ -124,7 +124,7 @@ struct TorrentView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.textSecondary)
                 Text(t(.torrentEnable))
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(Theme.textSecondary)
                 Spacer()
                 Image(systemName: "arrow.up.forward.app")
@@ -157,7 +157,7 @@ struct TorrentView: View {
                 .font(.system(size: 12))
                 .foregroundStyle(Theme.textSecondary)
             Text(text)
-                .font(Theme.mono(11))
+                .font(Theme.font(.callout))
                 .foregroundStyle(Theme.textSecondary)
                 .monospacedDigit()
             Spacer()
@@ -182,7 +182,7 @@ struct TorrentView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(dropTargeted ? Theme.editing : Theme.textSecondary)
                 Text("\(t(.torrentAdd)) · .torrent / magnet")
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
                 Spacer()
@@ -243,11 +243,11 @@ struct TorrentView: View {
                 torrentCollapsed.toggle()
             }
             Text(t(.torrentLabel))
-                .font(Theme.mono(11))
+                .font(Theme.font(.callout))
                 .foregroundStyle(Theme.textPrimary)
             // glance stat: how many are done out of the total, without expanding.
             Text("· ✓ \(doneCount)/\(torrent.torrents.count)")
-                .font(Theme.mono(10))
+                .font(Theme.font(.caption))
                 .foregroundStyle(Theme.textSecondary)
                 .monospacedDigit()
                 .fixedSize()
@@ -257,7 +257,7 @@ struct TorrentView: View {
             Button(action: addTapped) {
                 HStack(spacing: 4) {
                     Image(systemName: "plus").font(.system(size: 10, weight: .semibold))
-                    Text(t(.torrentAdd)).font(Theme.mono(10))
+                    Text(t(.torrentAdd)).font(Theme.font(.caption))
                 }
                 .foregroundStyle(Theme.textSecondary)
                 .padding(.horizontal, 7)
@@ -310,7 +310,7 @@ struct TorrentView: View {
                                        : (finished ? Theme.accentGreen
                                        : (downloadingNow ? Theme.textPrimary : Theme.textSecondary)))
                     Text(shortName(item.name))
-                        .font(Theme.mono(11))
+                        .font(Theme.font(.callout))
                         .foregroundStyle(Theme.listText)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -400,7 +400,7 @@ struct TorrentView: View {
             // Bulk toggle: select / deselect every file at once, with a live count.
             HStack(spacing: 12) {
                 Text("\(selectedCount)/\(listed.count)")
-                    .font(Theme.mono(9)).foregroundStyle(Theme.textTertiary).monospacedDigit()
+                    .font(Theme.font(.micro)).foregroundStyle(Theme.textTertiary).monospacedDigit()
                 Spacer(minLength: 0)
                 Button { torrent.setAllFilesSelected(id: item.id, selected: true) } label: {
                     HoverLabel(text: t(.torrentAll), size: 9, color: Theme.textSecondary)
@@ -444,7 +444,7 @@ struct TorrentView: View {
                 set: { on in torrent.setFileSelected(id: item.id, fileIndex: file.index, on: on) }
             ))
             Text(shortName(file.name))
-                .font(Theme.mono(10))
+                .font(Theme.font(.caption))
                 .foregroundStyle(file.selected ? Theme.listText : Theme.textTertiary)
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -464,7 +464,7 @@ struct TorrentView: View {
                     Text("\(pct)%").foregroundStyle(Theme.textSecondary).monospacedDigit()
                 }
             }
-            .font(Theme.mono(10))
+            .font(Theme.font(.caption))
             .fixedSize()
             Button { confirmingFileRemove = "\(item.id)#\(file.index)" } label: {
                 Image(systemName: "xmark")
@@ -494,7 +494,7 @@ struct TorrentView: View {
                 // Payload was deleted from disk under the download; the torrent is
                 // paused. Tapping the play button (already visible) re-downloads.
                 Text(t(.torrentFilesRemoved))
-                    .font(Theme.mono(9.5))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.accentRed)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -502,18 +502,18 @@ struct TorrentView: View {
                 // Re-checking the payload on disk after a start. rqbit's byte count
                 // here is how much it has hashed, not how much is downloaded.
                 Text("\(t(.torrentVerifying)) · \(Int(stats.checkingFraction * 100))%")
-                    .font(Theme.mono(9.5))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textSecondary)
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             } else if finished {
                 Text("100%")
-                    .font(Theme.mono(9.5, weight: .semibold))
+                    .font(Theme.font(.micro, weight: .semibold))
                     .foregroundStyle(Theme.accentGreen)
                     .monospacedDigit()
                 Text(doneTail(stats: stats))
-                    .font(Theme.mono(9.5))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textSecondary)
                     .monospacedDigit()
                     .lineLimit(1)
@@ -523,7 +523,7 @@ struct TorrentView: View {
                 // files, big sizes, multi-day ETA) rather than ever wrapping to a
                 // second or third row.
                 Text(downloadingTail(item: item, pct: pct, stats: stats))
-                    .font(Theme.mono(9.5))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textSecondary)
                     .monospacedDigit()
                     .lineLimit(1)

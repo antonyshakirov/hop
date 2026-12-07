@@ -25,7 +25,7 @@ struct VPNView: View {
             subheader
             if vpn.configurations.isEmpty {
                 Text(t(.vpnEmpty))
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(Theme.textTertiary)
                     .padding(.vertical, 2)
             } else if !Snapshot.active,
@@ -50,7 +50,7 @@ struct VPNView: View {
     /// on one space reads as a list of sections.
     private var subheader: some View {
         Text(t(.vpnLabel))
-            .font(Theme.mono(10, weight: .semibold))
+            .font(Theme.font(.caption, weight: .semibold))
             .foregroundStyle(Theme.textTertiary)
     }
 
@@ -71,7 +71,7 @@ struct VPNView: View {
                 // read as a superscript.
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     Text(Substitutions.isolate(configuration.title))
-                        .font(Theme.mono(12))
+                        .font(Theme.font(.body))
                         .foregroundStyle(Theme.listText)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -80,7 +80,7 @@ struct VPNView: View {
                     // it was set to, or the protocol — in brackets and quieter
                     if let subtitle = configuration.subtitle {
                         Text("(\(Substitutions.isolate(subtitle)))")
-                            .font(Theme.mono(10))
+                            .font(Theme.font(.caption))
                             .foregroundStyle(Theme.textTertiary)
                             .lineLimit(1)
                             .truncationMode(.tail)

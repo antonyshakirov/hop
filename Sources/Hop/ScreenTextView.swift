@@ -15,7 +15,7 @@ struct ScreenTextView: View {
         HStack(spacing: 6) {
             ModuleMarkIcon(symbol: "text.viewfinder")
             Text(L10n.t(.ocrLabel, lang))
-                .font(Theme.mono(11))
+                .font(Theme.font(.callout))
                 .foregroundStyle(Theme.textSecondary)
                 .lineLimit(1)
             Spacer(minLength: 6)
@@ -26,7 +26,7 @@ struct ScreenTextView: View {
                     PermissionRepair.askByHand(.screenCapture)
                 } label: {
                     Text(L10n.t(.ocrNeedsPermission, lang))
-                        .font(Theme.mono(9))
+                        .font(Theme.font(.micro))
                         .foregroundStyle(Theme.accentYellow)
                         .lineLimit(1)
                         .contentShape(Rectangle())
@@ -36,7 +36,7 @@ struct ScreenTextView: View {
                 .help(L10n.t(.permGrant, lang))
             } else if let status {
                 Text(status.text)
-                    .font(Theme.mono(9))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(status.color)
                     .lineLimit(1)
             }

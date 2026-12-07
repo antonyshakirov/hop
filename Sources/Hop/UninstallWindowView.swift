@@ -117,7 +117,7 @@ struct UninstallWindowView: View {
                 .help(t(.uninstallBack))
             }
             Text(t(uninstall.mode == .clean ? .uninstallModeClean : .uninstallLabel))
-                .font(Theme.mono(13, weight: .bold))
+                .font(Theme.font(.title, weight: .bold))
                 .foregroundStyle(Theme.textPrimary)
             Spacer()
             if !preview {
@@ -152,7 +152,7 @@ struct UninstallWindowView: View {
                 .padding(.horizontal, Self.inset)
                 HStack(spacing: 8) {
                     Text(t(.uninstallPickApp))
-                        .font(Theme.mono(9))
+                        .font(Theme.font(.micro))
                         .foregroundStyle(Theme.textTertiary)
                     Spacer(minLength: 8)
                     // Name or size. A list of a hundred apps answers "what
@@ -160,7 +160,7 @@ struct UninstallWindowView: View {
                     ForEach(UninstallController.AppSort.allCases, id: \.rawValue) { order in
                         Button { uninstall.appSort = order } label: {
                             Text(t(order == .name ? .uninstallSortName : .uninstallSortSize))
-                                .font(Theme.mono(9))
+                                .font(Theme.font(.micro))
                                 .foregroundStyle(uninstall.appSort == order
                                                  ? Theme.textPrimary : Theme.textTertiary)
                                 .contentShape(Rectangle())
@@ -179,7 +179,7 @@ struct UninstallWindowView: View {
                                     .resizable()
                                     .frame(width: 18, height: 18)
                                 Text(Substitutions.isolate(app.name))
-                                    .font(Theme.mono(10.5))
+                                    .font(Theme.font(.caption))
                                     .foregroundStyle(Theme.textPrimary)
                                     .lineLimit(1)
                                 Spacer(minLength: 8)
@@ -187,7 +187,7 @@ struct UninstallWindowView: View {
                                     // total first, then what it is made of: the
                                     // bundle plus everything of its elsewhere
                                     Text(Self.sizeText(app.totalBytes))
-                                        .font(Theme.mono(9.5))
+                                        .font(Theme.font(.micro))
                                         .foregroundStyle(Theme.textSecondary)
                                         .monospacedDigit()
                                     // NAMED parts. The second number is not the
@@ -198,12 +198,12 @@ struct UninstallWindowView: View {
                                     // "cache" would make removing it sound
                                     // harmless.
                                     Text("(\(Self.sizeText(app.appBytes)) \(t(.uninstallPartApp)) + \(Self.sizeText(app.traceBytes)) \(t(.uninstallPartData)))")
-                                        .font(Theme.mono(8))
+                                        .font(Theme.font(.micro))
                                         .foregroundStyle(Theme.textTertiary)
                                         .monospacedDigit()
                                 } else {
                                     Text(Substitutions.isolate(app.identifier))
-                                        .font(Theme.mono(8))
+                                        .font(Theme.font(.micro))
                                         .foregroundStyle(Theme.textTertiary)
                                         .lineLimit(1)
                                         .truncationMode(.head)
@@ -262,11 +262,11 @@ struct UninstallWindowView: View {
                         .controlSize(.small)
                         .frame(width: 11, height: 11)
                     Text(t(.uninstallScanning))
-                        .font(Theme.mono(9.5))
+                        .font(Theme.font(.micro))
                         .foregroundStyle(Theme.textTertiary)
                 }
                 Text(t(.uninstallAccessNote))
-                    .font(Theme.mono(9))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -279,7 +279,7 @@ struct UninstallWindowView: View {
         if !uninstall.removedApps.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 Text(t(.uninstallRemovedApps))
-                    .font(Theme.mono(9))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
                 ForEach(uninstall.removedApps) { app in
@@ -291,12 +291,12 @@ struct UninstallWindowView: View {
                         }
                         VStack(alignment: .leading, spacing: 1) {
                             Text(Substitutions.isolate(app.names.joined(separator: ", ")))
-                                .font(Theme.mono(10.5))
+                                .font(Theme.font(.caption))
                                 .foregroundStyle(Theme.textPrimary)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                             Text(Substitutions.isolate(app.receipt))
-                                .font(Theme.mono(8))
+                                .font(Theme.font(.micro))
                                 .foregroundStyle(Theme.textTertiary)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
@@ -328,7 +328,7 @@ struct UninstallWindowView: View {
                         Spacer()
                         Button { uninstall.removeTickedRemovedApps() } label: {
                             Text(t(.uninstallRemoveLeftovers))
-                                .font(Theme.mono(10, weight: .bold))
+                                .font(Theme.font(.caption, weight: .bold))
                                 .foregroundStyle(Theme.playFg)
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 6)
@@ -349,7 +349,7 @@ struct UninstallWindowView: View {
         if !uninstall.leftovers.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 Text(t(.uninstallLeftovers))
-                    .font(Theme.mono(9))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
                 ForEach(uninstall.leftovers) { owner in
@@ -365,7 +365,7 @@ struct UninstallWindowView: View {
                         Spacer()
                         Button { uninstall.removeTickedLeftovers() } label: {
                             Text(t(.uninstallRemoveLeftovers))
-                                .font(Theme.mono(10, weight: .bold))
+                                .font(Theme.font(.caption, weight: .bold))
                                 .foregroundStyle(Theme.playFg)
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 6)
@@ -403,18 +403,18 @@ struct UninstallWindowView: View {
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(Substitutions.isolate(owner.name))
-                        .font(Theme.mono(10.5))
+                        .font(Theme.font(.caption))
                         .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
                     Text(Substitutions.isolate(owner.identifier))
-                        .font(Theme.mono(8))
+                        .font(Theme.font(.micro))
                         .foregroundStyle(Theme.textTertiary)
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
                 Spacer(minLength: 8)
                 Text(Self.sizeText(owner.chosenBytes))
-                    .font(Theme.mono(9))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
                     .monospacedDigit()
                 Button {
@@ -437,13 +437,13 @@ struct UninstallWindowView: View {
                             uninstall.toggleLeftoverPath(owner.identifier, path)
                         }
                         Text(Substitutions.isolate((path as NSString).abbreviatingWithTildeInPath))
-                            .font(Theme.mono(8.5))
+                            .font(Theme.font(.micro))
                             .foregroundStyle(Theme.textSecondary)
                             .lineLimit(1)
                             .truncationMode(.head)
                         Spacer(minLength: 8)
                         Text(Self.sizeText(owner.sizes[path] ?? 0))
-                            .font(Theme.mono(8.5))
+                            .font(Theme.font(.micro))
                             .foregroundStyle(Theme.textTertiary)
                             .monospacedDigit()
                     }
@@ -464,7 +464,7 @@ struct UninstallWindowView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(Theme.mono(9))
+                .font(Theme.font(.micro))
                 .foregroundStyle(Theme.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
             ForEach(Array(owners.enumerated()), id: \.element.id) { index, owner in
@@ -482,7 +482,7 @@ struct UninstallWindowView: View {
                     // The section heading already says what these rows are; the
                     // same sentence under every one of them was noise.
                     Text(Substitutions.isolate(owner.name))
-                        .font(Theme.mono(10.5))
+                        .font(Theme.font(.caption))
                         .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -492,14 +492,14 @@ struct UninstallWindowView: View {
                     // bin.
                     if preview {
                         Text(t(.uninstallCacheWord))
-                            .font(Theme.mono(8.5))
+                            .font(Theme.font(.micro))
                             .foregroundStyle(Theme.textTertiary)
                             .padding(.horizontal, 5)
                             .padding(.vertical, 2)
                             .background(Theme.chipBg, in: RoundedRectangle(cornerRadius: 4))
                     }
                     Text(Self.sizeText(owner.bytes))
-                        .font(Theme.mono(9))
+                        .font(Theme.font(.micro))
                         .foregroundStyle(Theme.textTertiary)
                         .monospacedDigit()
                 }
@@ -518,7 +518,7 @@ struct UninstallWindowView: View {
                 Spacer()
                 Button(action: run) {
                     Text(action)
-                        .font(Theme.mono(10, weight: .bold))
+                        .font(Theme.font(.caption, weight: .bold))
                         .foregroundStyle(Theme.playFg)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 6)
@@ -545,7 +545,7 @@ struct UninstallWindowView: View {
                     .foregroundStyle(on ? Theme.textPrimary : Theme.textTertiary)
                     .frame(width: 18, height: 18)
                 Text(t(.uninstallSelectAll))
-                    .font(Theme.mono(9))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
             }
             .padding(.leading, 8)
@@ -566,19 +566,19 @@ struct UninstallWindowView: View {
         if !uninstall.heavyData.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 Text(t(.uninstallHeavySection))
-                    .font(Theme.mono(9))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
                 ForEach(uninstall.heavyData) { owner in
                     HStack(spacing: 8) {
                         Text(Substitutions.isolate(owner.name))
-                            .font(Theme.mono(10.5))
+                            .font(Theme.font(.caption))
                             .foregroundStyle(Theme.textSecondary)
                             .lineLimit(1)
                             .truncationMode(.middle)
                         Spacer(minLength: 8)
                         Text(Self.sizeText(owner.bytes))
-                            .font(Theme.mono(9))
+                            .font(Theme.font(.micro))
                             .foregroundStyle(Theme.textTertiary)
                             .monospacedDigit()
                     }
@@ -594,14 +594,14 @@ struct UninstallWindowView: View {
     private var trashSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(t(.uninstallTrashSection))
-                .font(Theme.mono(9))
+                .font(Theme.font(.micro))
                 .foregroundStyle(Theme.textTertiary)
             HStack(spacing: 8) {
                 Image(systemName: "trash")
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.textSecondary)
                 Text("\(uninstall.trashItems) · \(Self.sizeText(uninstall.trashBytes))")
-                    .font(Theme.mono(10))
+                    .font(Theme.font(.caption))
                     .foregroundStyle(Theme.textPrimary)
                     .monospacedDigit()
                 Spacer()
@@ -628,12 +628,12 @@ struct UninstallWindowView: View {
         if uninstall.mode == .clean, !uninstall.mixed.isEmpty {
             VStack(alignment: .leading, spacing: 3) {
                 Text(t(.uninstallMixedNote))
-                    .font(Theme.mono(9))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
                 ForEach(uninstall.mixed) { trace in
                     Text("• \(Substitutions.isolate(trace.name)) · \(Self.sizeText(trace.bytes))")
-                        .font(Theme.mono(9))
+                        .font(Theme.font(.micro))
                         .foregroundStyle(Theme.textTertiary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -647,12 +647,12 @@ struct UninstallWindowView: View {
     private var installersBody: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(t(.uninstallInstallersNote))
-                .font(Theme.mono(9))
+                .font(Theme.font(.micro))
                 .foregroundStyle(Theme.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
             if uninstall.installers.isEmpty, !uninstall.scanning {
                 Text(t(.uninstallNoInstallers))
-                    .font(Theme.mono(10))
+                    .font(Theme.font(.caption))
                     .foregroundStyle(Theme.textTertiary)
                     .padding(.vertical, 10)
             } else {
@@ -675,17 +675,17 @@ struct UninstallWindowView: View {
                                 .hoverDim()
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(Substitutions.isolate(file.found.name))
-                                        .font(Theme.mono(10.5))
+                                        .font(Theme.font(.caption))
                                         .foregroundStyle(Theme.textPrimary)
                                         .lineLimit(1)
                                         .truncationMode(.middle)
                                     Text(Self.dateText(file.found.modified))
-                                        .font(Theme.mono(8.5))
+                                        .font(Theme.font(.micro))
                                         .foregroundStyle(Theme.textTertiary)
                                 }
                                 Spacer(minLength: 8)
                                 Text(Self.sizeText(file.found.bytes))
-                                    .font(Theme.mono(9))
+                                    .font(Theme.font(.micro))
                                     .foregroundStyle(Theme.textTertiary)
                                     .monospacedDigit()
                             }
@@ -706,7 +706,7 @@ struct UninstallWindowView: View {
                     Spacer()
                     Button { uninstall.removeTickedInstallers() } label: {
                         Text(t(.uninstallRemoveInstallers))
-                            .font(Theme.mono(10, weight: .bold))
+                            .font(Theme.font(.caption, weight: .bold))
                             .foregroundStyle(Theme.playFg)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 6)
@@ -752,11 +752,11 @@ struct UninstallWindowView: View {
                     .font(.system(size: 22))
                     .foregroundStyle(targeted ? Theme.editing : Theme.textTertiary)
                 Text(t(.uninstallDrop))
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
                 Text(t(.uninstallTrashNote))
-                    .font(Theme.mono(9))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
                     .multilineTextAlignment(.center)
             }
@@ -772,11 +772,11 @@ struct UninstallWindowView: View {
                     .frame(width: 34, height: 34)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Substitutions.isolate(target.name))
-                        .font(Theme.mono(12, weight: .semibold))
+                        .font(Theme.font(.body, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                     Text(Substitutions.isolate(target.bundleIdentifier,
                                                or: Substitutions.isolate(target.path)))
-                        .font(Theme.mono(9))
+                        .font(Theme.font(.micro))
                         .foregroundStyle(Theme.textTertiary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -796,7 +796,7 @@ struct UninstallWindowView: View {
                 }
                 if uninstall.traces.isEmpty, uninstall.state != .scanning {
                     Text(t(.uninstallNothingFound))
-                        .font(Theme.mono(10))
+                        .font(Theme.font(.caption))
                         .foregroundStyle(Theme.textTertiary)
                         .padding(.vertical, 12)
                 }
@@ -822,13 +822,13 @@ struct UninstallWindowView: View {
             .hoverDim()
             VStack(alignment: .leading, spacing: 1) {
                 Text(Substitutions.isolate(trace.name))
-                    .font(Theme.mono(10.5))
+                    .font(Theme.font(.caption))
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
                     .truncationMode(.middle)
                 HStack(spacing: 6) {
                     Text(Substitutions.isolate(trace.path))
-                        .font(Theme.mono(8.5))
+                        .font(Theme.font(.micro))
                         .foregroundStyle(Theme.textTertiary)
                         .lineLimit(1)
                         .truncationMode(.head)
@@ -844,7 +844,7 @@ struct UninstallWindowView: View {
             }
             Spacer(minLength: 8)
             Text(Self.sizeText(trace.bytes))
-                .font(Theme.mono(9))
+                .font(Theme.font(.micro))
                 .foregroundStyle(Theme.textTertiary)
                 .monospacedDigit()
                 .opacity(trace.bytes > 10_000_000 ? 1 : 0)   // hide noise for tiny plists
@@ -856,7 +856,7 @@ struct UninstallWindowView: View {
 
     private func badge(_ text: String, color: Color) -> some View {
         Text(text)
-            .font(Theme.mono(8, weight: .semibold))
+            .font(Theme.font(.micro, weight: .semibold))
             .foregroundStyle(color)
             .padding(.horizontal, 4)
             .padding(.vertical, 1)
@@ -869,13 +869,13 @@ struct UninstallWindowView: View {
         VStack(alignment: .leading, spacing: 8) {
             if uninstall.blockedByRunning {
                 Text(t(.uninstallCantQuit))
-                    .font(Theme.mono(10))
+                    .font(Theme.font(.caption))
                     .foregroundStyle(Theme.accentRed)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 10) {
                 Text(t(.uninstallTrashNote))
-                    .font(Theme.mono(9))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
@@ -884,7 +884,7 @@ struct UninstallWindowView: View {
                 } label: {
                     Text(uninstall.needsAdmin ? t(.uninstallRemoveAdmin)
                                               : t(.uninstallRemove))
-                        .font(Theme.mono(10, weight: .bold))
+                        .font(Theme.font(.caption, weight: .bold))
                         .foregroundStyle(Theme.playFg)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 6)
@@ -903,16 +903,16 @@ struct UninstallWindowView: View {
     private func report(_ report: UninstallController.Report) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("\(t(.uninstallDone)) · \(report.trashed)")
-                .font(Theme.mono(11, weight: .semibold))
+                .font(Theme.font(.callout, weight: .semibold))
                 .foregroundStyle(Theme.accentGreen)
             if !report.failed.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(t(.uninstallFailed))
-                        .font(Theme.mono(10))
+                        .font(Theme.font(.caption))
                         .foregroundStyle(Theme.accentRed)
                     ForEach(report.failed, id: \.self) { path in
                         Text(Substitutions.isolate(path))
-                            .font(Theme.mono(8.5))
+                            .font(Theme.font(.micro))
                             .foregroundStyle(Theme.textTertiary)
                             .lineLimit(1)
                             .truncationMode(.head)
@@ -925,12 +925,12 @@ struct UninstallWindowView: View {
             if !report.needsFullDisk.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(t(.uninstallNeedsFullDisk))
-                        .font(Theme.mono(9.5))
+                        .font(Theme.font(.micro))
                         .foregroundStyle(Theme.accentYellow)
                         .fixedSize(horizontal: false, vertical: true)
                     ForEach(report.needsFullDisk, id: \.self) { path in
                         Text(Substitutions.isolate(path))
-                            .font(Theme.mono(8.5))
+                            .font(Theme.font(.micro))
                             .foregroundStyle(Theme.textTertiary)
                             .lineLimit(1)
                             .truncationMode(.head)
@@ -952,11 +952,11 @@ struct UninstallWindowView: View {
             // The honest half: what no uninstaller can take away.
             VStack(alignment: .leading, spacing: 3) {
                 Text(t(.uninstallStayed))
-                    .font(Theme.mono(10, weight: .semibold))
+                    .font(Theme.font(.caption, weight: .semibold))
                     .foregroundStyle(Theme.textSecondary)
                 ForEach(report.stayed, id: \.rawValue) { item in
                     Text("• " + t(Self.remainderKey(item)))
-                        .font(Theme.mono(9))
+                        .font(Theme.font(.micro))
                         .foregroundStyle(Theme.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }

@@ -356,7 +356,7 @@ struct ScreenshotEditorView: View {
     private var cropping: some View {
         HStack(spacing: 6) {
             Text(cropSize)
-                .font(Theme.mono(11))
+                .font(Theme.font(.callout))
                 .foregroundStyle(Theme.textSecondary)
                 .lineLimit(1)
                 .padding(.horizontal, 8)
@@ -368,7 +368,7 @@ struct ScreenshotEditorView: View {
                 editor.surface.tool = .pencil
             } label: {
                 Text(L10n.t(.quitCancel, lang))
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
                     .padding(.horizontal, 10)
@@ -382,7 +382,7 @@ struct ScreenshotEditorView: View {
                 editor.surface.tool = .pencil
             } label: {
                 Text(L10n.t(.okLabel, lang))
-                    .font(Theme.mono(11, weight: .semibold))
+                    .font(Theme.font(.callout, weight: .semibold))
                     .foregroundStyle(Theme.playFg)
                     .lineLimit(1)
                     .padding(.horizontal, 12)

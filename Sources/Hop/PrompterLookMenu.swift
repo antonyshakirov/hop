@@ -14,7 +14,7 @@ struct PrompterChoices<Option: Hashable>: ThemeScoped {
 
     var scopedBody: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(Theme.mono(12)).foregroundStyle(enabled ? Theme.textPrimary : Theme.disabledForeground)
+            Text(title).font(Theme.font(.body)).foregroundStyle(enabled ? Theme.textPrimary : Theme.disabledForeground)
             HStack(spacing: 6) {
                 ForEach(options, id: \.self) { option in
                     SettingChip(name(option), active: option == selected, enabled: enabled) { pick(option) }
@@ -33,7 +33,7 @@ struct PrompterSwitchRow: ThemeScoped {
 
     var scopedBody: some View {
         HStack {
-            Text(title).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+            Text(title).font(Theme.font(.body)).foregroundStyle(Theme.textPrimary)
             Spacer(minLength: 8)
             Theme.MiniSwitch(isOn: isOn)
         }
@@ -51,11 +51,11 @@ struct PrompterSliderRow: ThemeScoped {
 
     var scopedBody: some View {
         HStack(spacing: 8) {
-            Text(title).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+            Text(title).font(Theme.font(.body)).foregroundStyle(Theme.textPrimary)
             Spacer(minLength: 8)
             MiniSlider(value: value, range: range, width: 120, showsNumber: false, accessibilityName: title)
             Text(shown)
-                .font(Theme.mono(10, weight: .semibold))
+                .font(Theme.font(.caption, weight: .semibold))
                 .foregroundStyle(Theme.textPrimary)
                 .frame(width: 48, alignment: .trailing)
         }
@@ -129,9 +129,9 @@ struct PrompterLookMenu: ThemeScoped {
                 HStack(spacing: 6) {
                     Text(t(.allSettings))
                     Spacer(minLength: 8)
-                    Image(systemName: "chevron.forward").font(Theme.mono(9))
+                    Image(systemName: "chevron.forward").font(Theme.font(.micro))
                 }
-                .font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+                .font(Theme.font(.body)).foregroundStyle(Theme.textPrimary)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain).hoverDim()

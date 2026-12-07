@@ -55,7 +55,7 @@ struct ToolsRowView: View {
                             .font(.system(size: 11))
                             .foregroundStyle(Theme.textSecondary)
                         Text(L10n.t(tool.short, lang))
-                            .font(Theme.mono(10))
+                            .font(Theme.font(.caption))
                             .foregroundStyle(Theme.textSecondary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)

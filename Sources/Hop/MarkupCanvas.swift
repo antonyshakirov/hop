@@ -195,7 +195,7 @@ struct MarkupCanvas: View {
     private func chip(_ title: String, on: Bool, run: @escaping () -> Void) -> some View {
         Button(action: run) {
             Text(title)
-                .font(Theme.mono(10))
+                .font(Theme.font(.caption))
                 .foregroundStyle(on ? Theme.textPrimary : Theme.textSecondary)
                 .padding(.horizontal, 7)
                 .frame(height: 22)

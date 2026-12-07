@@ -543,13 +543,13 @@ private struct KeyboardLockOverlay: View {
                     .font(Theme.mono(20, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                 Text(L10n.t(.keylockBody, lang))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
                 // the keyboard's own way out, set apart and heavier: it is the
                 // line that matters when the mouse is not within reach
                 Text(L10n.t(.keylockChord, lang))
-                    .font(Theme.mono(13, weight: .semibold))
+                    .font(Theme.font(.title, weight: .semibold))
                     .foregroundStyle(lock.chordHeld ? Theme.editing : Theme.textPrimary)
                     .multilineTextAlignment(.center)
                 // Fills over the five seconds while the pair is held, and snaps
@@ -578,7 +578,7 @@ private struct KeyboardLockOverlay: View {
                     lock.unlock()
                 } label: {
                     Text(L10n.t(.keylockDone, lang))
-                        .font(Theme.mono(13, weight: .bold))
+                        .font(Theme.font(.title, weight: .bold))
                         .foregroundStyle(Theme.playFg)
                         .padding(.horizontal, 26)
                         .padding(.vertical, 10)

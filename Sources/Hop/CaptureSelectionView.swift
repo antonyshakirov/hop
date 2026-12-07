@@ -56,7 +56,7 @@ struct CaptureSelectionView: View {
 
             if let readout = readout, let pointer {
                 Text(readout)
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(Color.white)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
@@ -168,12 +168,12 @@ struct CaptureSelectionView: View {
     private func hint(_ key: String, _ text: String) -> some View {
         HStack(spacing: 8) {
             Text(key)
-                .font(Theme.mono(11))
+                .font(Theme.font(.callout))
                 .foregroundStyle(Color.white)
                 .padding(.horizontal, 7)
                 .padding(.vertical, 3)
                 .background(RoundedRectangle(cornerRadius: 4).fill(Color.white.opacity(0.12)))
-            Text(text).font(Theme.mono(11)).foregroundStyle(Color.white.opacity(0.66))
+            Text(text).font(Theme.font(.callout)).foregroundStyle(Color.white.opacity(0.66))
         }
     }
 }

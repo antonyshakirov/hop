@@ -14,7 +14,7 @@ struct SoundRow: View {
                 HStack(spacing: 8) {
                     ModuleMarkIcon(symbol: "speaker.wave.2", color: Theme.textSecondary)
                     Text(L10n.t(.soundLabel, lang))
-                        .font(Theme.mono(11)).foregroundStyle(Theme.textSecondary)
+                        .font(Theme.font(.callout)).foregroundStyle(Theme.textSecondary)
                 }
                 .contentShape(Rectangle())
             }.buttonStyle(.plain).hoverHighlight(5).help(L10n.t(.soundOpen, lang))
@@ -91,6 +91,6 @@ struct SoundQuickMixerLabel: View {
                 }
                 Text(L10n.t(state, lang))
             }
-        }.font(Theme.mono(9)).lineLimit(1).fixedSize()
+        }.font(Theme.font(.micro)).lineLimit(1).fixedSize()
     }
 }

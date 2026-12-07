@@ -499,12 +499,66 @@ window reopens on it, which is also what makes granting a permission survivable.
 macOS answers a permission question once per process, hop restarts to ask again,
 and the wizard comes back where it was.
 
-The order (`OnboardStep.ordered`): **hop** (language, theme, launch at login) →
-**nothing leaves this Mac** (the same pledge the permissions page carries, plus
-one card saying the app is free, has no paid tier and lives on donations) → the
-**module groups** → **layout** → **permissions** → **done**.
+The order (`OnboardStep.ordered`, sequence version 4): **start** (language,
+theme, launch at login, the privacy claims compressed into it) → **tools** →
+**permissions** → **done**.
 
-**The layout screen** (Anton, 2026-09-16). Right after the modules are chosen,
+**The tools step is one merged screen** (2026-12-06). Choosing and arranging
+were two steps, and the arrangement half asked "where do you want it?" about
+modules the person had met ten seconds earlier — unanswerable, so the steps
+merged rather than staying split. The screen is the arrangement itself as
+columns (`OnboardingToolsColumns`), one per space in panel order, titled by
+the space's number the way the organizer and the move menus already name
+spaces, so the taxonomy learned here is the one the person lives with rather
+than a functional grouping never seen again. Cards carry the module's icon,
+name, the one-line purpose, the permission-cost glyphs, the switch, and the
+shortcut as text — solid when claimed, dimmed when it is only the factory
+default the module would claim, never a generic keyboard icon that makes you
+click every card to discover the actual keys. Cards keep their place whether
+on or off — a switch flipping must not make the card jump out from under the
+cursor — and anything the arrangement does not place collects in a trailing
+tray column. Cards drag between and within columns, a drop on a card inserting
+at that card's position (`move(module:toTab:at:)`, an insertion move, not a
+swap). Moves write through to the stored arrangement immediately, exactly
+like the switches. The grouping reads through the panel's own migrating
+accessor, never a raw decode: the wizard can open before anything else has
+touched the panel model on a fresh install, and a raw decode would then read
+an empty store and group every module into the tray (found by rendering the
+step, 2026-12-06).
+
+**Detail is master-detail, not an overlay** (2026-12-06). Clicking a card
+opens a strip pinned at the bottom of the step — part of the layout, so there
+is nothing to dismiss and it can never cover the wizard's back/next bar the
+way a toast or dialog would — carrying the full-size preview drawn by the
+panel's own code, the module's complete handbook text (the same `howKeys`
+the settings guide prints, not a second shorter truth), the permission chips
+and the shortcut opt-in. Clicking another card swaps the content, so browsing
+nineteen modules costs nineteen single clicks and zero close gestures;
+re-clicking the selected card or the ✕ collapses the strip. Hover tooltips
+were rejected (no interactive content, undiscoverable, hiding exactly the
+neighbouring cards being read) and modal dialogs were rejected (nineteen
+open-then-dismiss cycles in a wizard that is itself already modal). One card
+— the first of the first space — opens pre-selected, because a closed strip
+is a feature nobody finds. The strip is a fixed height: a strip that resized
+per module would bounce the columns above it on every click. The step owns
+its own scrolling, between the heading and the pinned strip — the wizard
+therefore renders it outside the unrolling snapshot scroll, since a nested
+scroll view collapses to zero height when the outer one unrolls. Empty spaces are dropped only when the step is LEFT
+(`dropEmptyOnboardingSpaces` runs on arrival at permissions): dropping them
+live would punish a user for emptying a space they were about to refill.
+
+**The wizard is replayable from settings** (2026-12-06). General settings
+carry a replay button that zeroes the step counter and opens the wizard from
+its first screen. Nothing else is reset: the wizard's switches write through
+the live arrangement, so a replay reviews and re-tunes what is there rather
+than wiping it — which is also what makes it the manual-QA harness for any
+onboarding change. The permissions flow needs no replay button because it
+already lives in settings permanently; the what's-new card needs none because
+it shows itself on every update.
+
+**The layout screen** (Anton, 2026-09-16; folded into the merged tools step,
+sequence version 4, 2026-12-06 — kept here as the reasoning that led there).
+Right after the modules are chosen,
 one screen shows the panel's tabs as columns and lets them be arranged at once:
 a module dragged onto another tab, a column dragged to move the tab itself. It is the table of settings → modules and
 tabs itself (`PanelView(layoutTableOnly:)`), not a picture of it, so what is
@@ -520,7 +574,8 @@ one on here would also ask for permissions ahead of their own step; the power
 button stays in settings, where arranging and switching go together. A module
 switched off earlier stands dimmed in its column and can still be placed.
 
-- The groups are `ModuleCatalog.onboardingGroups`, tested to cover every module
+- The groups were `ModuleCatalog.onboardingGroups` until sequence version 4
+  regrouped by space; still tested to cover every module
   exactly once: time (timer, tracker, to-dos) · files (converter, archives) ·
   screen and clipboard (clipboard, eyedropper, recognition) · the Mac itself
   (monitor, sleep block, keyboard lock) · network (speed, vpn, torrents) ·
@@ -887,6 +942,30 @@ produces zero input while the selected Zoom device remains Hop Mix. Reopen does
 not restart. Short sample cannot replay. Restore prior Zoom input/audio settings
 and user playback/gains after testing. No meeting invitations or publication.
 
+## Onboarding compression (2026-12-05, supersedes the fifteen-step wizard)
+
+**Five steps, not fifteen**: start (welcome + theme + language + login, the
+privacy claims compressed to one checkable row) / choose tools / arrange /
+permissions / done. The nine per-group screens fold into one choose-tools
+screen — the shared catalog component with expandable previews, permission
+chips, shortcut opt-in and the automation note. Superseded explicitly: the
+full-picture rows on every module screen (the expandable preview replaces
+them), the seeding of everything on before consent (the list opens in the
+shipped default state — choosing IS the consent), and the no-close rule.
+
+**Closing is a pause, not an escape**: the wizard window is closable; the
+step index is stored continuously, the wizard reopens on the next launch,
+and the status menu carries "continue setup" while it is unfinished. The
+stored index is renumbered across the compression (sequence version 3):
+legacy group screens fold into choose tools, so a wizard left halfway
+before the update reopens where the person left, not at the start.
+
+**Permissions are adaptive**: only what the enabled modules cost appears —
+accessibility for the event tappers, screen for the pixel readers,
+microphone for sound, notifications when a time module is on, the login
+item always. A person who switched the markup modules off is never asked
+for the screen.
+
 ## Modules
 
 The main screen shows the modules of the selected space (tab) as a stack,
@@ -960,6 +1039,55 @@ glyph reads as denser than all of them at the same size. A tool also promises a
 theme the space has not got: an uninstaller and an eyedropper are not what a
 wrench does. Only the DEFAULT moved. A panel already saved keeps the icon it
 has, and the icon picker is where anyone who wants another one gets it.
+
+**A module that leaves every space keeps its memory** (`lastPlacement` in the
+stored arrangement): the space and the index it last sat at are captured as it
+goes, so putting it back can restore the user's placement rather than append
+it at some default end. Memory is only ever written from a real position and
+only for a module that is off the spatial view entirely — one that hides
+keeps its actual place, and one that is on a space needs no memory. Explicit
+placement always wins: a drop or a move clears the entry, because the module
+is once again where the user put it. Restoration clamps into the space as it
+now is, and falls back to the first space when the remembered one is gone.
+**The organizer is the Android pattern** (2026-12-05): visible-only columns
+on top — a hidden module keeps its place in the model but holds no slot on
+screen — and the categorized catalog tray below, showing exactly the modules
+that are off, grouped as the settings sidebar groups. Tap the tray switch to
+bring one back: through position memory when the module has one, the end of
+the first space when not. The power button on a placed chip is the remove
+half; drag remains for arrangement. Drops resolve in visible coordinates and
+`applyDropAtVisibleIndex` maps them back into the full list — a hidden
+module never leaps ahead of one the user can see. Shelves are their own row
+type in the tray, since a hidden shelf is no catalog module and otherwise
+has no surface at all.
+
+**The catalog is one component** (`ModuleCatalogRows`): grouped rows drawn
+the same in the organizer and the onboarding — a compact preview hook the
+host draws into, the enable state, the permission cost as glyph chips
+(`ModuleCatalogMeta.permissionNeeds`: accessibility for the event tappers,
+screen for the pixel readers, microphone for sound), the shortcut opt-in
+control for modules with an open action, and the automation note when an
+agent can drive the module (`ModuleCatalogMeta.agentControllable`). Every
+input arrives as a closure, so the component owns no state policy and
+neither host's shape leaks into the other. The adaptive permissions rule
+is the union over enabled modules only — what is off never asks.
+
+**The shortcut control always names its keys** (2026-12-06): a claimed
+combination is a solid key cap, an unclaimed one is the SAME combination as
+dimmed text — the combo the module would claim, visible before any click. The
+earlier glyph hid the keys behind a click per row, which made comparing twenty
+modules' shortcuts impossible; a module with no factory default draws nothing,
+because there is nothing to offer.
+
+**A module that leaves every space keeps its memory** (`lastPlacement` in the
+stored arrangement): the space and the index it last sat at are captured as it
+goes, so putting it back can restore the user's placement rather than append
+it at some default end. Memory is only ever written from a real position and
+only for a module that is off the spatial view entirely — one that hides
+keeps its actual place, and one that is on a space needs no memory. Explicit
+placement always wins: a drop or a move clears the entry, because the module
+is once again where the user put it. Restoration clamps into the space as it
+now is, and falls back to the first space when the remembered one is gone.
 
 Older versions spelled hidden differently: the module was parked in an
 "inactive" bucket off the spaces. That bucket is still decoded and
@@ -6037,6 +6165,15 @@ The shape below is what an entry looks like when one is earned.
 
 ## Agent bridge (files and hop:// links)
 
+**The automation settings page** (2026-12-06). The bridge, hopctl and the MCP
+server shipped without a surface anywhere in the app — undiscoverable unless
+one read the repository — so settings carry an automation page: what each
+piece is, where the bridge files live (with a reveal button), hopctl's path
+inside the bundle, the PATH-linking command, and the exact MCP config block,
+each copyable in one click. hopctl ships inside the app bundle at
+Contents/MacOS/hopctl, signed with the app it drives: a CLI that has to be
+built from source is a CLI nobody uses.
+
 Hop can be READ and DRIVEN from outside — by the user's own AI agent, a script,
 or a Shortcut — through two plain JSON files in the app's Application Support
 folder, plus a URL scheme. Files rather than a socket or a CLI because that is
@@ -6547,6 +6684,27 @@ converter (Anton, 2026-07-28).
   the middle of space one has its page in the middle of the list, and a new one
   slots in where it belongs rather than at the end (Anton, 2026-09-06). A module
   the arrangement does not mention keeps its registry position at the tail.
+- **A setting's explanation is its own block, and it stops short of the
+  control.** `SettingsSwitchRow` (SettingsWindowView.swift) is the house shape
+  for a switch that needs a sentence: the title and the switch share the first
+  line, the note sits under the title with `SettingsNoteLayout.noteGap` (6pt)
+  above it, and the note's column ends `SettingsNoteLayout.controlReserve`
+  (42pt) before the row's trailing edge, so the text never runs underneath the
+  switch. The note is `SettingsNote` — mono 10 in the tertiary ink, one step
+  under the 12pt title. A note drawn at 8 or 9pt, or run the full width of the
+  row,   is the cramped block this replaces (2026-12-06). Test:
+  `SettingsNoteLayoutTests`.
+- **The window searches itself.** The sidebar carries a search field
+  (`settings.search`) above the pages; what it holds filters the pages
+  themselves, and a group whose pages are all filtered away does not appear,
+  since its caption would label nothing. A query matches a page's title and
+  the words the page answers to (its subtitle, and what it holds), compared
+  without regard to case or diacritics — the window is in twenty-two
+  languages and a search that demands exact accents is a search that fails.
+  An empty query keeps every page; a query that matches nothing shows
+  `settingsSearchEmpty` in place of the list. Matching lives in
+  `SettingsSearchIndex` (Sources/Hop/SettingsSearchIndex.swift). Test:
+  `SettingsSearchIndexTests`.
 
 ## Localization
 
@@ -7915,6 +8073,8 @@ Hop" marks on screenshots, recognised text or converted files (Anton,
 
 ## The handbook page (settings window)
 
+The handbook is searchable (2026-12-06): a field at the top filters whole sections — general, one per module, apps — by title and body, case- and diacritic-insensitively, with a count-driven empty state. Sections rather than lines, because a section either answers the query whole or steps out of the way.
+
 - Sixth in the sidebar, between updates and about: `docGeneral` (what Hop is,
   the panel, the spaces, the menu bar) followed by every module's own text in
   catalog order, each under its name, then the grids of apps, then the link to
@@ -8703,3 +8863,13 @@ Hop2.5.3 follows [Plugin SDK v1](plugins/sdk-v1.md). Plugins are off on installa
   Invalid owner or temporary-directory discovery fails before launching; no
   inherited temporary-directory fallback is used. Literal arguments and child
   exit failures are preserved. This does not change hardware update barriers.
+
+## Type scale, doc markup, shared search and the command palette
+
+Text sizes are a decision, not a literal: `Theme.font(_ role:)` names the band — `.micro` (9, the floor for badges and fine print), `.caption` (10), `.callout` (11), `.body` (12), `.title` (13), `.display` (15) — and the weight still names the emphasis. `Theme.mono(_:)` remains for one-off display numerals (timers, big readouts); every textual call site picks a role. Long-form prose takes `Theme.prop(_:)`, the proportional system face with monospaced digits — mono is for data, and prose set in a fixed-width face reads measurably slower.
+
+`DocView` speaks two inline tokens on top of `{sym:}` icons: `**bold**` emphasizes a phrase and `` `code` `` sets a literal in the mono face. An unclosed marker shows as typed rather than eating the rest of the paragraph.
+
+Every search surface shares `SearchMatcher` (HopCore): a query is a bag of whitespace-separated tokens and every token must appear, case- and diacritic-insensitive, with title hits outranking body hits and a whole-query title hit outranking everything. The settings sidebar, the handbook filter, the clipboard list and picker, and the palette all rank through it — "shortcut panel" finds the same page wherever it is typed.
+
+The command palette (⌘K while any Hop window is key — local, never global, so it steals the chord from no other app) is the jump-to-anything surface: app actions first, then every settings page in the sidebar's own order, then handbook sections whose keywords are the section text itself. `--palette` and `--palette-query <text>` render it for review. Choosing a settings or handbook row opens the settings window on that page; choosing replay walks through setup again.

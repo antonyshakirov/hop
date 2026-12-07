@@ -10,7 +10,7 @@ struct SpaceTabButton: View {
         Button(action: onSelect) {
             HStack(spacing: 7) {
                 Image(systemName: icon).font(.system(size: 15))
-                if let title { Text(title).font(Theme.mono(10)).lineLimit(1) }
+                if let title { Text(title).font(Theme.font(.caption)).lineLimit(1) }
             }
                 .foregroundStyle(active ? Theme.textPrimary : title == nil ? Theme.textTertiary : Theme.textSecondary)
                 .frame(width: title == nil ? 56 : nil, height: 28)

@@ -22,6 +22,16 @@ enum Snapshot {
         return "general"
     }
 
+    /// What the settings window's own search field holds in a render:
+    /// "--settings-query <text>". Snapshots only — the live window opens with
+    /// the field empty.
+    static var settingsQueryForRender: String {
+        guard active else { return "" }
+        let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "--settings-query"), args.count > i + 1 { return args[i + 1] }
+        return ""
+    }
+
     static func runIfRequested() {
         let args = CommandLine.arguments
         if args.contains("--agent-contract") {
@@ -788,6 +798,17 @@ enum Snapshot {
             // TorrentAddSheet swaps in demoAddSheetPending() under Snapshot.active
             // instead of calling fetchFiles, so no engine/network is touched.
             content = AnyView(TorrentAddSheet(source: .link("magnet:?xt=urn:btih:demo"), torrent: model.torrent) {})
+        } else if args.contains("--palette") {
+            // The command palette as a flat render: `--palette-query <text>`
+            // fills the field so a filtered result list can be reviewed.
+            let paletteModel = CommandPaletteModel()
+            paletteModel.reload(lang: L10n.current)
+            if let i = args.firstIndex(of: "--palette-query"), args.count > i + 1 {
+                paletteModel.query = args[i + 1]
+            }
+            content = AnyView(CommandPaletteView(model: paletteModel, lang: L10n.current,
+                                                 choose: { _ in }, preview: true)
+                .frame(width: 560, height: 400))
         } else if args.contains("--onboarding") {
             UserDefaults.standard.set(OnboardStep.sequenceVersion, forKey: "onboardingSequenceVersion")
             // First-launch form (module choices incl. torrents) for design review.
@@ -797,9 +818,18 @@ enum Snapshot {
                let step = Int(args[i + 1]) {
                 UserDefaults.standard.set(step, forKey: SettingsKey.onboardingStep)
             }
+            // `--height N` overrides the window height: a ScrollView unrolls
+            // under ImageRenderer, so at the real 700pt the frame centre-crops
+            // the content and neither the heading nor the group titles render.
+            // Rendering taller shows the whole step as it is laid out.
+            var height: CGFloat = 700
+            if let i = args.firstIndex(of: "--height"), args.count > i + 1,
+               let h = Double(args[i + 1]) {
+                height = h
+            }
             content = AnyView(
                 OnboardingView(updater: model.updater, shelves: model.appShelves, finish: {})
-                    .frame(width: 880, height: 700)
+                    .frame(width: 880, height: height)
                     .background(Theme.panelBackground)
             )
         } else {

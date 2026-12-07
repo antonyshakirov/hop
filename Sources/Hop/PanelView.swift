@@ -104,6 +104,10 @@ struct PanelView: View {
     // "--news" opens the what's-new section directly in a `--window-about`
     // snapshot, so the release-notes design can be reviewed as a picture.
     @State private var settingsSection = Snapshot.settingsSectionForRender
+    // The settings window's own search: the query filters the sidebar's pages.
+    // "--settings-query <text>" fills it in a snapshot, so the filtered sidebar
+    // can be reviewed as a picture.
+    @State private var settingsQuery = Snapshot.settingsQueryForRender
     @State private var editUnit: TimeInterval? // digit group being edited (3600/60/1)
     @State private var pointerOnDigits = false
     @State private var digitFocusRelease: DispatchWorkItem?
@@ -612,13 +616,13 @@ struct PanelView: View {
                         .font(.system(size: 11))
                         .foregroundStyle(Theme.accentGreen)
                     Text(t(.featureNewBadge))
-                        .font(Theme.mono(11, weight: .semibold))
+                        .font(Theme.font(.callout, weight: .semibold))
                         .foregroundStyle(Theme.accentGreen)
                     Text("·").foregroundStyle(Theme.textTertiary)
                     // The version is not translated, so it is a literal rather
                     // than a string table entry.
                     Text("Hop \(card.id)")
-                        .font(Theme.mono(11, weight: .semibold))
+                        .font(Theme.font(.callout, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                     Spacer(minLength: 0)
                 }
@@ -626,10 +630,10 @@ struct PanelView: View {
                     ForEach(card.lines, id: \.self) { line in
                         HStack(alignment: .top, spacing: 6) {
                             Text("•")
-                                .font(Theme.mono(10))
+                                .font(Theme.font(.caption))
                                 .foregroundStyle(Theme.textTertiary)
                             Text(t(line))
-                                .font(Theme.mono(10))
+                                .font(Theme.font(.caption))
                                 .foregroundStyle(Theme.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 0)
@@ -640,7 +644,7 @@ struct PanelView: View {
                 if card.id == "2.4" {
                     HStack(spacing: 8) {
                         Text("\(t(.soundLabel)) · \(t(moduleIsActive("sound") ? .soundEnabled : .soundDisabled))")
-                            .font(Theme.mono(10))
+                            .font(Theme.font(.caption))
                             .foregroundStyle(Theme.textSecondary)
                         Theme.MiniSwitch(isOn: Binding(
                             get: { moduleIsActive("sound") },
@@ -686,7 +690,7 @@ struct PanelView: View {
                         markReleaseSeen(card)
                     } label: {
                         Text(t(.newsGotIt))
-                            .font(Theme.mono(10, weight: .bold))
+                            .font(Theme.font(.caption, weight: .bold))
                             .foregroundStyle(Theme.playFg)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 6)
@@ -737,12 +741,12 @@ struct PanelView: View {
                     .padding(.top, 2)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(t(.donateTitle))
-                        .font(Theme.mono(13, weight: .semibold))
+                        .font(Theme.font(.title, weight: .semibold))
                         .tracking(-0.5)
                         .foregroundStyle(Theme.textPrimary)
                         .padding(.trailing, 22)
                     Text(t(.donateBody))
-                        .font(Theme.mono(11))
+                        .font(Theme.font(.callout))
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack {
@@ -754,7 +758,7 @@ struct PanelView: View {
                             }
                         } label: {
                             Text(t(.donateAction))
-                                .font(Theme.mono(10, weight: .bold))
+                                .font(Theme.font(.caption, weight: .bold))
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 6)
@@ -820,7 +824,7 @@ struct PanelView: View {
     private func filledCardButton(_ title: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(Theme.mono(10, weight: .bold))
+                .font(Theme.font(.caption, weight: .bold))
                 .foregroundStyle(Theme.playFg)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 6)
@@ -948,11 +952,11 @@ struct PanelView: View {
                         .font(.system(size: 11))
                         .foregroundStyle(Theme.accentGreen)
                     Text(t(.featureNewBadge))
-                        .font(Theme.mono(11, weight: .semibold))
+                        .font(Theme.font(.callout, weight: .semibold))
                         .foregroundStyle(Theme.accentGreen)
                     Text("·").foregroundStyle(Theme.textTertiary)
                     Text(t(ann.title))
-                        .font(Theme.mono(11, weight: .semibold))
+                        .font(Theme.font(.callout, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                     Spacer(minLength: 0)
                 }
@@ -987,11 +991,11 @@ struct PanelView: View {
             .frame(height: (panelWidth - 2 * 14 - 2 * 12) / PrompterArt.aspect)
             .clipShape(RoundedRectangle(cornerRadius: 7))
             Text(t(ann.title))
-                .font(Theme.mono(13, weight: .semibold))
+                .font(Theme.font(.title, weight: .semibold))
                 .foregroundStyle(Theme.textPrimary)
                 .padding(.top, 12)
             Text(t(ann.body))
-                .font(Theme.mono(11))
+                .font(Theme.font(.callout))
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 4)
@@ -1028,7 +1032,7 @@ struct PanelView: View {
     private func filledGreenCardButton(_ title: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(Theme.mono(10, weight: .bold))
+                .font(Theme.font(.caption, weight: .bold))
                 .foregroundStyle(Color(white: 0.06))
                 .padding(.horizontal, 16)
                 .padding(.vertical, 6)
@@ -1042,7 +1046,7 @@ struct PanelView: View {
     private func greyCardButton(_ title: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(Theme.mono(10, weight: .bold))
+                .font(Theme.font(.caption, weight: .bold))
                 .foregroundStyle(Theme.textPrimary)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 6)
@@ -1059,7 +1063,7 @@ struct PanelView: View {
     /// to be open.
     @ViewBuilder private func bannerChecklist(_ ann: FeatureAnnouncement) -> some View {
         Text(t(ann.body))
-            .font(Theme.mono(10))
+            .font(Theme.font(.caption))
             .foregroundStyle(Theme.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, 5)
@@ -1072,14 +1076,14 @@ struct PanelView: View {
                         .frame(width: 16)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(moduleTitle(key))
-                            .font(Theme.mono(10))
+                            .font(Theme.font(.caption))
                             .foregroundStyle(Theme.textPrimary)
                             .lineLimit(1)
                         // what a module covers, where the name alone leaves it
                         // open
                         if let detail = moduleDetail(key) {
                             Text(t(detail))
-                                .font(Theme.mono(8.5))
+                                .font(Theme.font(.micro))
                                 .foregroundStyle(Theme.textTertiary)
                                 .lineLimit(1)
                         }
@@ -1095,7 +1099,7 @@ struct PanelView: View {
                 if key == "archive" {
                     HStack(spacing: 8) {
                         Text(t(.archiveMakeDefault))
-                            .font(Theme.mono(9))
+                            .font(Theme.font(.micro))
                             .foregroundStyle(Theme.textTertiary)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 8)
@@ -1110,7 +1114,7 @@ struct PanelView: View {
         .padding(.top, 10)
         if let footnote = ann.footnote {
             Text(t(footnote))
-                .font(Theme.mono(9))
+                .font(Theme.font(.micro))
                 .foregroundStyle(Theme.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 8)
@@ -1129,7 +1133,7 @@ struct PanelView: View {
                 saveModuleChoices(ann)
             } label: {
                 Text(t(.featureSave))
-                    .font(Theme.mono(10, weight: .bold))
+                    .font(Theme.font(.caption, weight: .bold))
                     .foregroundStyle(Theme.playFg)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
@@ -1192,14 +1196,14 @@ struct PanelView: View {
     /// Step 1: the pitch, the price, and the decision.
     @ViewBuilder private func bannerOptIn(_ ann: FeatureAnnouncement) -> some View {
         Text(t(ann.body))
-            .font(Theme.mono(10))
+            .font(Theme.font(.caption))
             .foregroundStyle(Theme.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, 5)
         // Honest cost of saying yes — BEFORE the choice, not after.
         if let note = ann.note {
             Text(t(note))
-                .font(Theme.mono(9))
+                .font(Theme.font(.micro))
                 .foregroundStyle(Theme.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 3)
@@ -1236,7 +1240,7 @@ struct PanelView: View {
                 }
             } label: {
                 Text(t(.featureEnable))
-                    .font(Theme.mono(10, weight: .bold))
+                    .font(Theme.font(.caption, weight: .bold))
                     .foregroundStyle(Theme.playFg)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
@@ -1256,14 +1260,14 @@ struct PanelView: View {
         // Live engine progress while it downloads; silent once installed.
         if let progress = bannerEngineProgress {
             Text(progress)
-                .font(Theme.mono(9))
+                .font(Theme.font(.micro))
                 .foregroundStyle(Theme.textTertiary)
                 .padding(.top, 5)
         }
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(t(.torrentShowWhenEmpty))
-                    .font(Theme.mono(10))
+                    .font(Theme.font(.caption))
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
@@ -1271,7 +1275,7 @@ struct PanelView: View {
             }
             HStack {
                 Text(t(.torrentMakeDefault))
-                    .font(Theme.mono(10))
+                    .font(Theme.font(.caption))
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
@@ -1283,7 +1287,7 @@ struct PanelView: View {
             Spacer(minLength: 0)
             Button { saveAnnouncement(ann) } label: {
                 Text(t(.featureSave))
-                    .font(Theme.mono(10, weight: .bold))
+                    .font(Theme.font(.caption, weight: .bold))
                     .foregroundStyle(Theme.playFg)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
@@ -1333,7 +1337,7 @@ struct PanelView: View {
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.accentYellow)
                 Text(t(.permNoAccess))
-                    .font(Theme.mono(10))
+                    .font(Theme.font(.caption))
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
@@ -1380,7 +1384,7 @@ struct PanelView: View {
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.accentYellow)
                 Text(t(.trackerOverrunBanner))
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
@@ -1392,7 +1396,7 @@ struct PanelView: View {
                     }
                 } label: {
                     Text(t(.trackerOverrunDismiss))
-                        .font(Theme.mono(10, weight: .bold))
+                        .font(Theme.font(.caption, weight: .bold))
                         .foregroundStyle(Theme.textSecondary)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 5)
@@ -1522,7 +1526,7 @@ struct PanelView: View {
                 let modules = model.plugins.panel?.panel.mode == "replace" ? [] : visibleModules(in: id).filter { !pluginModuleIDs.contains($0) }
                 if modules.isEmpty && model.plugins.panel == nil {
                     Text(t(.tabEmptyHint))
-                        .font(Theme.mono(11))
+                        .font(Theme.font(.callout))
                         .foregroundStyle(Theme.textTertiary)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
@@ -2047,7 +2051,10 @@ struct PanelView: View {
         let headerDragging = dragHeaderTab == tab.id
         return VStack(spacing: 8) {
             tabColumnHeader(tab, number: number)
-            columnChips(keys: tab.moduleKeys, columnID: tab.id.uuidString)
+            // Visible-only columns (the Android pattern): a hidden module keeps
+            // its place in the model but takes no slot on screen — it waits in
+            // the catalog tray below, and re-enabling returns it exactly here.
+            columnChips(keys: tabsModel.visibleKeys(inTab: tab.id), columnID: tab.id.uuidString)
         }
         .frame(maxWidth: .infinity, alignment: .top)
         .padding(6)
@@ -2106,7 +2113,7 @@ struct PanelView: View {
                 iconPickerPopover(for: tab.id)
             }
             Text("#\(number)")
-                .font(Theme.mono(11))
+                .font(Theme.font(.callout))
                 .foregroundStyle(Theme.textTertiary)
             Spacer(minLength: 0)
             if number > 1 {
@@ -2148,7 +2155,7 @@ struct PanelView: View {
         let hidden = tabsModel.isHidden(key)
         return HStack(spacing: 4) {
             Text(moduleTitle(key))
-                .font(Theme.mono(11))
+                .font(Theme.font(.callout))
                 .foregroundStyle(hidden ? Theme.textTertiary : Theme.textPrimary)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -2259,7 +2266,7 @@ struct PanelView: View {
 
     private func columnKeys(_ columnID: String) -> [String] {
         guard let uuid = UUID(uuidString: columnID) else { return [] }
-        return tabsModel.tabs.first { $0.id == uuid }?.moduleKeys ?? []
+        return tabsModel.visibleKeys(inTab: uuid)
     }
 
     /// Insert index for `key` dropped at `point` in `columnID`, ignoring `key`
@@ -2294,7 +2301,12 @@ struct PanelView: View {
 
     private func applyChipDrop(key: String, to columnID: String?, at point: CGPoint) {
         guard let columnID, let uuid = UUID(uuidString: columnID) else { return }
-        placeModule(key, onTab: uuid, at: insertIndex(for: key, in: columnID, at: point))
+        // The index the geometry resolves counts only the chips on screen, and
+        // hidden modules hold no screen slot — the model maps it back.
+        mutateTabs {
+            $0.applyDropAtVisibleIndex(module: key, toTab: uuid,
+                                       visibleIndex: insertIndex(for: key, in: columnID, at: point))
+        }
     }
 
     /// The line reads the same `insertIndex` the drop commits, so they agree.
@@ -2398,7 +2410,7 @@ struct PanelView: View {
                 .onTapGesture { confirmDeleteTab = nil } // backdrop-click cancels
             VStack(spacing: 12) {
                 Text(t(.tabDeleteConfirm))
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
@@ -2437,7 +2449,7 @@ struct PanelView: View {
                     .onTapGesture { confirmModuleOff = nil }
                 VStack(spacing: 12) {
                     Text(message)
-                        .font(Theme.mono(11))
+                        .font(Theme.font(.callout))
                         .foregroundStyle(Theme.textSecondary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
@@ -2477,7 +2489,7 @@ struct PanelView: View {
                 .onTapGesture { confirmDeleteShelf = nil }
             VStack(spacing: 12) {
                 Text(t(.appsDeleteConfirm))
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
@@ -2670,7 +2682,7 @@ struct PanelView: View {
                 case .running: cycle.isWork ? Theme.accentGreen : Theme.accentCyan
                 }
                 Text("\(t(cycle.isWork ? .workLabel : .restLabel)) \(cycle.round)/\(cycle.rounds)")
-                    .font(Theme.mono(10, weight: .bold))
+                    .font(Theme.font(.caption, weight: .bold))
                     .foregroundStyle(color)
                     .lineLimit(1)
                     .fixedSize()
@@ -2782,7 +2794,7 @@ struct PanelView: View {
             model.engine.adjust(by: delta)
         } label: {
             Text(label)
-                .font(Theme.mono(11))
+                .font(Theme.font(.callout))
                 .foregroundStyle(Theme.textSecondary)
                 .lineLimit(1)
                 .fixedSize()
@@ -2833,7 +2845,7 @@ struct PanelView: View {
                 Image(systemName: "arrow.uturn.backward")
                     .font(.system(size: 8, weight: .semibold))
                 Text(TimeFormatting.short(stash.remaining))
-                    .font(Theme.mono(10))
+                    .font(Theme.font(.caption))
             }
             .foregroundStyle(Theme.textSecondary)
             .padding(.horizontal, 6)
@@ -2857,7 +2869,7 @@ struct PanelView: View {
                 Image(systemName: "arrow.counterclockwise")
                     .font(.system(size: 9, weight: .semibold))
                 Text("reset")
-                    .font(Theme.mono(9))
+                    .font(Theme.font(.micro))
             }
             .foregroundStyle(Theme.textSecondary)
             .padding(.horizontal, 4)
@@ -3034,7 +3046,7 @@ struct PanelView: View {
                 // keeps the card exactly as tall as the archive one, since an
                 // unclamped label reports a taller line box.
                 Text(t(.convertLabel))
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
                 Spacer()
@@ -3333,7 +3345,7 @@ struct PanelView: View {
 
     /// The tabs model read straight from UserDefaults, usable from `init` before
     /// the @AppStorage wrappers are readable.
-    private static func storedTabsModel() -> PanelTabsModel {
+    static func storedTabsModel() -> PanelTabsModel {
         let defaults = UserDefaults.standard
         let raw = defaults.string(forKey: SettingsKey.panelTabs) ?? ""
         let orderRaw = defaults.string(forKey: "moduleOrder") ?? defaultModuleOrder
@@ -3747,7 +3759,7 @@ struct PanelView: View {
                 .foregroundStyle(Theme.textSecondary)
             // SPEC: docs/spec.md — "Speed test": the row keeps the short word beside its figures.
             Text(t(.speedtestRowLabel))
-                .font(Theme.mono(11))
+                .font(Theme.font(.callout))
                 .foregroundStyle(Theme.textSecondary)
                 .lineLimit(1)
             Spacer()
@@ -3757,7 +3769,7 @@ struct PanelView: View {
                     let down = speed.liveDown.map { speedValueText($0) } ?? "—"
                     let up = speed.liveUp.map { speedValueText($0) } ?? "—"
                     Text("↓ \(down) · ↑ \(up) · \(speed.elapsed)s")
-                        .font(Theme.mono(10))
+                        .font(Theme.font(.caption))
                         .foregroundStyle(Theme.textSecondary)
                         .monospacedDigit()
                         .lineLimit(1)
@@ -3767,7 +3779,7 @@ struct PanelView: View {
                     // stale (30+ min or a different network): barely visible.
                     // RPM sits in the row itself, not in a tooltip
                     Text("\(speedPairText(down: last.down, up: last.up)) · \(last.rpm.map(String.init) ?? "—") RPM")
-                        .font(Theme.mono(10))
+                        .font(Theme.font(.caption))
                         // an old measurement stays readable but clearly "faded"
                         .foregroundStyle(speed.isStale ? Theme.textTertiary.opacity(0.45) : Theme.textPrimary)
                         .lineLimit(1)
@@ -3780,7 +3792,7 @@ struct PanelView: View {
                     }
                 } else if speed.failed {
                     Text(t(.speedtestFail))
-                        .font(Theme.mono(10))
+                        .font(Theme.font(.caption))
                         .foregroundStyle(Theme.textTertiary)
                     speedRefreshIcon
                 } else {
@@ -3965,7 +3977,7 @@ struct PanelView: View {
         VStack(spacing: 14) {
             HStack {
                 Text(t(.convAutoClearLabel))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 Theme.MiniSwitch(isOn: $convAutoClear)
@@ -3975,7 +3987,7 @@ struct PanelView: View {
             // on every conversion — here only where to put the result
             HStack {
                 Text(t(.convDestLabel))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 destChip("downloads", t(.convDestDownloads))
@@ -3987,7 +3999,7 @@ struct PanelView: View {
                         ? Substitutions.isolate(
                             URL(fileURLWithPath: convDestPath).lastPathComponent, or: "…")
                         : "…")
-                        .font(Theme.mono(10))
+                        .font(Theme.font(.caption))
                         .foregroundStyle(convDest == "custom" ? Theme.textPrimary : Theme.textTertiary)
                         .lineLimit(1)
                         .padding(.horizontal, 8)
@@ -4223,7 +4235,8 @@ struct PanelView: View {
 
     private var settingsScreen: some View {
         HStack(alignment: .top, spacing: 0) {
-            SettingsSidebar(lang: lang, selection: $settingsSection)
+            SettingsSidebar(lang: lang, selection: $settingsSection,
+                            query: $settingsQuery)
 
             Rectangle()
                 .fill(Theme.divider)
@@ -4259,6 +4272,8 @@ struct PanelView: View {
             page("arrow.down.circle", t(.updatesLabel)) { updatesSection }
         case .plugins:
             page("puzzlepiece.extension", PluginCopy.text(.title, lang)) { PluginSettingsView(manager: model.plugins, lang: lang) }
+        case .automation:
+            page("terminal", t(.automationTab)) { AutomationSettingsView(lang: lang) }
         case .guide:
             page("book", t(.guideTab)) { guidePage }
         case .about:
@@ -4292,7 +4307,7 @@ struct PanelView: View {
                 .accessibilityIdentifier("sound.settings.menuBarMark")
             Button { model.openSoundWindow?() } label: {
                 Label(t(.soundOpen), systemImage: "slider.horizontal.3")
-                    .font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+                    .font(Theme.font(.body)).foregroundStyle(Theme.textPrimary)
             }.buttonStyle(.plain).hoverDim()
         case "convert": converterSettings
         case "archive": archiveSettings
@@ -4365,7 +4380,7 @@ struct PanelView: View {
                     Image(systemName: "arrow.up.forward")
                         .font(.system(size: 8, weight: .semibold))
                 }
-                .font(Theme.mono(10))
+                .font(Theme.font(.caption))
                 .foregroundStyle(Theme.textTertiary)
                 .contentShape(Rectangle())
             }
@@ -4390,7 +4405,7 @@ struct PanelView: View {
                         .foregroundStyle(Theme.textPrimary)
                     if let subtitle {
                         Text(subtitle)
-                            .font(Theme.mono(10))
+                            .font(Theme.font(.caption))
                             .foregroundStyle(Theme.textTertiary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -4427,7 +4442,7 @@ struct PanelView: View {
             SettingsCard {
             HStack {
                 Text(t(.themeLabel))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 themeIcon("auto", "circle.lefthalf.filled", t(.themeAuto))
@@ -4439,7 +4454,7 @@ struct PanelView: View {
             SettingsRule()
             HStack {
                 Text(t(.language))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 languageDropdown
@@ -4448,7 +4463,7 @@ struct PanelView: View {
 
             HStack {
                 Text(t(.launchAtLogin))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 Theme.MiniSwitch(isOn: $launchAtLogin)
@@ -4474,7 +4489,7 @@ struct PanelView: View {
             // under it the two pickers read as one confusing "theme" block
             HStack {
                 Text(t(.appIconLabel))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 appIconChip(dark: false)
@@ -4484,23 +4499,8 @@ struct PanelView: View {
             SettingsRule()
             switchSetting(t(.menuBarIconOnly), isOn: $menuBarIconOnly)
             SettingsRule()
-            // colour the menu-bar icon's corner badges; off = monochrome, shape
-            // tells the same-corner pairs apart. The title says "indicators"
-            // and names nothing to point at, so the row carries a note like the
-            // dock one does.
-            VStack(alignment: .leading, spacing: 3) {
-                HStack {
-                    Text(t(.coloredIndicators))
-                        .font(Theme.mono(12))
-                        .foregroundStyle(Theme.textPrimary)
-                    Spacer()
-                    Theme.MiniSwitch(isOn: $coloredIndicators)
-                }
-                Text(t(.coloredIndicatorsNote))
-                    .font(Theme.mono(9))
-                    .foregroundStyle(Theme.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            SettingsSwitchRow(t(.coloredIndicators), note: t(.coloredIndicatorsNote),
+                              isOn: $coloredIndicators)
             .disabled(menuBarIconOnly)
             .opacity(menuBarIconOnly ? 0.45 : 1)
 
@@ -4508,17 +4508,30 @@ struct PanelView: View {
             // a Dock icon while one of Hop's own windows is open, so the window
             // can be reached without opening the panel first. OFF keeps Hop out
             // of the Dock entirely, which is why some people run a menu-bar app
-            VStack(alignment: .leading, spacing: 3) {
-                HStack {
-                    Text(t(.windowsInDock))
-                        .font(Theme.mono(12))
+            SettingsSwitchRow(t(.windowsInDock), note: t(.windowsInDockNote),
+                              isOn: $showWindowsInDock)
+
+            SettingsRule()
+            // The first-run wizard, replayable. Nothing is reset by replaying:
+            // the wizard's switches write through the live arrangement, so a
+            // replay reviews and re-tunes what is there — it never wipes it.
+            // Manual QA rides on this too: any onboarding change is one click
+            // away instead of a wiped install.
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 12) {
+                    Text(t(.setupReplayLabel))
+                        .font(Theme.font(.body))
                         .foregroundStyle(Theme.textPrimary)
-                    Spacer()
-                    Theme.MiniSwitch(isOn: $showWindowsInDock)
+                    Spacer(minLength: 12)
+                    Button(t(.setupReplayButton)) {
+                        UserDefaults.standard.set(0, forKey: SettingsKey.onboardingStep)
+                        NotificationCenter.default.post(name: .init("hop.continueOnboarding"), object: nil)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                 }
-                Text(t(.windowsInDockNote))
-                    .font(Theme.mono(9))
-                    .foregroundStyle(Theme.textTertiary)
+                SettingsNote(text: t(.setupReplayNote))
+                    .padding(.trailing, SettingsNoteLayout.controlReserve)
             }
             }
         }
@@ -4530,7 +4543,7 @@ struct PanelView: View {
     private var windowsSettings: some View {
         HStack {
             Text(t(.windowsLayoutLabel))
-                .font(Theme.mono(12))
+                .font(Theme.font(.body))
                 .foregroundStyle(Theme.textPrimary)
             Spacer()
             settingChip(t(.windowsGrid), active: windowsLayout == "grid") { windowsLayout = "grid" }
@@ -4538,15 +4551,16 @@ struct PanelView: View {
         }
     }
 
-    /// The panel layout as one table: a single row of columns — the "inactive"
-    /// storage column first, then a column per space, then the "+" add-tab tile.
-    /// Module chips are dragged between and within columns and into/out of the
-    /// inactive column (that IS the visibility control — no on/off toggles), with
-    /// a live insertion indicator; a column header is dragged to reorder spaces
-    /// (its own vertical indicator); the "+" tile adds one. An airy caption under
-    /// the table explains inactive and the drag affordances. The icon picker opens
-    /// in a popover under each header; the delete confirmation floats over the
-    /// table as a scrim + card (neither reflows the columns).
+    /// The panel layout as one table, on the Android pattern: visible-only
+    /// columns on top — one per space, then the "+" add-tab tile — and the
+    /// categorized catalog tray below. Chips drag between and within columns
+    /// with a live insertion indicator; a column header drags to reorder
+    /// spaces; the power button on a chip sends the module to the tray (it
+    /// keeps its place in the model, so re-enabling returns it exactly here),
+    /// and tapping a tray row's switch places it back — through position
+    /// memory when the module has one. The icon picker opens in a popover
+    /// under each header; the delete confirmations float over the table as a
+    /// scrim + card (neither reflows the columns).
     private var modulesTable: some View {
         HStack(alignment: .top, spacing: 10) {
             ForEach(Array(tabsModel.tabs.enumerated()), id: \.element.id) { index, tab in
@@ -4577,7 +4591,7 @@ struct PanelView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(t(.modulesLabel))
-                    .font(Theme.mono(10, weight: .semibold))
+                    .font(Theme.font(.caption, weight: .semibold))
                     .foregroundStyle(Theme.textTertiary)
                 Spacer()
             }
@@ -4591,7 +4605,7 @@ struct PanelView: View {
                     Image(systemName: "plus")
                         .font(.system(size: 10, weight: .semibold))
                     Text(t(.appsAddShelf))
-                        .font(Theme.mono(10, weight: .semibold))
+                        .font(Theme.font(.caption, weight: .semibold))
                 }
                 .foregroundStyle(Theme.textPrimary)
                 .padding(.horizontal, 12)
@@ -4605,11 +4619,13 @@ struct PanelView: View {
             // Airy caption under the table: what "inactive" means, and that both
             // columns and the chips inside them are draggable.
             Text(t(.modulesTableHint))
-                .font(Theme.mono(10))
+                .font(Theme.font(.caption))
                 .foregroundStyle(Theme.textTertiary)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
+
+            catalogTray
 
             appShelvesSettings
 
@@ -4619,6 +4635,91 @@ struct PanelView: View {
             .padding(.top, 8)
         }
         .onDisappear { resetLayoutDrag() }
+    }
+
+    /// The categorized catalog tray (the Android pattern's lower half): every
+    /// module currently OFF, grouped the way the settings sidebar groups them,
+    /// one tap on the switch to bring it back. On modules never draw here, so
+    /// the tray is the complete answer to "where did it go" — a module is
+    /// either in a column above or in the tray below, never in neither.
+    /// Hidden in the onboarding's layout table: there every module starts on.
+    @ViewBuilder private var catalogTray: some View {
+        if !layoutTableOnly {
+            let groups = trayGroups()
+            if !groups.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(t(.catalogTrayTitle))
+                        .font(Theme.font(.caption, weight: .semibold))
+                        .foregroundStyle(Theme.textTertiary)
+                        .padding(.top, 6)
+                    ModuleCatalogRows(
+                        lang: lang,
+                        groups: groups,
+                        isOn: { _ in false },   // the tray only holds off modules
+                        setOn: { key, on in if on { enableFromTray(key) } },
+                        hotkeyText: { key in
+                            ModuleCatalog.open(key).flatMap { hotkeys.combo(for: $0)?.display }
+                        },
+                        hotkeyClaimed: { key in
+                            ModuleCatalog.open(key).map { hotkeys.combo(for: $0) != nil } ?? false
+                        },
+                        toggleHotkey: { key in
+                            guard let action = ModuleCatalog.open(key) else { return }
+                            if hotkeys.combo(for: action) != nil {
+                                hotkeys.disable(action)
+                            } else {
+                                hotkeys.reset(action)
+                            }
+                        },
+                        preview: { _ in nil },
+                        extraTitle: { key in
+                            AppShelves.shelfID(fromModuleKey: key) != nil ? moduleTitle(key) : nil
+                        },
+                        extraBlurb: { key in
+                            AppShelves.shelfID(fromModuleKey: key) != nil ? t(.purposeApps) : nil
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    /// The tray's groups: the settings grouping, minus every module that is
+    /// on — a group with nothing off collapses, and the whole tray hides
+    /// when everything is on (nothing to add back).
+    private func trayGroups() -> [(id: String, title: String, modules: [String])] {
+        var groups = ModuleCatalog.settingsGroups(in: Self.storedModuleOrder()).compactMap {
+            group -> (id: String, title: String, modules: [String])? in
+            let off = group.modules.filter { !moduleIsActive($0) }
+            guard !off.isEmpty else { return nil }
+            return (id: group.id, title: SettingsSidebar.groupTitle(group.id, lang: lang), modules: off)
+        }
+        // Shelves are their own row type: not catalog modules, but they hide
+        // the same way, and a hidden shelf must be findable somewhere.
+        let hiddenShelves = tabsModel.tabs.flatMap(\.moduleKeys).filter {
+            AppShelves.shelfID(fromModuleKey: $0) != nil && tabsModel.isHidden($0)
+        }
+        if !hiddenShelves.isEmpty {
+            groups.append((id: "shelves", title: t(.appsLabel), modules: hiddenShelves))
+        }
+        return groups
+    }
+
+    /// Tap-to-add from the tray: a hidden module simply turns back on in the
+    /// place it never left; one that is off the spaces entirely goes through
+    /// position memory first, the end of the first space as the fallback.
+    private func enableFromTray(_ key: String) {
+        if tabsModel.tabID(containing: key) != nil {
+            setModuleHidden(key, false)
+        } else {
+            mutateTabs {
+                $0.placeRestoringMemory(module: key)
+                $0.setHidden(key, hidden: false)
+            }
+            HotkeyManager.shared.refreshModuleHotkeys()
+            ModuleActivation.announceChange()
+            askForTheScreenIfNeeded([key])
+        }
     }
 
     private func resetLayoutDrag() {
@@ -4638,7 +4739,7 @@ struct PanelView: View {
         VStack(spacing: 14) {
             HStack {
                 Text(t(.menuBarCountdown))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 Theme.MiniSwitch(isOn: $showCountdown)
@@ -4646,7 +4747,7 @@ struct PanelView: View {
 
             HStack {
                 Text(t(.onFinish))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 ForEach(AlertMode.allCases) { mode in
@@ -4656,7 +4757,7 @@ struct PanelView: View {
 
             HStack {
                 Text(t(.pauseMediaLabel))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                     .help(t(.pauseMediaHint))
                 Spacer()
@@ -4665,7 +4766,7 @@ struct PanelView: View {
 
             HStack {
                 Text(t(.timerStyle))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 styleChip(t(.styleCompact), compact: true)
@@ -4674,7 +4775,7 @@ struct PanelView: View {
 
             HStack {
                 Text(t(.displayStyleLabel))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 displayStyleCard("dots", t(.styleDots))
@@ -4683,7 +4784,7 @@ struct PanelView: View {
             }
             HStack {
                 Text(t(.digitsSizeLabel))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 // chips sized like the "timer size" ones — paired settings stay uniform
@@ -4732,27 +4833,21 @@ struct PanelView: View {
         VStack(spacing: 14) {
             HStack {
                 Text(t(.clipVisibleRows))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 NumericField(value: $vpnVisibleRows, range: 1...10)
             }
             switchSetting(t(.settingsVpnMark), isOn: $vpnMenuBarMark)
             switchSetting(t(.settingsVpnHoldOff), isOn: $vpnHoldOff)
-            Text(t(.settingsVpnHoldOffNote))
-                .font(Theme.mono(8))
-                .foregroundStyle(Theme.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
+            SettingsNote(text: t(.settingsVpnHoldOffNote))
         }
     }
 
     private var networkSettings: some View {
         VStack(spacing: 14) {
             switchSetting(t(.settingsNetworkAsk), isOn: $networkAsk)
-            Text(t(.settingsNetworkAskNote))
-                .font(Theme.mono(8))
-                .foregroundStyle(Theme.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
+            SettingsNote(text: t(.settingsNetworkAskNote))
         }
         .onChange(of: networkAsk) { _, _ in model.networkFilter.syncAsking() }
     }
@@ -4791,7 +4886,7 @@ struct PanelView: View {
             shotFolderRow
             shotFormatRow
             HStack {
-                Text(t(.shotDelayLabel)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+                Text(t(.shotDelayLabel)).font(Theme.font(.body)).foregroundStyle(Theme.textPrimary)
                 Spacer()
                 Picker("", selection: $shotDelay) {
                     Text(t(.shotDelayOff)).tag(0)
@@ -4803,17 +4898,17 @@ struct PanelView: View {
                 .frame(width: 90)
             }
             HStack {
-                Text(t(.shotPointerLabel)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+                Text(t(.shotPointerLabel)).font(Theme.font(.body)).foregroundStyle(Theme.textPrimary)
                 Spacer()
                 Theme.MiniSwitch(isOn: $shotPointer)
             }
             HStack {
-                Text(t(.shotOneWindow)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+                Text(t(.shotOneWindow)).font(Theme.font(.body)).foregroundStyle(Theme.textPrimary)
                 Spacer()
                 Theme.MiniSwitch(isOn: $shotOneWindow)
             }
             HStack {
-                Text(t(.shotSharedColour)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+                Text(t(.shotSharedColour)).font(Theme.font(.body)).foregroundStyle(Theme.textPrimary)
                 Spacer()
                 Theme.MiniSwitch(isOn: $shotSharedColour)
             }
@@ -4824,7 +4919,7 @@ struct PanelView: View {
     private var annotateSettings: some View {
         VStack(spacing: 14) {
             HStack {
-                Text(t(.annotateDrawMode)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+                Text(t(.annotateDrawMode)).font(Theme.font(.body)).foregroundStyle(Theme.textPrimary)
                 Spacer()
                 Theme.MiniSwitch(isOn: $annotateStartsDrawing)
             }
@@ -4838,11 +4933,11 @@ struct PanelView: View {
     @ViewBuilder
     private var holdDrawRows: some View {
         HStack(spacing: 6) {
-            Text(t(.holdDrawLabel)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+            Text(t(.holdDrawLabel)).font(Theme.font(.body)).foregroundStyle(Theme.textPrimary)
             Spacer()
             if holdChordRefused {
                 Text(t(.hkTaken))
-                    .font(Theme.mono(8))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.accentRed)
                     .lineLimit(1)
             }
@@ -4856,7 +4951,7 @@ struct PanelView: View {
 
         if holdDrawOn {
             HStack {
-                Text(t(.holdDrawColour)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+                Text(t(.holdDrawColour)).font(Theme.font(.body)).foregroundStyle(Theme.textPrimary)
                 Spacer()
                 Button { showingHoldColour.toggle() } label: {
                     Circle()
@@ -4871,11 +4966,11 @@ struct PanelView: View {
                 }
             }
             HStack {
-                Text(t(.mkWidth)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+                Text(t(.mkWidth)).font(Theme.font(.body)).foregroundStyle(Theme.textPrimary)
                 Spacer()
                 Button { showingHoldWidth.toggle() } label: {
                     Text("\(Int(holdInk.width.rounded()))")
-                        .font(Theme.mono(11, weight: .semibold))
+                        .font(Theme.font(.callout, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                         .frame(minWidth: 32)
                         .padding(.horizontal, 8)
@@ -4892,7 +4987,7 @@ struct PanelView: View {
             if !AXIsProcessTrusted() || model.holdDraw?.tapFailed == true {
                 HStack(spacing: 6) {
                     Text(t(.permNoAccess))
-                        .font(Theme.mono(10))
+                        .font(Theme.font(.caption))
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 8)
@@ -4976,13 +5071,13 @@ struct PanelView: View {
 
     private var shotFolderRow: some View {
         HStack {
-            Text(t(.shotFolderLabel)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+            Text(t(.shotFolderLabel)).font(Theme.font(.body)).foregroundStyle(Theme.textPrimary)
             Spacer()
             Button(Substitutions.isolate(MarkupExport.folder().lastPathComponent, or: "…")) {
                 pickShotFolder()
             }
                 .buttonStyle(.plain)
-                .font(Theme.mono(11))
+                .font(Theme.font(.callout))
                 .foregroundStyle(Theme.textSecondary)
                 .id(shotFolder)
         }
@@ -4990,7 +5085,7 @@ struct PanelView: View {
 
     private var shotFormatRow: some View {
         HStack {
-            Text(t(.shotFormatLabel)).font(Theme.mono(12)).foregroundStyle(Theme.textPrimary)
+            Text(t(.shotFormatLabel)).font(Theme.font(.body)).foregroundStyle(Theme.textPrimary)
             Spacer()
             Picker("", selection: $shotFormat) {
                 Text("png").tag("png")
@@ -5010,14 +5105,14 @@ struct PanelView: View {
         VStack(spacing: 14) {
             HStack {
                 Text(t(.colorLimit))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 NumericField(value: $colorMax, range: 3...100)
             }
             HStack {
                 Text(t(.clipVisibleRows))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 NumericField(value: $colorVisibleRows, range: 1...10)
@@ -5032,7 +5127,7 @@ struct PanelView: View {
         VStack(spacing: 14) {
             HStack {
                 Text(t(.torrentFolderLabel))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 settingChip(t(.convDestDownloads), active: torrentDownloadDir.isEmpty) {
@@ -5045,7 +5140,7 @@ struct PanelView: View {
                         ? "…"
                         : Substitutions.isolate(
                             URL(fileURLWithPath: torrentDownloadDir).lastPathComponent, or: "…"))
-                        .font(Theme.mono(10))
+                        .font(Theme.font(.caption))
                         .foregroundStyle(torrentDownloadDir.isEmpty ? Theme.textTertiary : Theme.textPrimary)
                         .lineLimit(1)
                         .padding(.horizontal, 8)
@@ -5067,7 +5162,7 @@ struct PanelView: View {
 
             HStack {
                 Text(t(.torrentStopRatio))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 Theme.MiniSwitch(isOn: $torrentStopAtRatio1)
@@ -5077,7 +5172,7 @@ struct PanelView: View {
             // toggle only changes how both fields display/accept it (RateLimit).
             HStack {
                 Text(t(.torrentRateLabel))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 Image(systemName: "arrow.down")
@@ -5105,13 +5200,13 @@ struct PanelView: View {
             HStack {
                 Spacer(minLength: 0)
                 Text(t(.torrentRateHint))
-                    .font(Theme.mono(9))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
             }
 
             HStack {
                 Text(t(.torrentShowWhenEmpty))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 Theme.MiniSwitch(isOn: $torrentShowWhenEmpty)
@@ -5158,7 +5253,7 @@ struct PanelView: View {
     private func settingsSectionHeader(_ title: String) -> some View {
         HStack {
             Text(title)
-                .font(Theme.mono(13, weight: .semibold))
+                .font(Theme.font(.title, weight: .semibold))
                 .foregroundStyle(Theme.textPrimary)
             Spacer()
         }
@@ -5166,21 +5261,19 @@ struct PanelView: View {
 
     private var awakeSettings: some View {
         VStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 12) {
                     Text(t(.awakeKeepDisplay))
-                        .font(Theme.mono(12))
+                        .font(Theme.font(.body))
                         .foregroundStyle(Theme.textPrimary)
-                    Spacer()
+                    Spacer(minLength: 12)
                     Theme.MiniSwitch(isOn: $awakeKeepDisplay)
                         .onChange(of: awakeKeepDisplay) { _, _ in
                             model.keepAwake.refreshForSettingsChange()
                         }
                 }
-                Text(t(.awakeKeepDisplayNote))
-                    .font(Theme.mono(8))
-                    .foregroundStyle(Theme.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
+                SettingsNote(text: t(.awakeKeepDisplayNote))
+                    .padding(.trailing, SettingsNoteLayout.controlReserve)
             }
 
         }
@@ -5188,21 +5281,19 @@ struct PanelView: View {
 
     private var clipboardSettings: some View {
         VStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 12) {
                     Text(t(.clipboardLimit))
-                        .font(Theme.mono(12))
+                        .font(Theme.font(.body))
                         .foregroundStyle(Theme.textPrimary)
-                    Spacer()
+                    Spacer(minLength: 12)
                     NumericField(value: $clipboardMax, range: 5...300)
                 }
-                Text(t(.clipboardLimitNote))
-                    .font(Theme.mono(8))
-                    .foregroundStyle(Theme.textTertiary)
+                SettingsNote(text: t(.clipboardLimitNote))
             }
             HStack {
                 Text(t(.clipVisibleRows))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 NumericField(value: $clipboardVisibleRows, range: 1...10)
@@ -5212,7 +5303,7 @@ struct PanelView: View {
             if clipboardToFile {
                 HStack {
                     Text(t(.settingsClipToFileFormat))
-                        .font(Theme.mono(12))
+                        .font(Theme.font(.body))
                         .foregroundStyle(Theme.textPrimary)
                     Spacer()
                     // Extensions as their own labels — the converter's chips do
@@ -5223,13 +5314,12 @@ struct PanelView: View {
                         }
                     }
                 }
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 6) {
                     switchSetting(t(.settingsClipToFileAsk), isOn: $clipboardToFileAsk)
                     // Where an unasked save lands, said out loud: without this the
                     // switch reads as "choose a place" versus "choose nothing".
-                    Text(t(.settingsClipToFileNote))
-                        .font(Theme.mono(8))
-                        .foregroundStyle(Theme.textTertiary)
+                    SettingsNote(text: t(.settingsClipToFileNote))
+                        .padding(.trailing, SettingsNoteLayout.controlReserve)
                 }
             }
         }
@@ -5279,7 +5369,7 @@ struct PanelView: View {
     private var firstWeekdaySetting: some View {
         HStack {
             Text(t(.settingsFirstWeekday))
-                .font(Theme.mono(12))
+                .font(Theme.font(.body))
                 .foregroundStyle(Theme.textPrimary)
             Spacer()
             Menu {
@@ -5291,7 +5381,7 @@ struct PanelView: View {
                 Text(firstWeekday == .auto
                      ? "\(t(.settingsAuto)) · \(FirstWeekday.name(for: FirstWeekday.auto.weekdayNumber))"
                      : firstWeekday.label)
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
             }
@@ -5305,7 +5395,7 @@ struct PanelView: View {
     private func switchSetting(_ title: String, isOn: Binding<Bool>) -> some View {
         HStack {
             Text(title)
-                .font(Theme.mono(12))
+                .font(Theme.font(.body))
                 .foregroundStyle(Theme.textPrimary)
             Spacer()
             Theme.MiniSwitch(isOn: isOn)
@@ -5322,7 +5412,7 @@ struct PanelView: View {
     private func visibleRowsSetting(stored: Binding<Int>) -> some View {
         HStack {
             Text(t(.visibleRowsLabel))
-                .font(Theme.mono(12))
+                .font(Theme.font(.body))
                 .foregroundStyle(Theme.textPrimary)
             Spacer()
             VisibleRowsField(stored: stored)
@@ -5386,7 +5476,7 @@ struct PanelView: View {
             hotkeys.reset(actions)
         } label: {
             Text(t(.resetDefaults))
-                .font(Theme.mono(10))
+                .font(Theme.font(.caption))
                 .foregroundStyle(changed ? Theme.textSecondary : Theme.textTertiary)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
@@ -5504,7 +5594,7 @@ struct PanelView: View {
     private func hotkeyRow(_ action: ModuleAction, label: String) -> some View {
         HStack {
             Text(label)
-                .font(Theme.mono(12))
+                .font(Theme.font(.body))
                 .foregroundStyle(Theme.textPrimary)
             Spacer()
             hotkeyRecorder(action, comboLast: true)
@@ -5568,7 +5658,7 @@ struct PanelView: View {
     private func comboChip(_ text: String, recording: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(text)
-                .font(Theme.mono(11, weight: .semibold))
+                .font(Theme.font(.callout, weight: .semibold))
                 .foregroundStyle(recording ? Theme.editing : Theme.textPrimary)
                 .frame(minWidth: 64)
                 .padding(.horizontal, 8)
@@ -5599,7 +5689,7 @@ struct PanelView: View {
     private func hotkeyClash(_ action: ModuleAction) -> some View {
         if hotkeys.conflicts.contains(action) {
             Text(t(.hkTaken))
-                .font(Theme.mono(8))
+                .font(Theme.font(.micro))
                 .foregroundStyle(Theme.accentRed)
                 .lineLimit(1)
         }
@@ -5632,18 +5722,16 @@ struct PanelView: View {
     }
 
     private var soundsSettings: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 12) {
                 Text(t(.muteAllLabel))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
-                Spacer()
+                Spacer(minLength: 12)
                 Theme.MiniSwitch(isOn: $appSoundsOn)
             }
-            Text(t(.muteAllNote))
-                .font(Theme.mono(8))
-                .foregroundStyle(Theme.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
+            SettingsNote(text: t(.muteAllNote))
+                .padding(.trailing, SettingsNoteLayout.controlReserve)
         }
     }
 
@@ -5653,7 +5741,7 @@ struct PanelView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text(t(.presetsLabel))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 Theme.MiniSwitch(isOn: $showPresetsRow)
@@ -5686,7 +5774,7 @@ struct PanelView: View {
                     } label: {
                         HStack(spacing: 4) {
                             Text("\(minutes)")
-                                .font(Theme.mono(11, weight: .semibold))
+                                .font(Theme.font(.callout, weight: .semibold))
                                 .foregroundStyle(Theme.textSecondary)
                                 .lineLimit(1)
                                 .fixedSize()
@@ -5711,22 +5799,22 @@ struct PanelView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text(t(.cycleTemplatesLabel))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 Theme.MiniSwitch(isOn: $showCyclesRow)
             }
             HStack(spacing: 6) {
                 Text(t(.workLabel))
-                    .font(Theme.mono(9))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
                 NumericField(value: $newCycleWork, range: 1...180)
                 Text(t(.restLabel))
-                    .font(Theme.mono(9))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
                 NumericField(value: $newCycleRest, range: 0...60)
                 Text("×")
-                    .font(Theme.mono(9))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
                 NumericField(value: $newCycleRounds, range: 1...12)
                 Button {
@@ -5753,7 +5841,7 @@ struct PanelView: View {
                     } label: {
                         HStack(spacing: 4) {
                             Text("\(template.work)/\(template.rest)×\(template.rounds)")
-                                .font(Theme.mono(11, weight: .semibold))
+                                .font(Theme.font(.callout, weight: .semibold))
                                 .foregroundStyle(Theme.textSecondary)
                                 .lineLimit(1)
                                 .fixedSize()
@@ -5820,7 +5908,7 @@ struct PanelView: View {
         SettingsCard(spacing: 12) {
             HStack {
                 Text(t(.autoUpdateLabel))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 Theme.MiniSwitch(isOn: $autoUpdateOn)
@@ -5831,7 +5919,7 @@ struct PanelView: View {
                     Task { await model.updater.check(manual: true) }
                 } label: {
                     Text(t(.checkUpdates))
-                        .font(Theme.mono(10))
+                        .font(Theme.font(.caption))
                         .foregroundStyle(Theme.textSecondary)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
@@ -5842,11 +5930,11 @@ struct PanelView: View {
                 .help(t(.checkUpdates))
                 .hoverHighlight(5)
                 Text("\(t(.versionLabel)) \(model.updater.currentVersion)")
-                    .font(Theme.mono(10))
+                    .font(Theme.font(.caption))
                     .foregroundStyle(Theme.textSecondary)
                 Spacer()
                 Text(updateStatusText).help(updateStatusText)
-                    .font(Theme.mono(9))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
                     .lineLimit(1)
             }
@@ -5880,21 +5968,21 @@ struct PanelView: View {
 
             HStack {
                 Text(t(.monitorColorLabel))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 Theme.MiniSwitch(isOn: $monitorColorful)
             }
             HStack {
                 Text(t(.monitorDetailedLabel))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 Theme.MiniSwitch(isOn: $monitorDetailed)
             }
             HStack {
                 Text(t(.monitorWindowLabel))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 // one hour is the ceiling: the buffer holds 61 minutes, memory cost is trivial
@@ -5913,7 +6001,7 @@ struct PanelView: View {
             }
             HStack {
                 Text(t(.redAlertLabel))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 Theme.MiniSwitch(isOn: $menuBarRedAlert)
@@ -5922,7 +6010,7 @@ struct PanelView: View {
                 // opt-in: macOS already shows the charge and warns about it
                 HStack {
                     Text(t(.redAlertBatteryLabel))
-                        .font(Theme.mono(12))
+                        .font(Theme.font(.body))
                         .foregroundStyle(Theme.textSecondary)
                     Spacer()
                     Theme.MiniSwitch(isOn: $menuBarRedAlertBattery)
@@ -5932,7 +6020,7 @@ struct PanelView: View {
 
             HStack {
                 Text(t(.tempUnitLabel))
-                    .font(Theme.mono(12))
+                    .font(Theme.font(.body))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 unitChip("auto", label: t(.languageAuto))
@@ -5942,41 +6030,33 @@ struct PanelView: View {
 
             // free input, digits only; red is always stricter than yellow
             HStack {
-                Text(t(.thGeneralNote))
-                    .font(Theme.mono(9))
-                    .foregroundStyle(Theme.textTertiary)
+                SettingsNote(text: t(.thGeneralNote))
                 Spacer()
             }
             .padding(.top, 2)
             ThresholdRow(label: t(.thLoad), yellow: $loadYellow, red: $loadRed, maxValue: 100)
             ThresholdRow(label: t(.thGpu), yellow: $gpuYellow, red: $gpuRed, maxValue: 100)
             ThresholdRow(label: t(.thDisk), yellow: $diskYellow, red: $diskRed, maxValue: 100)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 6) {
                 // battery is inverted: lower = worse, hence red < yellow
                 ThresholdRow(label: t(.thBatt), yellow: $battYellow, red: $battRed,
                              maxValue: 100, inverted: true)
-                Text(t(.thBattNote))
-                    .font(Theme.mono(8))
-                    .foregroundStyle(Theme.textTertiary)
+                SettingsNote(text: t(.thBattNote))
             }
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 6) {
                 // memory is the one row with TWO signals: macOS's pressure
                 // verdict always applies, and this threshold catches what that
                 // verdict is blind to — memory quietly parked on disk
                 ThresholdRow(label: t(.thSwap), yellow: $swapYellow, red: $swapRed,
                              maxValue: 100)
-                Text(t(.memPressureNote))
-                    .font(Theme.mono(8))
-                    .foregroundStyle(Theme.textTertiary)
+                SettingsNote(text: t(.memPressureNote))
             }
 
             // temperature has no threshold row on purpose: its color comes from
             // macOS's own verdict, and the caption says so
             HStack {
-                Text(t(.thermalNote))
-                    .font(Theme.mono(9))
-                    .foregroundStyle(Theme.textTertiary)
+                SettingsNote(text: t(.thermalNote))
                 Spacer()
             }
 
@@ -5995,7 +6075,7 @@ struct PanelView: View {
                     swapRed = Thresholds.swapRedDefault
                 } label: {
                     Text(t(.resetThresholds))
-                        .font(Theme.mono(10))
+                        .font(Theme.font(.caption))
                         .foregroundStyle(Theme.textSecondary)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
@@ -6015,24 +6095,89 @@ struct PanelView: View {
     // MARK: - About
 
     /// SPEC: docs/spec.md — "The handbook page (settings window)".
+    @State private var guideQuery = ""
+
+    /// A section shows while the query is empty or matches its title or body,
+    /// case- and diacritic-insensitively — the handbook exists in many
+    /// languages and a search that demands exact accents is a search that fails.
+    private func guideShows(_ body: String, title: String?) -> Bool {
+        let query = guideQuery.trimmingCharacters(in: .whitespaces)
+        guard !query.isEmpty else { return true }
+        if body.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil { return true }
+        if let title, title.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil { return true }
+        return false
+    }
+
+    /// How many sections the query keeps, for the empty state.
+    private var guideMatches: Int {
+        var count = 0
+        if guideShows(t(.docGeneral), title: nil) { count += 1 }
+        for entry in ModuleCatalog.modules {
+            let how = ModulePresentation.howKeys(entry.id)
+            if !how.isEmpty, guideShows(how.map { t($0) }.joined(separator: "\n\n"), title: moduleTitle(entry.id)) { count += 1 }
+        }
+        if guideShows(t(.docAppsFull), title: t(.appsLabel)) { count += 1 }
+        return count
+    }
+
     private var guidePage: some View {
         VStack(alignment: .leading, spacing: 22) {
-            DocView(text: t(.docGeneral))
+            // The handbook is a wall of text by design — every module's full
+            // instructions — so it is unfindable without a query. The field
+            // filters sections rather than lines: a section either answers
+            // the query whole or steps out of the way.
+            HStack(spacing: 7) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.textTertiary)
+                TextField(t(.guideSearchPlaceholder), text: $guideQuery)
+                    .textFieldStyle(.plain)
+                    .font(Theme.font(.body))
+                    .foregroundStyle(Theme.textPrimary)
+                if !guideQuery.isEmpty {
+                    Button {
+                        guideQuery = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Theme.textTertiary)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(Theme.fieldBg, in: RoundedRectangle(cornerRadius: 8))
+
+            if !guideQuery.isEmpty && guideMatches == 0 {
+                Text(t(.guideSearchEmpty))
+                    .font(Theme.font(.callout))
+                    .foregroundStyle(Theme.textTertiary)
+            }
+
+            if guideShows(t(.docGeneral), title: nil) {
+                DocView(text: t(.docGeneral))
+            }
             ForEach(ModuleCatalog.modules, id: \.id) { entry in
                 let how = ModulePresentation.howKeys(entry.id)
                 if !how.isEmpty {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Rectangle().fill(Theme.divider).frame(height: 1)
-                        settingsSectionHeader(moduleTitle(entry.id))
-                        DocView(text: how.map { t($0) }.joined(separator: "\n\n"))
-                            .padding(.top, 2)
+                    let body = how.map { t($0) }.joined(separator: "\n\n")
+                    if guideShows(body, title: moduleTitle(entry.id)) {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Rectangle().fill(Theme.divider).frame(height: 1)
+                            settingsSectionHeader(moduleTitle(entry.id))
+                            DocView(text: body)
+                                .padding(.top, 2)
+                        }
                     }
                 }
             }
+            if guideShows(t(.docAppsFull), title: t(.appsLabel)) {
             VStack(alignment: .leading, spacing: 12) {
                 Rectangle().fill(Theme.divider).frame(height: 1)
                 settingsSectionHeader(t(.appsLabel))
                 DocView(text: t(.docAppsFull))
+            }
             }
             Link(destination: URL(string: guideURL())!) {
                 HStack(spacing: 5) {
@@ -6040,7 +6185,7 @@ struct PanelView: View {
                     Image(systemName: "arrow.up.forward")
                         .font(.system(size: 8, weight: .semibold))
                 }
-                .font(Theme.mono(10))
+                .font(Theme.font(.caption))
                 .foregroundStyle(Theme.textTertiary)
                 .contentShape(Rectangle())
             }
@@ -6071,7 +6216,7 @@ struct PanelView: View {
     private var supportCard: some View {
         SettingsCard(spacing: 6) {
             Text(t(.aboutSupport))
-                .font(Theme.mono(12, weight: .semibold))
+                .font(Theme.font(.body, weight: .semibold))
                 .foregroundStyle(Theme.textPrimary)
             HStack(spacing: 6) {
                 FooterLink(url: "mailto:support@hop.tools", label: "support@hop.tools")
@@ -6079,7 +6224,7 @@ struct PanelView: View {
                     .foregroundStyle(Theme.textSecondary)
                 FooterLink(url: "https://t.me/HopSupportBot", label: "telegram-\(t(.supportBotWord))")
             }
-            .font(Theme.mono(11))
+            .font(Theme.font(.callout))
         }
     }
 
@@ -6089,7 +6234,7 @@ struct PanelView: View {
         if !social.isEmpty {
             SettingsCard(spacing: 8) {
                 Text(t(.aboutSocial))
-                    .font(Theme.mono(12, weight: .semibold))
+                    .font(Theme.font(.body, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                 HStack(spacing: 18) {
                     ForEach(social, id: \.url) { link in
@@ -6098,7 +6243,7 @@ struct PanelView: View {
                                 HStack(spacing: 7) {
                                     SocialGlyph(label: link.label)
                                     Text(link.label)
-                                        .font(Theme.mono(11))
+                                        .font(Theme.font(.callout))
                                         .foregroundStyle(Theme.textSecondary)
                                 }
                                 .contentShape(Rectangle())
@@ -6133,7 +6278,7 @@ struct PanelView: View {
                 FooterLink(url: productPageURL, label: t(.aboutProductPage))
             }
         }
-        .font(Theme.mono(11))
+        .font(Theme.font(.callout))
     }
 
     /// The donation card, FIRST on the general page so the module list cannot
@@ -6160,7 +6305,7 @@ struct PanelView: View {
                             .font(.system(size: 11))
                             .foregroundStyle(Theme.iconHealth)
                         Text(t(.donateTitle))
-                            .font(Theme.mono(13, weight: .semibold))
+                            .font(Theme.font(.title, weight: .semibold))
                             // Slight negative tracking: the semibold mono
                             // space reads wide at 13pt, so the word gap in
                             // titles like "support hop" looked like more
@@ -6171,7 +6316,7 @@ struct PanelView: View {
                             .foregroundStyle(Theme.textPrimary)
                     }
                     Text(t(.donateBody))
-                        .font(Theme.mono(11))
+                        .font(Theme.font(.callout))
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -6196,7 +6341,7 @@ struct PanelView: View {
     private func bigToggleChip(_ label: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label)
-                .font(Theme.mono(10))
+                .font(Theme.font(.caption))
                 .foregroundStyle(active ? Theme.textPrimary : Theme.textTertiary)
                 .padding(.horizontal, 9)
                 .frame(height: 28)
@@ -6220,7 +6365,7 @@ struct PanelView: View {
             timerCompact = compact
         } label: {
             Text(label)
-                .font(Theme.mono(10))
+                .font(Theme.font(.caption))
                 .foregroundStyle(active ? Theme.textPrimary : Theme.textTertiary)
                 .padding(.horizontal, 9)
                 .frame(height: 28)

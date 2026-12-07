@@ -51,7 +51,7 @@ struct UninstallView: View {
                     .font(.system(size: 11))
                     .foregroundStyle(targeted ? Theme.editing : Theme.textSecondary)
                 Text(L10n.t(label, lang))
-                    .font(Theme.mono(10))
+                    .font(Theme.font(.caption))
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
