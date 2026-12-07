@@ -8,7 +8,7 @@ final class ToolManifestTests: XCTestCase {
         XCTAssertEqual(ToolCapability.timerRead.rawValue, "timer.read")
         XCTAssertEqual(ToolCapability.timerControl.rawValue, "timer.control")
         XCTAssertEqual(ToolCapability.systemRead.rawValue, "system.read")
-        XCTAssertEqual(Set(ToolCapability.allCases).count, 13)
+        XCTAssertEqual(Set(ToolCapability.allCases).count, 14)
     }
 
     func testValidManifestRoundTripsThroughCodable() throws {
