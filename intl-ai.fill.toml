@@ -1,0 +1,26 @@
+# intl-ai fill config — the standalone counterpart of intl-ai.toml.
+#
+# `intl-ai.toml` stays comment-only on purpose: `intl-ai check` needs no
+# provider, while `fill` does, and provider credentials must never live in
+# the repo. This file is what `scripts/translate.sh` passes to
+# `intl-ai fill`; the provider block reads three env vars, so any
+# OpenAI-compatible endpoint works — a local bifrost gateway, OpenRouter,
+# a provider directly. See .env.example for the variables and
+# docs/automation.md for the workflow.
+#
+# en.json is the source of truth and ru.json is maintained by hand, so
+# fill only ever writes the twenty locales nobody maintains.
+version = 1
+locale_dir = "Sources/Hop/locales"
+source = "en"
+targets = ["ar", "de", "es", "fa", "fr", "he", "hi", "id", "it", "ja", "ko",
+           "nl", "pl", "pt", "sr", "th", "tr", "ur", "vi", "zh"]
+
+[provider]
+kind = "http"
+model = "${env:INTL_AI_MODEL}"
+api_key = "${env:INTL_AI_API_KEY}"
+base_url = "${env:INTL_AI_BASE_URL}"
+
+[check]
+fail_on = ["missing", "stale", "invalid"]

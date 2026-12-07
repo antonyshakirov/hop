@@ -8,3 +8,9 @@
 # Provider configuration lives outside the repo (API keys): see
 # docs/automation.md and intl-ai's own docs. `scripts/translate.sh` is the
 # entry point; it validates the English source before anything translates.
+#
+# This file stays comment-only: `intl-ai check` needs no provider, and a
+# provider block here would make every check run demand credentials.
+# `intl-ai fill` reads intl-ai.fill.toml instead, whose provider block is
+# env-interpolated (INTL_AI_MODEL / INTL_AI_API_KEY / INTL_AI_BASE_URL —
+# see .env.example).

@@ -10,3 +10,4 @@ dist/
 *.png
 !assets/icon/*.png
 assets/Doc*.icns
+.intl-ai/

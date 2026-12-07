@@ -45,6 +45,18 @@ python3 -B scripts/build-budget.py swift build  # dev build
 
 Spec: [docs/spec.md](docs/spec.md)
 
+### Locales
+
+`en.json` is the source of truth and `ru.json` is maintained by hand;
+the other twenty locales are machine-filled. `./scripts/translate.sh`
+slop-checks the English source, then runs `intl-ai fill` against any
+OpenAI-compatible endpoint and reformats the files back to the repo's
+canonical style. Provider credentials stay out of the repo: copy
+`.env.example` to `.env` (git-ignored) and set `INTL_AI_BASE_URL`,
+`INTL_AI_API_KEY` and `INTL_AI_MODEL` — a local gateway such as bifrost
+or OpenRouter both work. `intl-ai` itself installs via
+`brew install sigilco/tap-intl-ai/intl-ai`.
+
 ## Release process
 
 Development happens in the `dev` branch — all iterations, experiments and
