@@ -26,8 +26,10 @@ public enum ToolProviderCatalog {
         public func build(_ manifest: ToolManifest) throws -> any ToolProvider { try make(manifest) }
     }
 
-    /// Every provider the sidecar knows how to build. Empty until Unit 4 lands.
-    public static let entries: [Entry] = []
+    /// Every provider the sidecar knows how to build.
+    public static let entries: [Entry] = [
+        Entry(entry: "image-converter", make: { _ in ToolImageConverter() }),
+    ]
 
     /// Resolves one manifest to a provider, or explains why it cannot be run.
     public static func resolve(_ manifest: ToolManifest) -> Resolution {
