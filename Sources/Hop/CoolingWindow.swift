@@ -7,6 +7,7 @@ final class CoolingWindow: NSWindow, NSWindowDelegate {
     static let contentWidth: CGFloat = 500
     private let controller: CoolingController
     private var measuredHeight: CGFloat?
+    private var activationObserver: NSObjectProtocol?
 
     init(controller: CoolingController) {
         self.controller = controller
@@ -21,6 +22,18 @@ final class CoolingWindow: NSWindow, NSWindowDelegate {
         host.sizingOptions = []
         contentViewController = host
         fitToContent()
+        // SPEC: docs/spec.md — Monitor, cooling leaves the screen with the last hardware module.
+        activationObserver = NotificationCenter.default.addObserver(forName: ModuleActivation.didChange,
+            object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard !ModuleActivation.isOn("system"), !ModuleActivation.isOn("awake") else { return }
+                    self?.close()
+                }
+            }
+    }
+
+    deinit {
+        if let activationObserver { NotificationCenter.default.removeObserver(activationObserver) }
     }
 
     func windowDidChangeScreen(_ notification: Notification) { fitToContent() }

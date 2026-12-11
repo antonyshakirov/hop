@@ -211,7 +211,8 @@ final class CoolingInteractionTests: XCTestCase {
         service.state = .approval; service.value.fans = []
         service.value.supportsControl = false; service.value.fanAvailability = .unavailable
         var opened = 0
-        let controller = CoolingController(service: service, openSettings: { opened += 1 })
+        let controller = CoolingController(service: service, openSettings: { opened += 1 },
+                                           knownFanless: false)
         await controller.refresh()
         Snapshot.active = false
         let host = NSHostingView(rootView: CoolingView(controller: controller, lang: .en).frame(width: 500))

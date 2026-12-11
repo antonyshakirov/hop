@@ -1392,7 +1392,11 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
   their schema cannot safely be controlled.
   Initial SMC connection failure retries with a three-second backoff. Only known
   fanless model identifiers produce a no-fans explanation; unknown models and
-  failed reads show an unavailable state with retry instead. Read-only fallback
+  failed reads show an unavailable state with retry instead. The app's own model
+  check decides: on a known fanless Mac a service that reports unreadable or
+  unsupported fans still yields the no-fans explanation, never a read failure,
+  retry or diagnostic copy. The cooling window closes when both the monitor and
+  keep-awake modules are switched off, so no fan state stays on screen. Read-only fallback
   after an XPC failure cannot confirm ownership or clear the connection failure.
   Manual requests use request version 2, rejected before writes by old services,
   even if XPC reconnects between status and configure. Service status advertises

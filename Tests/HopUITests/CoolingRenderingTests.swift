@@ -8,6 +8,63 @@ import XCTest
 
 @MainActor
 final class CoolingRenderingTests: XCTestCase {
+    func testKnownFanlessMacNeverShowsAFanReadFailureWhateverTheServiceReports() async throws {
+        let wasSnapshot = Snapshot.active
+        Snapshot.active = true
+        defer { Snapshot.active = wasSnapshot }
+        for reported in [FanAvailability.unavailable, .unsupported, .controllable, nil] {
+            let service = RenderCoolingService("enabled")
+            service.status.fans = []; service.status.supportsControl = false
+            service.status.fanAvailability = reported
+            let controller = CoolingController(service: service, knownFanless: true)
+            await controller.refresh()
+            XCTAssertEqual(controller.fanAvailability, .fanless, "service reported \(String(describing: reported))")
+            Snapshot.active = false
+            let host = NSHostingView(rootView: CoolingView(controller: controller, lang: .en).frame(width: 500))
+            host.frame = NSRect(x: 0, y: 0, width: 500, height: 400)
+            host.layoutSubtreeIfNeeded()
+            Snapshot.active = true
+            XCTAssertNil(firstButton("hop.cooling.retry", in: host), "a fanless Mac has no fan read to retry")
+            XCTAssertNil(firstButton("hop.cooling.copy-diagnostic", in: host), "a fanless Mac has no fan error to copy")
+        }
+        let unknown = RenderCoolingService("enabled")
+        unknown.status.fans = []; unknown.status.supportsControl = false; unknown.status.fanAvailability = .unavailable
+        let controller = CoolingController(service: unknown, knownFanless: false)
+        await controller.refresh()
+        XCTAssertEqual(controller.fanAvailability, .unavailable, "an unknown model keeps the retryable unavailable state")
+    }
+
+    func testCoolingWindowClosesWhenBothHardwareModulesAreSwitchedOff() throws {
+        _ = NSApplication.shared
+        let wasSnapshot = Snapshot.active
+        Snapshot.active = true
+        let saved = UserDefaults.standard.object(forKey: SettingsKey.panelTabs)
+        defer {
+            Snapshot.active = wasSnapshot
+            if let saved { UserDefaults.standard.set(saved, forKey: SettingsKey.panelTabs) }
+            else { UserDefaults.standard.removeObject(forKey: SettingsKey.panelTabs) }
+        }
+        let tab = PanelTab(icon: "house", moduleKeys: ["timer", "system", "awake"])
+        UserDefaults.standard.set(PanelTabsModel(tabs: [tab], hidden: []).encoded(), forKey: SettingsKey.panelTabs)
+        let window = CoolingWindow(controller: CoolingController(preview: true))
+        defer { window.close() }
+        var closed = 0
+        let observer = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification,
+            object: window, queue: nil) { _ in closed += 1 }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        UserDefaults.standard.set(PanelTabsModel(tabs: [tab], hidden: ["system"]).encoded(), forKey: SettingsKey.panelTabs)
+        ModuleActivation.announceChange()
+        XCTAssertEqual(closed, 0, "Awake still uses the hardware service, so its window stays")
+        UserDefaults.standard.set(PanelTabsModel(tabs: [tab], hidden: ["system", "awake"]).encoded(), forKey: SettingsKey.panelTabs)
+        ModuleActivation.announceChange()
+        XCTAssertEqual(closed, 1, "With both modules off no fan state may stay on screen")
+    }
+
+    private func firstButton(_ id: String, in view: NSView) -> NSButton? {
+        if let button = view as? NSButton, button.identifier?.rawValue == id { return button }
+        return view.subviews.lazy.compactMap { self.firstButton(id, in: $0) }.first
+    }
+
     func testReportedFanReadingsRemainVisibleWhenControlSchemaIsUnknown() async throws {
         let wasSnapshot = Snapshot.active
         Snapshot.active = true
