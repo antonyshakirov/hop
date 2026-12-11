@@ -15,6 +15,8 @@ import os
 final class ReminderScheduler: NSObject, UNUserNotificationCenterDelegate {
     static let categoryID = "hop.reminder"
     static let snoozeAction = "hop.reminder.snooze"
+    static let timerCategoryID = "hop.timer"
+    static let timerPlus5Action = "hop.timer.plus5"
     static let doneAction = "hop.reminder.done"
     /// How far the banner's snooze pushes a firing.
     static let snoozeInterval: TimeInterval = 10 * 60
@@ -40,9 +42,17 @@ final class ReminderScheduler: NSObject, UNUserNotificationCenterDelegate {
         let done = UNNotificationAction(identifier: Self.doneAction,
                                         title: L10n.t(.remindDone, lang).capitalizedFirst,
                                         options: [])
+        // The timer's own category rides in the same registration: one
+        // delegate, one category table. The +5 action restarts the clock
+        // without opening the panel — the expiry moment is exactly when
+        // "five more minutes" is the answer.
+        let plus5 = UNNotificationAction(identifier: Self.timerPlus5Action,
+                                         title: "+5 min", options: [])
         center.setNotificationCategories([
             UNNotificationCategory(identifier: Self.categoryID, actions: [snooze, done],
-                                   intentIdentifiers: [], options: [])
+                                   intentIdentifiers: [], options: []),
+            UNNotificationCategory(identifier: Self.timerCategoryID, actions: [plus5],
+                                   intentIdentifiers: [], options: []),
         ])
         center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
         reschedule(todos.list)
@@ -104,6 +114,13 @@ final class ReminderScheduler: NSObject, UNUserNotificationCenterDelegate {
         let action = response.actionIdentifier
         Task { @MainActor in
             defer { completionHandler() }
+            // The timer's +5 is not a list operation — it reaches the engine
+            // through the model's own observer rather than borrowing the
+            // reminder path.
+            if action == Self.timerPlus5Action {
+                NotificationCenter.default.post(name: ModuleActivation.timerPlusFiveRequested, object: nil)
+                return
+            }
             guard let id, let todos else { return }
             switch action {
             case Self.snoozeAction:

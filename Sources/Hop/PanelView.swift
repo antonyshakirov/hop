@@ -3730,6 +3730,11 @@ struct PanelView: View {
                     transport
                 }
             }
+            // The drum is for setting, so it shows only when there is
+            // nothing to interrupt: an idle countdown in countdown mode.
+            if !model.engine.isStopwatch, model.engine.state == .idle {
+                TimerDrumControl(engine: model.engine, lang: lang)
+            }
             if !model.engine.isStopwatch, showPresetsRow || showCyclesRow {
                 VStack(spacing: 3) {
                     if showPresetsRow {
@@ -4718,6 +4723,14 @@ struct PanelView: View {
             visibleRowsSetting(stored: $trackerVisibleRows)
             switchSetting(t(.settingsImportantOnTop), isOn: $trackerImportantOnTop)
             switchSetting(t(.trackerBarTime), isOn: $trackerTimeInBar)
+            // The streak heatmap lives in settings rather than the row list:
+            // it is an ambient stats surface, and the list's lean silhouette
+            // is a feature of its own. Nothing here is interactive — the
+            // math is pure HopCore, the grid is color and squares.
+            if !model.tracker.engine.data.intervals.isEmpty {
+                StreakHeatmap(intervals: model.tracker.engine.data.intervals, lang: lang)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
     }
 

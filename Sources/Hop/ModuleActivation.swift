@@ -6,6 +6,9 @@ import HopCore
 @MainActor
 enum ModuleActivation {
     static let didChange = Notification.Name("hop.moduleActivationDidChange")
+    /// The expiry banner's +5 button: ReminderScheduler posts it, AppModel
+    /// turns it into a fresh five-minute countdown.
+    static let timerPlusFiveRequested = Notification.Name("hop.timerPlusFiveRequested")
 
     static func isOn(_ module: String) -> Bool {
         !inactiveModules().contains(module)
