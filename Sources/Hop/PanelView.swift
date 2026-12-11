@@ -349,7 +349,7 @@ struct PanelView: View {
             panelScrollRegion
         }
         .frame(width: panelWidth)
-        .background(Theme.panelBackground)
+        .background { Theme.panelBackground.ignoresSafeArea() }
         .onAppear { dropOrphanedShelfKeys() }
         .simultaneousGesture(TapGesture().onEnded {
             // a click outside the display clears the digit-group selection (yellow highlight = focus)
