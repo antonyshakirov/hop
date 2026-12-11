@@ -14,6 +14,10 @@ Envelope: schemaVersion=2, id, createdAt and expiresAt (UTC ISO8601, at most 10 
 
 Supported v2 actions: timer.start(seconds1..86400), timer.pause, timer.reset, stopwatch.start, stopwatch.stop, todo.add(text1..500,note0..4000,important optional), todo.complete(id), todo.delete(id), tracker.start(task1..500), tracker.stop. Completion/deletion use a UUID from the state, never a guessed name. Starting a timer replaces the current timer or stopwatch and clears its progress. tracker.stop finishes all active tracking sessions; the customer must approve that scope. Confirmed audio actions are described below. Other interactive/system-permission-dependent legacy actions retain their existing acknowledgement limits.
 
+Prompter and conversion actions: prompter.script.upsert(title1..500, text0..200000 optional), prompter.script.delete(title), prompter.script.show(title), prompter.play, convert.image(paths 1..20 each up to 1024 chars, format png|jpeg|heic|tiff|webp default png, scale 0.05..1.0, quality 0.1..1.0, out optional). Script text is stored and shown, never executed. Conversion reads only the listed files, writes next to each source or into out, never overwrites (a name collision gets a numeric suffix) and returns the written paths in entity IDs.
+
+hopctl is a command-line client for this protocol: it builds the envelope, writes the request atomically with mode 0600, waits for the matching result and rereads state. It adds no new trust boundary. It is built from source (`swift build --product hopctl`) and is not bundled in Hop.app.
+
 ## Results and retries
 
 Each result has schemaVersion, id, requestDigest (SHA256 of the exact request bytes), status, code and optional entity IDs. Statuses: applied (the model accepted the operation), no_change (already in the requested state), rejected (not applied), indeterminate (execution cannot be established), conflict (the ID was reused with different bytes). Read agent-state.json to verify current state; no result promises persistence beyond the underlying stores' normal guarantees.
