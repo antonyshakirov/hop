@@ -1,5 +1,19 @@
 import Foundation
 
+/// Where a module last sat in the spatial view: which space and at what
+/// index. Remembered when the module leaves every space, so re-adding it
+/// later can put it back where the user had it instead of at some default
+/// end. SPEC: docs/spec.md — "Modules".
+public struct ModulePlacement: Codable, Equatable {
+    public var tabID: UUID
+    public var index: Int
+
+    public init(tabID: UUID, index: Int) {
+        self.tabID = tabID
+        self.index = index
+    }
+}
+
 /// A single user-managed tab ("space") in the panel: an icon plus the
 /// ordered module keys shown while that tab is selected.
 public struct PanelTab: Codable, Equatable, Identifiable {
@@ -20,16 +34,22 @@ public struct PanelTabsModel: Codable, Equatable {
     public var inactive: [String]
     /// Modules that keep their place on a space but are not drawn there.
     public var hidden: Set<String>
+    /// Where each module sat the last time it was on a space, captured as it
+    /// left. Modules currently on a space do not need an entry — their
+    /// placement is their position — so this only holds keys for modules
+    /// that are off the spatial view entirely.
+    public var lastPlacement: [String: ModulePlacement]
 
     public static let maxTabs = 4
 
-    public init(tabs: [PanelTab], inactive: [String] = [], hidden: Set<String> = []) {
+    public init(tabs: [PanelTab], inactive: [String] = [], hidden: Set<String> = [], lastPlacement: [String: ModulePlacement] = [:]) {
         self.tabs = tabs
         self.inactive = inactive
         self.hidden = hidden
+        self.lastPlacement = lastPlacement
     }
 
-    private enum CodingKeys: String, CodingKey { case tabs, inactive, hidden }
+    private enum CodingKeys: String, CodingKey { case tabs, inactive, hidden, lastPlacement }
 
     /// `inactive` is decoded leniently so models saved before the field
     /// existed keep loading (missing → empty bucket) instead of failing to
@@ -39,6 +59,7 @@ public struct PanelTabsModel: Codable, Equatable {
         tabs = try container.decode([PanelTab].self, forKey: .tabs)
         inactive = try container.decodeIfPresent([String].self, forKey: .inactive) ?? []
         hidden = try container.decodeIfPresent(Set<String>.self, forKey: .hidden) ?? []
+        lastPlacement = try container.decodeIfPresent([String: ModulePlacement].self, forKey: .lastPlacement) ?? [:]
     }
 
     /// Adds an empty tab with `icon`. Returns its id, or nil (no change) if
@@ -90,13 +111,48 @@ public struct PanelTabsModel: Codable, Equatable {
             return   // unknown module — no-op
         }
         tabs[toIndex].moduleKeys.append(module)
+        lastPlacement.removeValue(forKey: module)
     }
 
     /// Forgets `module` completely — for one that is gone, not one that is hidden.
+    /// Its position is captured into `lastPlacement` first: gone from the
+    /// spatial view should not mean gone from memory.
     public mutating func remove(module: String) {
+        capturePlacement(module)
         for index in tabs.indices { tabs[index].moduleKeys.removeAll { $0 == module } }
         inactive.removeAll { $0 == module }
         hidden.remove(module)
+    }
+
+    /// Records the module's current space and index into `lastPlacement`.
+    /// No-op for a module that is not on any space — memory is only ever
+    /// written from a real position, never invented.
+    public mutating func capturePlacement(_ module: String) {
+        for tab in tabs {
+            if let index = tab.moduleKeys.firstIndex(of: module) {
+                lastPlacement[module] = ModulePlacement(tabID: tab.id, index: index)
+                return
+            }
+        }
+    }
+
+    /// Puts `module` back where `lastPlacement` says the user last had it:
+    /// same space if it still exists (clamped into its current range), the
+    /// nearest surviving space if it does not. Returns false when there is
+    /// nothing to restore — no memory, or no spaces at all — so the caller
+    /// can fall back to its default placement. Explicit placement (a drop, a
+    /// move) always wins over memory: both `move` and `applyDrop` clear the
+    /// entry, since the module is once again where the user put it.
+    @discardableResult
+    public mutating func restoreToRememberedPlacement(module: String) -> Bool {
+        guard let remembered = lastPlacement[module], !tabs.isEmpty else { return false }
+        guard !tabs.contains(where: { $0.moduleKeys.contains(module) }) else { return false }
+        inactive.removeAll { $0 == module }
+        let tabIndex = tabs.firstIndex(where: { $0.id == remembered.tabID }) ?? 0
+        let clamped = min(max(remembered.index, 0), tabs[tabIndex].moduleKeys.count)
+        tabs[tabIndex].moduleKeys.insert(module, at: clamped)
+        lastPlacement.removeValue(forKey: module)
+        return true
     }
 
     public func isHidden(_ module: String) -> Bool { hidden.contains(module) }
