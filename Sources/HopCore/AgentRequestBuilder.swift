@@ -161,7 +161,7 @@ public enum HopctlCommand {
                 case "--out" where cursor + 1 < tail.count: out = tail[cursor + 1]; cursor += 1
                 case let flag where flag.hasPrefix("--"):
                     throw ParseError.badArguments("convert image: unknown flag \(flag)")
-                default: paths.append((arg as NSString).expandingTildeInPath)
+                default: paths.append(absolutePath(arg))
                 }
                 cursor += 1
             }
@@ -176,7 +176,7 @@ public enum HopctlCommand {
                 guard let value = Double(quality) else { throw ParseError.badArguments("--quality wants a number") }
                 command["quality"] = value
             }
-            if let out { command["out"] = (out as NSString).expandingTildeInPath }
+            if let out { command["out"] = absolutePath(out) }
             return command
         case "do":
             guard let verb = rest.first, verb.contains(".") else { throw ParseError.badArguments("do wants <verb> [key=value …]") }
@@ -196,6 +196,14 @@ public enum HopctlCommand {
     /// numbers, anything else a string. Quoting in the shell decides nothing —
     /// a numeric string for a numeric schema field is rejected by validation,
     /// which is what `validate` is for.
+    /// The app resolves paths from its own working directory, not the
+    /// shell's, so a relative path has to become absolute here.
+    public static func absolutePath(_ raw: String, cwd: String = FileManager.default.currentDirectoryPath) -> String {
+        let expanded = (raw as NSString).expandingTildeInPath
+        if expanded.hasPrefix("/") { return expanded }
+        return URL(fileURLWithPath: cwd, isDirectory: true).appendingPathComponent(expanded).standardizedFileURL.path
+    }
+
     public static func typedValue(_ raw: String) -> Any {
         if raw == "true" { return true }
         if raw == "false" { return false }

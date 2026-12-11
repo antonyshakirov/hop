@@ -86,7 +86,7 @@ public struct AgentRequestV2 {
             else { throw AgentProtocolError("invalid_paths") }
             let paths = try rawPaths.map { try string($0, limit: 1024) }
             let format = try command["format"].map { try string($0, limit: 12) } ?? "png"
-            guard ["png", "jpeg", "heic", "tiff", "webp"].contains(format)
+            guard ["png", "jpeg", "heic"].contains(format)
             else { throw AgentProtocolError("invalid_format") }
             func decimal(_ value: Any?, range: ClosedRange<Double>, fallback: Double) throws -> Double {
                 guard let value else { return fallback }

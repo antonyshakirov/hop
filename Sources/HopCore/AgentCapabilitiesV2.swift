@@ -3,7 +3,8 @@ import Foundation
 public enum AgentCapabilitiesV2 {
     public static let actionNames = ["timer.start", "timer.pause", "timer.reset", "stopwatch.start", "stopwatch.stop",
                                      "todo.add", "todo.complete", "todo.delete", "tracker.start", "tracker.stop",
-                                     "prompter.script.upsert", "prompter.script.delete", "prompter.script.show", "prompter.play"] + audioActions.keys.sorted()
+                                     "prompter.script.upsert", "prompter.script.delete", "prompter.script.show", "prompter.play",
+                                     "convert.image"] + audioActions.keys.sorted()
     private static let audioActions: [String: [String: [String: Any]]] = {
         let direction: [String: Any] = ["type": "string", "enum": ["input", "output"]]
         let identifier: [String: Any] = ["type": "string", "minLength": 1, "maxLength": 512, "pattern": "^\\S(?:[^\\x00-\\x1f]*\\S)?$"]
@@ -38,6 +39,13 @@ public enum AgentCapabilitiesV2 {
             case "prompter.script.upsert": item["input"] = ["title": ["type": "string", "minLength": 1, "maxLength": 500], "text": ["type": "string", "maxLength": 200000, "optional": true]]
             case "prompter.script.delete", "prompter.script.show": item["input"] = ["title": ["type": "string", "minLength": 1, "maxLength": 500]]
             case "prompter.play": item["input"] = [String: String]()
+            case "convert.image": item["input"] = [
+                "paths": ["type": "array", "items": ["type": "string", "minLength": 1, "maxLength": 1024], "minItems": 1, "maxItems": 20],
+                "format": ["type": "string", "enum": ["png", "jpeg", "heic"], "optional": true],
+                "scale": ["type": "number", "minimum": 0.05, "maximum": 1, "optional": true],
+                "quality": ["type": "number", "minimum": 0.1, "maximum": 1, "optional": true],
+                "out": ["type": "string", "maxLength": 1024, "optional": true]
+            ]
             default: item["input"] = [String: String]()
             }
             if let input = audioActions[name] { item["input"] = input; item["effect"] = name == "audio.inputMixer.set" ? "Explicit capture start waits for session ready; stop cancels pending start" : "Changes audio controls or saved source settings; enabled output session does not prove audible playback" }
@@ -57,6 +65,7 @@ public enum AgentCapabilitiesV2 {
                 "prompter.script.delete": "Deletes the script its sanitized title names; rejects a title no script carries",
                 "prompter.script.show": "Selects the script and expands the panel; rejects when the prompter module is off",
                 "prompter.play": "Starts the current script scrolling, expanding the panel when needed; rejects when nothing is selected or the module is off",
+                "convert.image": "Writes converted copies next to each source or into out, never overwriting; rejects the whole batch before writing if any path is not a readable image",
                 "todo.complete": "Completes the exact task UUID from state",
                 "todo.delete": "Deletes the exact task UUID from state",
             ]

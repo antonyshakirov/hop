@@ -85,6 +85,10 @@ final class AgentBridge {
             try operationStore.drainDeferred(now: Date()) { [self] request, completed in
                 if case .audio(let command) = request.command {
                     performAudio(command, on: model) { [weak self] result in completed(result); self?.publishState() }
+                } else if case .convertImage(let paths, let format, let scale, let quality, let out) = request.command {
+                    performConvert(paths: paths, format: format, scale: scale, quality: quality, out: out) { [weak self] result in
+                        completed(result); self?.publishState()
+                    }
                 } else { completed(performConfirmed(request, on: model)) }
             }
             // The timer publishes after draining, including when the store is unavailable.

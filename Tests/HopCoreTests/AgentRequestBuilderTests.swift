@@ -185,7 +185,10 @@ final class AgentConvertBuilderTests: XCTestCase {
     func testConvertImageAllOptions() throws {
         let command = try build(["convert", "image", "in.heic", "two.png",
                                  "--format", "jpeg", "--scale", "0.5", "--quality", "0.7", "--out", "/tmp/out"])
-        XCTAssertEqual(command["paths"] as? [String], ["in.heic", "two.png"])
+        let cwd = FileManager.default.currentDirectoryPath
+        XCTAssertEqual(command["paths"] as? [String], [
+            HopctlCommand.absolutePath("in.heic", cwd: cwd), HopctlCommand.absolutePath("two.png", cwd: cwd)
+        ])
         XCTAssertEqual(command["format"] as? String, "jpeg")
         XCTAssertEqual(command["scale"] as? Double, 0.5)
         XCTAssertEqual(command["quality"] as? Double, 0.7)
@@ -218,6 +221,21 @@ final class AgentConvertBuilderTests: XCTestCase {
     func testConvertRejectsBadFormat() {
         XCTAssertThrowsError(try AgentRequestBuilder.build(
             command: ["do": "convert.image", "paths": ["/tmp/a.png"], "format": "exe"], id: UUID()))
+    }
+
+    func testRelativePathsResolveAgainstTheShell() {
+        XCTAssertEqual(HopctlCommand.absolutePath("shots/a.png", cwd: "/Users/me/work"), "/Users/me/work/shots/a.png")
+        XCTAssertEqual(HopctlCommand.absolutePath("../a.png", cwd: "/Users/me/work"), "/Users/me/a.png")
+        XCTAssertEqual(HopctlCommand.absolutePath("/tmp/a.png", cwd: "/Users/me/work"), "/tmp/a.png")
+    }
+
+    /// Formats the converter cannot write must fail at the door rather
+    /// than quietly come out as JPEG.
+    func testConvertRejectsFormatsTheConverterCannotWrite() {
+        for format in ["tiff", "webp"] {
+            XCTAssertThrowsError(try AgentRequestBuilder.build(
+                command: ["do": "convert.image", "paths": ["/tmp/a.png"], "format": format], id: UUID()))
+        }
     }
 
     func testConvertRejectsEmptyPaths() {

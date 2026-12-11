@@ -44,36 +44,7 @@ extension AgentBridge {
             if prompter.isPlaying { return .noChange() }
             prompter.togglePlay()
             return .applied(ids: [])
-        case .convertImage(let paths, let format, let scale, let quality, let out):
-            // Synchronous and local: images convert in milliseconds through the
-            // same static engine the window drives, so there is nothing to
-            // defer. A path that is not a readable image file fails the whole
-            // request loudly — a partial silent batch is how agents lose files.
-            let fm = FileManager.default
-            var outDir: URL? = nil
-            if let out {
-                var isDir: ObjCBool = false
-                guard fm.fileExists(atPath: out, isDirectory: &isDir), isDir.boolValue
-                else { return .rejected("output_directory_missing") }
-                outDir = URL(fileURLWithPath: out)
-            }
-            var written: [String] = []
-            for path in paths {
-                let url = URL(fileURLWithPath: path)
-                guard fm.fileExists(atPath: path),
-                      FileConverter.classify(url) == .image
-                else { return .rejected("not_an_image: \(url.lastPathComponent)") }
-                let dir = outDir ?? url.deletingLastPathComponent()
-                guard let result = FileConverter.convertImage(
-                    url, to: dir, format: format, scale: scale, quality: quality
-                ) else { return .rejected("conversion_failed: \(url.lastPathComponent)") }
-                written.append(result.path)
-            }
-            // The written paths ride in entityIDs — the one list the result
-            // carries — so the agent reads back exactly what it can open.
-            var converted = AgentResultV2.applied()
-            converted.entityIDs = written
-            return converted
+        case .convertImage: return .rejected("convert_requires_deferred_execution")
         case .completeTodo(let id):
             guard let item = model.todos.list.items.first(where: { $0.id == id }) else { return .rejected("todo_not_found") }
             if item.done { return .noChange() }
@@ -137,6 +108,45 @@ extension AgentBridge {
                 model.engine.pause()
                 return .applied()
             default: return .rejected("unsupported_command")
+            }
+        }
+    }
+
+    /// Every path is checked before anything is written, and the encoding runs
+    /// off the main thread so a large batch never freezes the panel. If one
+    /// file still fails mid-batch, the files already written are removed: a
+    /// rejected request that leaves orphans behind is how agents lose track.
+    func performConvert(paths: [String], format: String, scale: Double, quality: Double, out: String?,
+                        completed: @escaping (AgentResultV2) -> Void) {
+        let fm = FileManager.default
+        var outDir: URL? = nil
+        if let out {
+            var isDir: ObjCBool = false
+            guard fm.fileExists(atPath: out, isDirectory: &isDir), isDir.boolValue
+            else { completed(.rejected("output_directory_missing")); return }
+            outDir = URL(fileURLWithPath: out)
+        }
+        let urls = paths.map { URL(fileURLWithPath: $0) }
+        for url in urls {
+            guard fm.fileExists(atPath: url.path), FileConverter.classify(url) == .image
+            else { completed(.rejected("not_an_image: \(url.lastPathComponent)")); return }
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+            var written: [URL] = []
+            var failed: String?
+            for url in urls {
+                let dir = outDir ?? url.deletingLastPathComponent()
+                guard let result = FileConverter.convertImage(url, to: dir, format: format, scale: scale, quality: quality)
+                else { failed = url.lastPathComponent; break }
+                written.append(result)
+            }
+            if failed != nil { written.forEach { try? FileManager.default.removeItem(at: $0) } }
+            let paths = written.map(\.path)
+            Task { @MainActor in
+                if let failed { completed(.rejected("conversion_failed: \(failed)")); return }
+                var converted = AgentResultV2.applied()
+                converted.entityIDs = paths
+                completed(converted)
             }
         }
     }
