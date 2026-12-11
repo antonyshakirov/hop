@@ -11,10 +11,6 @@ import Foundation
 /// flick" means an hour or a minute. SPEC: docs/spec.md — "Timer".
 public struct TimerDrum {
 
-    /// Minutes per point of drag — how fast the value runs under the
-    /// finger. One full minute every 24pt: fast enough to reach an hour
-    /// in two swipes, slow enough to land on a single minute.
-    public static let pointsPerMinute: Double = 24
     /// The hard end of the drum in minutes.
     public static let maximumMinutes: Int = 180
     /// Below this speed (points per second) a released drag does not
@@ -24,9 +20,22 @@ public struct TimerDrum {
     /// Short enough that a flick feels crisp, long enough to feel physical.
     public static let coastHalflife: Double = 0.25
 
-    /// Where a drag position maps onto the drum, clamped to the ends.
-    public static func minutes(atDragPoints points: Double) -> Double {
-        min(max(points / pointsPerMinute, 0), Double(maximumMinutes))
+    /// A finger resting longer than this before lifting placed the value.
+    public static let releaseIdleCutoff: Double = 0.08
+
+    public static func minutes(atX x: Double, width: Double) -> Double {
+        guard width > 0 else { return 0 }
+        return min(max(x / width, 0), 1) * Double(maximumMinutes)
+    }
+
+    public static func coasted(_ minutes: Double, velocity: Double, dt: Double, width: Double) -> Double {
+        guard width > 0 else { return minutes }
+        let delta = velocity * dt / width * Double(maximumMinutes)
+        return min(max(minutes + delta, 0), Double(maximumMinutes))
+    }
+
+    public static func releaseVelocity(_ velocity: Double, idle: Double) -> Double {
+        idle > releaseIdleCutoff ? 0 : velocity
     }
 
     /// The minute a value snaps to when the finger lifts: whole minutes.

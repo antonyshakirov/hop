@@ -1024,12 +1024,14 @@ at launch after the migrations have run.
 
 ## Timer drum and streak math
 
-**The drum is linear, clamped, and snapping** (`TimerDrum`): one minute per
-24pt of drag, a hard end at 180 minutes, whole-minute snapping on release
+**The drum is linear, clamped, and snapping** (`TimerDrum`): the strip's
+full width spans 0 to a hard end at 180 minutes, so the thumb stays under
+the finger at any width, and the value snaps to whole minutes on release
 because a free-spinning control can never be aimed. Coasting decays with a
 quarter-second halflife and stops at the ends or below a creep threshold —
 a drum that creeps forever feels broken, and one that overshoots its end
-lies about its range. Quick starts are the values a timer is actually set
+lies about its range. A finger that rests longer than 80 ms before lifting
+placed the value, so the release does not coast. Quick starts are the values a timer is actually set
 for: 5, 10, 15, 25, 45, 60.
 
 **Streak math is calendar-pure** (`StreakMath`): a day is not missed until
@@ -8866,7 +8868,7 @@ The result carries the written paths in `entityIDs` so the calling agent can ope
 ## Timer drum control and streak heatmap
 
 The drum is a linear minute strip in the timer module, visible only when the countdown is idle: drag anywhere, the value follows the finger absolutely, ticks a haptic per crossed minute, coasts with exponential decay on a flick, and snaps to whole minutes on release.
-All physics live in `TimerDrum` — points-per-minute, snap, tick detection, coast decay and end behavior are pure tested logic; the view is rendering and drag plumbing only.
+All physics live in `TimerDrum` — width-to-minute mapping, snap, tick detection, release-after-rest, coast decay and end behavior are pure tested logic; the view is rendering and drag plumbing only.
 Quick-start chips (5 through 60) cover the durations timers are actually set for, the strip resets to 5 minutes every time it appears, and committing sets the duration without ever starting the clock — the transport owns starting.
 Digit-scrubbing the display stays for precision.
 

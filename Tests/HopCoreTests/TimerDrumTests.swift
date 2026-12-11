@@ -3,16 +3,41 @@ import XCTest
 
 final class TimerDrumTests: XCTestCase {
 
-    func testDragMapsLinearly() {
-        XCTAssertEqual(TimerDrum.minutes(atDragPoints: 48), 2, accuracy: 0.001)
+    func testDragMapsLinearlyAcrossTheStrip() {
+        XCTAssertEqual(TimerDrum.minutes(atX: 100, width: 200), 90, accuracy: 0.001)
+    }
+
+    /// The thumb is drawn at minutes / maximum * width; the drag must invert
+    /// that exactly, or the thumb drifts away from the finger.
+    func testDragInvertsTheThumbPosition() {
+        for width in [120.0, 200.0, 480.0] {
+            for minutes in [0.0, 5, 60, 180] {
+                let thumbX = minutes / Double(TimerDrum.maximumMinutes) * width
+                XCTAssertEqual(TimerDrum.minutes(atX: thumbX, width: width), minutes, accuracy: 0.001)
+            }
+        }
     }
 
     func testDragClampsAtZero() {
-        XCTAssertEqual(TimerDrum.minutes(atDragPoints: -50), 0)
+        XCTAssertEqual(TimerDrum.minutes(atX: -50, width: 200), 0)
     }
 
     func testDragClampsAtMaximum() {
-        XCTAssertEqual(TimerDrum.minutes(atDragPoints: 99999), Double(TimerDrum.maximumMinutes))
+        XCTAssertEqual(TimerDrum.minutes(atX: 99999, width: 200), Double(TimerDrum.maximumMinutes))
+    }
+
+    func testZeroWidthMapsToZero() {
+        XCTAssertEqual(TimerDrum.minutes(atX: 50, width: 0), 0)
+    }
+
+    func testCoastStepUsesTheStripWidth() {
+        XCTAssertEqual(TimerDrum.coasted(10, velocity: 120, dt: 0.5, width: 180), 70, accuracy: 0.001)
+        XCTAssertEqual(TimerDrum.coasted(170, velocity: 1000, dt: 1, width: 180), Double(TimerDrum.maximumMinutes))
+    }
+
+    func testRestBeforeReleaseCancelsTheFling() {
+        XCTAssertEqual(TimerDrum.releaseVelocity(400, idle: 0.01), 400)
+        XCTAssertEqual(TimerDrum.releaseVelocity(400, idle: 0.3), 0)
     }
 
     func testSnapRoundsToWholeMinutes() {

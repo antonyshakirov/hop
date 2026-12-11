@@ -23,6 +23,7 @@ struct TimerDrumControl: View {
     @State private var velocity: Double = 0 // points per second
     @State private var lastDragTime: Date?
     @State private var coastTimer: Timer?
+    @State private var stripWidth: Double = 0
 
     private var snappedMinutes: Int { TimerDrum.snapped(minutes) }
 
@@ -44,7 +45,7 @@ struct TimerDrumControl: View {
             let fraction = CGFloat(minutes / Double(TimerDrum.maximumMinutes))
             ZStack(alignment: .leading) {
                 Capsule()
-                    .fill(Theme.dotOff.opacity(0.35))
+                    .fill(Theme.divider)
                 Capsule()
                     .fill(Theme.textSecondary.opacity(0.6))
                     .frame(width: max(14, geo.size.width * fraction))
@@ -64,7 +65,8 @@ struct TimerDrumControl: View {
                             stopCoast()
                             // A touch plants the value where the finger
                             // landed — the strip is absolute, not relative.
-                            minutes = TimerDrum.minutes(atDragPoints: Double(value.location.x))
+                            stripWidth = Double(geo.size.width)
+                            minutes = TimerDrum.minutes(atX: Double(value.location.x), width: stripWidth)
                             lastDragX = value.location.x
                             lastDragTime = Date()
                             return
@@ -75,7 +77,7 @@ struct TimerDrumControl: View {
                             let dt = now.timeIntervalSince(lastT)
                             if dt > 0 { velocity = dx / dt }
                             let old = minutes
-                            minutes = TimerDrum.minutes(atDragPoints: Double(value.location.x))
+                            minutes = TimerDrum.minutes(atX: Double(value.location.x), width: stripWidth)
                             if TimerDrum.ticked(from: old, to: minutes) { tick() }
                         }
                         lastDragX = value.location.x
@@ -84,6 +86,8 @@ struct TimerDrumControl: View {
                     .onEnded { _ in
                         dragging = false
                         lastDragX = nil
+                        let idle = lastDragTime.map { Date().timeIntervalSince($0) } ?? 0
+                        velocity = TimerDrum.releaseVelocity(velocity, idle: idle)
                         // A flick coasts; a placement does not.
                         if TimerDrum.shouldCoast(velocity: velocity, minutes: minutes) {
                             startCoast()
@@ -136,7 +140,7 @@ struct TimerDrumControl: View {
                 return
             }
             let old = minutes
-            minutes = TimerDrum.minutes(atDragPoints: minutes * TimerDrum.pointsPerMinute + v * (1.0 / 60.0))
+            minutes = TimerDrum.coasted(minutes, velocity: v, dt: 1.0 / 60.0, width: stripWidth)
             if TimerDrum.ticked(from: old, to: minutes) { tick() }
         }
         coastTimer = timer
