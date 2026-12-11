@@ -8641,6 +8641,22 @@ coverage includes strict envelopes, retry/restart, conflicting bytes, storage
 failures and unsafe paths; app integration uses synthetic data and the watched
 inbox. Publication and installation are separate from preparing this change.
 
+**hopctl, the command-line client (2026-12-04)**: the protocol gains its own CLI —
+one executable target in the package, HopCore-only, so it builds in seconds and
+carries no UI. Sugar verbs (`timer start|pause|reset`, `stopwatch start|stop`,
+`todo add|complete|delete`, `tracker start|stop`) expand into the same command
+shape the generic `hopctl do <verb> key=value …` takes, which already reaches
+every audio action; `hopctl state` and `hopctl capabilities` read the app's
+published snapshots; `hopctl validate <command>` dry-runs any command through
+the app's own parser (`AgentRequestV2.parse`) and writes nothing, so an agent
+can check a request before committing to it. Correctness lives in HopCore
+(`AgentRequestBuilder`, `HopctlCommand`) with the tests; the executable only
+wires that to the file system. Every command answers machine-readable JSON and
+finishes with a verification re-read of `agent-state.json`, so the caller
+confirms the effect instead of trusting the status word. `--dev` addresses the
+dev bundle's data directory, `--dir` an arbitrary one, `--no-wait` and
+`--timeout` shape the wait.
+
 
 ### Planned 2.4 mixer discovery: landing, onboarding and release card
 
