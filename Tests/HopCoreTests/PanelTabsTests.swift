@@ -699,7 +699,7 @@ final class PanelTabsPlacementMemoryTests: XCTestCase {
         PanelTabsModel(tabs: [
             PanelTab(icon: "house", moduleKeys: ["clipboard"]),
             PanelTab(icon: "clock", moduleKeys: ["todos"]),
-        ])
+        ], inactive: ["tracker"])
     }
 
     func testRemoveCapturesPlacement() {
@@ -757,20 +757,15 @@ final class PanelTabsPlacementMemoryTests: XCTestCase {
         XCTAssertEqual(decoded?.lastPlacement, model.lastPlacement)
     }
 
-    func testLegacyEncodingWithoutMemoryDecodes() {
+    func testLegacyEncodingWithoutMemoryDecodes() throws {
         // Models saved before lastPlacement existed must still load.
         var model = makeModel()
         model.remove(module: "todos")
-        let raw = model.encoded()
-        // Key order in encoded JSON is not stable, so strip the object
-        // whether it leads (trailing comma) or trails (leading comma).
-        var stripped = raw.replacingOccurrences(
-            of: "\"lastPlacement\":\\{[^}]*\\},", with: "", options: .regularExpression)
-        if stripped == raw {
-            stripped = raw.replacingOccurrences(
-                of: ",\"lastPlacement\":\\{[^}]*\\}", with: "", options: .regularExpression)
-        }
-        XCTAssertNotEqual(stripped, raw)
+        var object = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Data(model.encoded().utf8)) as? [String: Any])
+        XCTAssertNotNil(object.removeValue(forKey: "lastPlacement"))
+        let stripped = try XCTUnwrap(
+            String(data: JSONSerialization.data(withJSONObject: object), encoding: .utf8))
         XCTAssertNotNil(PanelTabsModel.decode(stripped))
     }
 }
