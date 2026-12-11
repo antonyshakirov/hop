@@ -195,6 +195,11 @@ struct ClipboardView: View {
         let isCopied = copiedId == item.id
         return HStack(spacing: 4) {
             Button {
+                // SPEC: docs/spec.md — "Clipboard", shift-click opens the entry.
+                if NSEvent.modifierFlags.contains(.shift), isOpenable(item) {
+                    open(item)
+                    return
+                }
                 clipboard.copy(item)
                 markCopied(item)
             } label: {
@@ -346,6 +351,47 @@ struct ClipboardView: View {
         Task {
             try? await Task.sleep(for: .seconds(1))
             if copiedId == item.id { copiedId = nil }
+        }
+    }
+
+    // MARK: - Shift-click open
+
+    /// What a shift-click can open. Existence is checked here rather than at
+    /// click time so a click on a dead entry falls back to copying: a file
+    /// entry whose files are all gone and a text path pointing nowhere have
+    /// no target.
+    private func isOpenable(_ item: ClipboardController.Item) -> Bool {
+        switch ClipboardOpenTarget.target(for: item) {
+        case .none:
+            return false
+        case .files(let paths):
+            return paths.contains { FileManager.default.fileExists(atPath: $0) }
+        case .image(let file):
+            let path = ClipboardController.imagesDir.appendingPathComponent(file).path
+            return FileManager.default.fileExists(atPath: path)
+        case .filePath(let path):
+            return FileManager.default.fileExists(atPath: path)
+        case .url:
+            return true
+        }
+    }
+
+    private func open(_ item: ClipboardController.Item) {
+        switch ClipboardOpenTarget.target(for: item) {
+        case .files(let paths):
+            for path in paths where FileManager.default.fileExists(atPath: path) {
+                NSWorkspace.shared.open(URL(fileURLWithPath: path))
+            }
+        case .image(let file):
+            NSWorkspace.shared.open(ClipboardController.imagesDir.appendingPathComponent(file))
+        case .url(let url):
+            NSWorkspace.shared.open(url)
+        case .filePath(let path):
+            if FileManager.default.fileExists(atPath: path) {
+                NSWorkspace.shared.open(URL(fileURLWithPath: path))
+            }
+        case .none:
+            break
         }
     }
 
