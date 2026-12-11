@@ -7,6 +7,9 @@
 **2.6.1**
 
 - Mode tutup menjaga Mac tetap aktif meski aplikasi lain mengizinkan tidur lagi.
+- Monitor menampilkan berapa inti CPU yang sibuk, misalnya 8/10.
+- Timer: seret bilah untuk mengatur waktu, dan tambahkan 5 menit dari notifikasi saat selesai. Pelacak menampilkan rentetan hari aktif Anda.
+- Shift-klik membuka entri papan klip, rak menerima file dan folder, dan modul yang disembunyikan kembali ke tempat semula.
 
 **2.6.0**
 

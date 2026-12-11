@@ -191,7 +191,7 @@ enum L10nKey: String, CaseIterable {
     case trackerHistory, trackerHistoryAdd, trackerAdjustment, trackerYesterday
     case trackerOverrunBanner, trackerOverrunDismiss
     case settingsTabLayout
-    case tabDeleteConfirm, modulesTableHint, catalogAgentNote, catalogTrayTitle
+    case tabDeleteConfirm, modulesTableHint, catalogAgentNote, catalogTrayTitle, streakHint
     case todosLabel, todosNew
     case vpnLabel, vpnEmpty, vpnOpenApp
     case appsLabel, appsEmpty, appsEditingHint, appsDone, appsAddShelf
@@ -593,28 +593,28 @@ enum L10n {
     static func patch261Text(_ lang: AppLanguage) -> [String] {
         let text: [String]
         switch lang {
-        case .en: text = ["Lid mode keeps the Mac awake even if another app turns sleep back on."]
-        case .ru: text = ["Режим крышки не даёт Mac уснуть, даже если другое приложение снова разрешает сон."]
-        case .de: text = ["Der Deckelmodus hält den Mac wach, auch wenn eine andere App den Ruhezustand wieder erlaubt."]
-        case .es: text = ["El modo tapa mantiene el Mac despierto aunque otra app vuelva a permitir el reposo."]
-        case .pt: text = ["O modo tampa mantém o Mac acordado mesmo se outro app voltar a permitir o repouso."]
-        case .fr: text = ["Le mode capot garde le Mac éveillé même si une autre app réautorise la veille."]
-        case .it: text = ["La modalità coperchio tiene il Mac sveglio anche se un'altra app riattiva lo stop."]
-        case .zh: text = ["即使其他应用重新允许睡眠，合盖模式也会让 Mac 保持唤醒。"]
-        case .ja: text = ["ほかのアプリがスリープを再び許可しても、ふたモードは Mac を起こしたままにします。"]
-        case .nl: text = ["De klepmodus houdt de Mac wakker, ook als een andere app de sluimerstand weer toestaat."]
-        case .ko: text = ["다른 앱이 잠자기를 다시 허용해도 덮개 모드가 Mac을 깨어 있게 유지합니다."]
-        case .th: text = ["โหมดฝาพับยังคงให้ Mac ทำงานอยู่ แม้แอปอื่นจะอนุญาตให้พักเครื่องอีกครั้ง"]
-        case .vi: text = ["Chế độ gập nắp giữ Mac luôn thức, kể cả khi ứng dụng khác cho phép ngủ trở lại."]
-        case .hi: text = ["कोई दूसरा ऐप स्लीप फिर से चालू कर दे, तब भी लिड मोड Mac को जगाए रखता है।"]
-        case .id: text = ["Mode tutup menjaga Mac tetap aktif meski aplikasi lain mengizinkan tidur lagi."]
-        case .tr: text = ["Başka bir uygulama uykuya yeniden izin verse bile kapak modu Mac'i uyanık tutar."]
-        case .pl: text = ["Tryb klapy nie pozwala Macowi zasnąć, nawet gdy inna aplikacja znów zezwoli na uśpienie."]
-        case .ar: text = ["يُبقي وضع الغطاء جهاز Mac مستيقظًا حتى لو سمح تطبيق آخر بالسكون مجددًا."]
-        case .he: text = ["מצב המכסה משאיר את ה-Mac ער גם אם אפליקציה אחרת מאפשרת שוב שינה."]
-        case .fa: text = ["حالت درِ دستگاه Mac را بیدار نگه می‌دارد، حتی اگر برنامهٔ دیگری دوباره اجازهٔ خواب بدهد."]
-        case .ur: text = ["کوئی دوسری ایپ دوبارہ سلیپ کی اجازت دے دے، تب بھی ڈھکن موڈ Mac کو جاگتا رکھتا ہے۔"]
-        case .sr: text = ["Режим поклопца држи Mac будним чак и ако друга апликација поново дозволи спавање."]
+        case .en: text = ["Lid mode keeps the Mac awake even if another app turns sleep back on.", "The monitor shows how many CPU cores are busy, for example 8/10.", "Timer: drag the strip to set the time, and add 5 minutes from its notification when it ends. The tracker shows your streak of active days.", "Shift-click opens a clipboard entry, the shelf takes files and folders, and hidden modules come back to their old place."]
+        case .ru: text = ["Режим крышки не даёт Mac уснуть, даже если другое приложение снова разрешает сон.", "Монитор показывает, сколько ядер процессора заняты, например 8/10.", "Таймер: время задаётся перетаскиванием полосы, а когда он закончится, в уведомлении можно добавить 5 минут. Трекер показывает серию дней с работой.", "Shift-клик открывает запись буфера, на полку можно положить файлы и папки, а скрытый модуль возвращается на прежнее место."]
+        case .de: text = ["Der Deckelmodus hält den Mac wach, auch wenn eine andere App den Ruhezustand wieder erlaubt.", "Der Monitor zeigt, wie viele CPU-Kerne ausgelastet sind, zum Beispiel 8/10.", "Timer: Zeit durch Ziehen des Streifens einstellen und nach Ablauf in der Mitteilung 5 Minuten hinzufügen. Der Tracker zeigt deine Serie aktiver Tage.", "Shift-Klick öffnet einen Zwischenablage-Eintrag, das Regal nimmt Dateien und Ordner auf. Ausgeblendete Module kehren an ihren alten Platz zurück."]
+        case .es: text = ["El modo tapa mantiene el Mac despierto aunque otra app vuelva a permitir el reposo.", "El monitor muestra cuántos núcleos de CPU están ocupados, por ejemplo 8/10.", "Temporizador: arrastra la barra para fijar el tiempo y, al terminar, añade 5 minutos desde la notificación. El registro muestra tu racha de días activos.", "Shift-clic abre una entrada del portapapeles, el estante admite archivos y carpetas, y un módulo oculto vuelve a su sitio."]
+        case .pt: text = ["O modo tampa mantém o Mac acordado mesmo se outro app voltar a permitir o repouso.", "O monitor mostra quantos núcleos da CPU estão ocupados, por exemplo 8/10.", "Timer: arraste a faixa para definir o tempo e, ao terminar, adicione 5 minutos pela notificação. O rastreador mostra sua sequência de dias ativos.", "Shift-clique abre um item da área de transferência, a prateleira aceita arquivos e pastas, e um módulo oculto volta ao lugar de antes."]
+        case .fr: text = ["Le mode capot garde le Mac éveillé même si une autre app réautorise la veille.", "Le moniteur indique combien de cœurs du processeur sont occupés, par exemple 8/10.", "Minuteur : faites glisser la bande pour régler la durée et ajoutez 5 minutes depuis la notification à la fin. Le suivi affiche votre série de jours actifs.", "Maj-clic ouvre une entrée du presse-papiers, l'étagère accepte fichiers et dossiers, et un module masqué retrouve sa place."]
+        case .it: text = ["La modalità coperchio tiene il Mac sveglio anche se un'altra app riattiva lo stop.", "Il monitor mostra quanti core della CPU sono occupati, per esempio 8/10.", "Timer: trascina la barra per impostare il tempo e, alla fine, aggiungi 5 minuti dalla notifica. Il tracker mostra la tua serie di giorni attivi.", "Maiusc-clic apre una voce degli appunti, lo scaffale accetta file e cartelle e un modulo nascosto torna al suo posto."]
+        case .zh: text = ["即使其他应用重新允许睡眠，合盖模式也会让 Mac 保持唤醒。", "监控会显示有多少个 CPU 核心正忙，例如 8/10。", "计时器：拖动滑条设定时间，结束时可在通知中再加 5 分钟。追踪器会显示你连续活跃的天数。", "Shift-点按可打开剪贴板条目，架子可以放文件和文件夹，隐藏的模块会回到原来的位置。"]
+        case .ja: text = ["ほかのアプリがスリープを再び許可しても、ふたモードは Mac を起こしたままにします。", "モニターに、使用中の CPU コア数が表示されます（例: 8/10）。", "タイマー: バーをドラッグして時間を設定し、終了時は通知から 5 分追加できます。トラッカーには連続して作業した日数が表示されます。", "Shift-クリックでクリップボードの項目を開けます。棚にはファイルとフォルダも置け、非表示にしたモジュールは元の場所に戻ります。"]
+        case .nl: text = ["De klepmodus houdt de Mac wakker, ook als een andere app de sluimerstand weer toestaat.", "De monitor toont hoeveel CPU-kernen bezig zijn, bijvoorbeeld 8/10.", "Timer: sleep de balk om de tijd in te stellen en voeg na afloop 5 minuten toe vanuit de melding. De tracker toont je reeks actieve dagen.", "Shift-klik opent een item van het klembord, de plank neemt bestanden en mappen op, en een verborgen module keert terug naar zijn oude plek."]
+        case .ko: text = ["다른 앱이 잠자기를 다시 허용해도 덮개 모드가 Mac을 깨어 있게 유지합니다.", "모니터에 사용 중인 CPU 코어 수가 표시됩니다(예: 8/10).", "타이머: 막대를 끌어 시간을 정하고, 끝나면 알림에서 5분을 더할 수 있습니다. 트래커에 연속으로 활동한 일수가 표시됩니다.", "Shift-클릭으로 클립보드 항목을 열고, 선반에 파일과 폴더도 둘 수 있으며, 숨긴 모듈은 원래 자리로 돌아옵니다."]
+        case .th: text = ["โหมดฝาพับยังคงให้ Mac ทำงานอยู่ แม้แอปอื่นจะอนุญาตให้พักเครื่องอีกครั้ง", "หน้าจอตรวจสอบแสดงจำนวนคอร์ CPU ที่กำลังทำงาน เช่น 8/10", "ตัวจับเวลา: ลากแถบเพื่อตั้งเวลา และเพิ่ม 5 นาทีจากการแจ้งเตือนเมื่อหมดเวลา ตัวติดตามแสดงจำนวนวันที่ทำงานต่อเนื่อง", "Shift-คลิกเปิดรายการในคลิปบอร์ด ชั้นวางรับไฟล์และโฟลเดอร์ได้ และโมดูลที่ซ่อนไว้จะกลับไปที่เดิม"]
+        case .vi: text = ["Chế độ gập nắp giữ Mac luôn thức, kể cả khi ứng dụng khác cho phép ngủ trở lại.", "Màn hình giám sát cho biết bao nhiêu nhân CPU đang bận, ví dụ 8/10.", "Hẹn giờ: kéo thanh để đặt thời gian, khi hết giờ có thể thêm 5 phút từ thông báo. Trình theo dõi hiển thị chuỗi ngày bạn làm việc.", "Shift-nhấp mở một mục trong bộ nhớ tạm, kệ nhận cả tệp và thư mục, và mô-đun đã ẩn trở về chỗ cũ."]
+        case .hi: text = ["कोई दूसरा ऐप स्लीप फिर से चालू कर दे, तब भी लिड मोड Mac को जगाए रखता है।", "मॉनिटर दिखाता है कि CPU के कितने कोर व्यस्त हैं, जैसे 8/10।", "टाइमर: समय तय करने के लिए पट्टी खींचें, और खत्म होने पर सूचना से 5 मिनट जोड़ें। ट्रैकर लगातार सक्रिय दिनों का सिलसिला दिखाता है।", "Shift-क्लिक क्लिपबोर्ड की प्रविष्टि खोलता है, शेल्फ पर फ़ाइलें और फ़ोल्डर रखे जा सकते हैं, और छिपाया गया मॉड्यूल अपनी पुरानी जगह लौटता है।"]
+        case .id: text = ["Mode tutup menjaga Mac tetap aktif meski aplikasi lain mengizinkan tidur lagi.", "Monitor menampilkan berapa inti CPU yang sibuk, misalnya 8/10.", "Timer: seret bilah untuk mengatur waktu, dan tambahkan 5 menit dari notifikasi saat selesai. Pelacak menampilkan rentetan hari aktif Anda.", "Shift-klik membuka entri papan klip, rak menerima file dan folder, dan modul yang disembunyikan kembali ke tempat semula."]
+        case .tr: text = ["Başka bir uygulama uykuya yeniden izin verse bile kapak modu Mac'i uyanık tutar.", "Monitör, kaç CPU çekirdeğinin meşgul olduğunu gösterir, örneğin 8/10.", "Zamanlayıcı: süreyi ayarlamak için şeridi sürükleyin, bittiğinde bildirimden 5 dakika ekleyin. Takipçi aktif günlerden oluşan serinizi gösterir.", "Shift-tık pano kaydını açar, raf dosya ve klasörleri de alır, gizlenen modül eski yerine döner."]
+        case .pl: text = ["Tryb klapy nie pozwala Macowi zasnąć, nawet gdy inna aplikacja znów zezwoli na uśpienie.", "Monitor pokazuje, ile rdzeni procesora jest zajętych, na przykład 8/10.", "Minutnik: przeciągnij pasek, aby ustawić czas, a po zakończeniu dodaj 5 minut z powiadomienia. Tracker pokazuje twoją serię aktywnych dni.", "Shift-klik otwiera wpis ze schowka, półka przyjmuje pliki i foldery, a ukryty moduł wraca na swoje miejsce."]
+        case .ar: text = ["يُبقي وضع الغطاء جهاز Mac مستيقظًا حتى لو سمح تطبيق آخر بالسكون مجددًا.", "تعرض المراقبة عدد أنوية المعالج المشغولة، مثل 8/10.", "المؤقت: اسحب الشريط لضبط الوقت، وأضف 5 دقائق من الإشعار عند انتهائه. يعرض المتتبع سلسلة أيامك النشطة.", "النقر مع Shift يفتح عنصر الحافظة، ويقبل الرف الملفات والمجلدات، وتعود الوحدة المخفية إلى مكانها السابق."]
+        case .he: text = ["מצב המכסה משאיר את ה-Mac ער גם אם אפליקציה אחרת מאפשרת שוב שינה.", "המוניטור מציג כמה ליבות מעבד עסוקות, למשל 8/10.", "טיימר: גררו את הפס כדי לקבוע זמן, וכשהוא מסתיים הוסיפו 5 דקות מההתראה. המעקב מציג את רצף הימים הפעילים שלכם.", "לחיצה עם Shift פותחת פריט מהלוח, המדף מקבל קבצים ותיקיות, ומודול מוסתר חוזר למקומו הקודם."]
+        case .fa: text = ["حالت درِ دستگاه Mac را بیدار نگه می‌دارد، حتی اگر برنامهٔ دیگری دوباره اجازهٔ خواب بدهد.", "پایشگر نشان می‌دهد چند هستهٔ پردازنده مشغول‌اند، مثلاً 8/10.", "زمان‌سنج: برای تنظیم زمان نوار را بکشید و وقتی تمام شد، از اعلان ۵ دقیقه اضافه کنید. ردیاب زنجیرهٔ روزهای فعال شما را نشان می‌دهد.", "کلیک با Shift یک مورد کلیپ‌بورد را باز می‌کند، قفسه فایل و پوشه هم می‌پذیرد و ماژول پنهان‌شده به جای قبلی‌اش برمی‌گردد."]
+        case .ur: text = ["کوئی دوسری ایپ دوبارہ سلیپ کی اجازت دے دے، تب بھی ڈھکن موڈ Mac کو جاگتا رکھتا ہے۔", "مانیٹر دکھاتا ہے کہ CPU کے کتنے کور مصروف ہیں، مثلاً 8/10۔", "ٹائمر: وقت مقرر کرنے کے لیے پٹی کو گھسیٹیں، اور ختم ہونے پر اطلاع سے 5 منٹ بڑھائیں۔ ٹریکر فعال دنوں کا سلسلہ دکھاتا ہے۔", "کلپ بورڈ کی اندراج Shift-کلک سے کھلتی ہے، شیلف فائلیں اور فولڈر بھی لیتی ہے، اور چھپایا گیا ماڈیول اپنی پرانی جگہ لوٹ آتا ہے۔"]
+        case .sr: text = ["Режим поклопца држи Mac будним чак и ако друга апликација поново дозволи спавање.", "Монитор показује колико језгара процесора је заузето, на пример 8/10.", "Тајмер: превуците траку да подесите време, а када истекне, додајте 5 минута из обавештења. Трекер приказује ваш низ активних дана.", "Shift-клик отвара ставку из оставе, полица прима датотеке и фасцикле, а сакривени модул се враћа на старо место."]
         }
         return text.map { patchNewsText($0, lang: lang) }
     }
@@ -852,7 +852,7 @@ enum L10n {
     }
 
     private static func news25Notes(_ lang: AppLanguage, previous: String) -> String {
-        "2.6.1 – 2026-12-07\n\n" + patch261Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
+        "2.6.1 – 2026-12-12\n\n" + patch261Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
             + "2.6.0 – 2026-12-03\n\n" + release26Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
             + "2.5.10 – 2026-11-30\n\n" + patch2510Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
             + "2.5.9 – 2026-11-25\n\n" + patch259Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
@@ -1899,6 +1899,7 @@ enum L10n {
             .modulesTableHint: "the power button turns a\u{00A0}module off: it keeps its place, stops running and leaves the panel. drag columns to reorder tabs, and drag modules between columns or within one.",
             .catalogAgentNote: "an agent can drive this module through the CLI",
             .catalogTrayTitle: "more modules — tap one to add it back",
+            .streakHint: "current streak · longest streak, in days",
             .news20Lighter: "hop runs more efficiently and goes easier on the machine",
             .news20Adds: "the converter now takes html files and page addresses too, and the tracker can count the time of several tasks at once",
             .news20Ahead: "2.0 is a\u{00A0}big step, and there is more coming: two new modules are already in the works",
@@ -2838,6 +2839,7 @@ enum L10n {
             .modulesTableHint: "кнопка питания выключает модуль: он остаётся на\u{00A0}своём месте, перестаёт работать и\u{00A0}исчезает из\u{00A0}панели. перетаскивайте столбцы, чтобы менять порядок вкладок, а\u{00A0}модули – между столбцами и\u{00A0}внутри столбца.",
             .catalogAgentNote: "агент может управлять этим модулем через CLI",
             .catalogTrayTitle: "ещё модули — нажмите, чтобы вернуть",
+            .streakHint: "серия сейчас · самая длинная серия, в\u{00A0}днях",
             .news20Lighter: "приложение стало работать эффективнее и\u{00A0}бережнее к\u{00A0}ресурсам",
             .news20Adds: "конвертер теперь обрабатывает ещё html-файлы и\u{00A0}адреса страниц, а\u{00A0}в\u{00A0}трекере можно считать время нескольких задач одновременно",
             .news20Ahead: "2.0 — большой шаг, и\u{00A0}дальше больше: два новых модуля уже в\u{00A0}работе",
@@ -3777,6 +3779,7 @@ enum L10n {
             .modulesTableHint: "der ein-aus-knopf schaltet ein modul aus: es behält seinen platz, läuft nicht mehr und verschwindet aus dem panel. ziehe spalten, um tabs umzusortieren, und module zwischen spalten oder innerhalb einer spalte.",
             .catalogAgentNote: "ein agent kann dieses modul über die CLI steuern",
             .catalogTrayTitle: "weitere module — tippe eines an, um es zurückzuholen",
+            .streakHint: "aktuelle serie · längste serie, in tagen",
             .news20Lighter: "hop arbeitet effizienter und geht schonender mit dem mac um",
             .news20Adds: "der konverter nimmt jetzt auch html-dateien und seitenadressen, und der tracker kann die zeit mehrerer aufgaben gleichzeitig zählen",
             .news20Ahead: "2.0 ist ein großer schritt, und es kommt mehr: zwei neue module sind schon in arbeit",
@@ -4716,6 +4719,7 @@ enum L10n {
             .modulesTableHint: "el botón de encendido desactiva un módulo: conserva su sitio, deja de funcionar y\u{00A0}desaparece del panel. arrastra columnas para reordenar pestañas y\u{00A0}módulos entre columnas o\u{00A0}dentro de una.",
             .catalogAgentNote: "un agente puede controlar este módulo desde la CLI",
             .catalogTrayTitle: "más módulos: toca uno para volver a\u{00A0}añadirlo",
+            .streakHint: "racha actual · racha más larga, en días",
             .news20Lighter: "hop funciona de forma más eficiente y\u{00A0}trata mejor los recursos del mac",
             .news20Adds: "el conversor ahora también acepta archivos html y\u{00A0}direcciones de páginas, y\u{00A0}el registro puede contar el tiempo de varias tareas a\u{00A0}la vez",
             .news20Ahead: "2.0 es un paso grande, y\u{00A0}viene más: dos módulos nuevos ya están en marcha",
@@ -5655,6 +5659,7 @@ enum L10n {
             .modulesTableHint: "o\u{00A0}botão de energia desativa um módulo: ele mantém seu lugar, para de funcionar e\u{00A0}sai do painel. arraste colunas para reordenar abas e\u{00A0}módulos entre colunas ou dentro de uma.",
             .catalogAgentNote: "um agente pode controlar este módulo pela CLI",
             .catalogTrayTitle: "mais módulos: toque em um para trazê-lo de volta",
+            .streakHint: "sequência atual · maior sequência, em dias",
             .news20Lighter: "o\u{00A0}hop funciona de forma mais eficiente e\u{00A0}poupa mais os recursos do mac",
             .news20Adds: "o\u{00A0}conversor passa a\u{00A0}aceitar também ficheiros html e\u{00A0}endereços de páginas, e\u{00A0}o\u{00A0}registo pode contar o\u{00A0}tempo de várias tarefas ao mesmo tempo",
             .news20Ahead: "2.0 é um passo grande, e\u{00A0}vem mais: dois módulos novos já estão a\u{00A0}caminho",
@@ -6594,6 +6599,7 @@ enum L10n {
             .modulesTableHint: "le bouton d'alimentation désactive un module : il garde sa place, cesse de fonctionner et disparaît du panneau. faites glisser les colonnes pour réordonner les onglets, et les modules entre colonnes ou dans une colonne.",
             .catalogAgentNote: "un agent peut piloter ce module via la CLI",
             .catalogTrayTitle: "autres modules : touchez-en un pour le remettre",
+            .streakHint: "série en cours · plus longue série, en jours",
             .news20Lighter: "hop travaille plus efficacement et ménage davantage la machine",
             .news20Adds: "le convertisseur prend maintenant aussi les fichiers html et les adresses de pages, et le suivi peut compter le temps de plusieurs tâches à\u{00A0}la fois",
             .news20Ahead: "2.0 est un grand pas, et la suite arrive : deux nouveaux modules sont déjà en chantier",
@@ -7533,6 +7539,7 @@ enum L10n {
             .modulesTableHint: "il pulsante di accensione disattiva un modulo: mantiene il suo posto, smette di funzionare e\u{00A0}sparisce dal pannello. trascina le colonne per riordinare le schede e\u{00A0}i\u{00A0}moduli tra le colonne o\u{00A0}dentro una.",
             .catalogAgentNote: "un agente può controllare questo modulo tramite la CLI",
             .catalogTrayTitle: "altri moduli: toccane uno per riaggiungerlo",
+            .streakHint: "serie attuale · serie più lunga, in giorni",
             .news20Lighter: "hop lavora in modo più efficiente e\u{00A0}tratta meglio le risorse del mac",
             .news20Adds: "il convertitore ora prende anche file html e\u{00A0}indirizzi di pagine, e\u{00A0}il tracciamento può contare il tempo di più attività insieme",
             .news20Ahead: "2.0 è\u{00A0}un passo grosso, e\u{00A0}arriva altro: due moduli nuovi sono già in lavorazione",
@@ -8463,6 +8470,7 @@ enum L10n {
             .modulesTableHint: "电源按钮用于关闭模块：它保留原位，停止运行并从面板中消失。拖动列可重排标签页，拖动模块可在列之间或列内移动。",
             .catalogAgentNote: "智能体可以通过 CLI 控制此模块",
             .catalogTrayTitle: "更多模块：点按一个即可加回",
+            .streakHint: "当前连续天数 · 最长连续天数",
             .news20Lighter: "hop 运行更高效，对机器也更省",
             .news20Adds: "转换器现在还能处理 html 文件和网页地址，跟踪器可以同时计算多个任务的时间",
             .news20Ahead: "2.0 是一大步，后面还有：两个新模块已在开发中",
@@ -9399,6 +9407,7 @@ enum L10n {
             .modulesTableHint: "電源ボタンはモジュールをオフにします。場所はそのままで、動作を止めてパネルから消えます。列をドラッグするとタブの並びが変わり、モジュールは列の間でも列の中でも動かせます。",
             .catalogAgentNote: "エージェントは CLI からこのモジュールを操作できます",
             .catalogTrayTitle: "その他のモジュール：タップすると戻せます",
+            .streakHint: "現在の連続日数 · 最長の連続日数",
             .news20Lighter: "hop の動きが効率よくなり、マシンへの負担も軽くなった",
             .news20Adds: "変換は html ファイルとページのアドレスも扱えるようになり、トラッカーは複数のタスクの時間を同時に数えられる",
             .news20Ahead: "2.0 は大きな一歩で、この先もある。新しいモジュールが二つ進行中",
@@ -10354,6 +10363,7 @@ enum L10n {
             .modulesTableHint: "de aan-uitknop schakelt een module uit: hij houdt zijn plek, stopt met werken en verdwijnt uit het paneel. sleep kolommen om tabbladen te herschikken en modules tussen kolommen of binnen één kolom.",
             .catalogAgentNote: "een agent kan deze module via de CLI bedienen",
             .catalogTrayTitle: "meer modules: tik er een aan om hem terug te zetten",
+            .streakHint: "huidige reeks · langste reeks, in dagen",
             .news20Lighter: "hop werkt efficiënter en gaat zuiniger om met de mac",
             .news20Adds: "de converter neemt nu ook html-bestanden en pagina-adressen, en de tijdregistratie kan de tijd van meerdere taken tegelijk bijhouden",
             .news20Ahead: "2.0 is een grote stap, en er komt meer: twee nieuwe modules zijn al in de maak",
@@ -11286,6 +11296,7 @@ enum L10n {
             .modulesTableHint: "전원 버튼은 모듈을 끕니다. 자리는 그대로 두고 동작을 멈추며 패널에서 사라집니다. 열을 끌어 탭 순서를 바꾸고, 모듈은 열 사이나 열 안에서 끌어 옮기세요.",
             .catalogAgentNote: "에이전트가 CLI로 이 모듈을 제어할 수 있습니다",
             .catalogTrayTitle: "더 많은 모듈: 탭하면 다시 추가됩니다",
+            .streakHint: "현재 연속 일수 · 최장 연속 일수",
             .convCanPages: "웹 페이지",
             .convCanLink: "링크",
             .convPageRenderNote: "페이지를 실제로 배치하므로 페이지가 가리키는 이미지, 글꼴, 스타일을 함께 받아온다",
@@ -12241,6 +12252,7 @@ enum L10n {
             .modulesTableHint: "ปุ่มเปิดปิดใช้ปิดโมดูล โมดูลยังอยู่ที่เดิม หยุดทำงานและหายไปจากแผง ลากคอลัมน์เพื่อจัดลำดับแท็บ และลากโมดูลระหว่างคอลัมน์หรือภายในคอลัมน์",
             .catalogAgentNote: "เอเจนต์ควบคุมโมดูลนี้ผ่าน CLI ได้",
             .catalogTrayTitle: "โมดูลอื่น: แตะเพื่อเพิ่มกลับ",
+            .streakHint: "ต่อเนื่องตอนนี้ · ต่อเนื่องนานที่สุด (วัน)",
             .convCanPages: "หน้าเว็บ",
             .convCanLink: "ลิงก์",
             .convPageRenderNote: "หน้าถูกจัดวางจริง จึงดึงรูป ฟอนต์ และสไตล์ที่หน้านั้นอ้างถึงมาด้วย",
@@ -13196,6 +13208,7 @@ enum L10n {
             .modulesTableHint: "nút nguồn tắt mô-đun: nó vẫn giữ chỗ, ngừng chạy và biến khỏi bảng. kéo cột để sắp xếp thẻ, kéo mô-đun giữa các cột hoặc trong một cột.",
             .catalogAgentNote: "tác tử có thể điều khiển mô-đun này qua CLI",
             .catalogTrayTitle: "thêm mô-đun: chạm vào một mô-đun để thêm lại",
+            .streakHint: "chuỗi hiện tại · chuỗi dài nhất, tính theo ngày",
             .convCanPages: "trang web",
             .convCanLink: "liên kết",
             .convPageRenderNote: "trang được dựng thật, nên nó tải về ảnh, phông chữ và kiểu mà trang trỏ tới",
@@ -14151,6 +14164,7 @@ enum L10n {
             .modulesTableHint: "पावर बटन मॉड्यूल को बंद करता है: वह अपनी जगह पर रहता है, काम करना बंद कर देता है और पैनल से हट जाता है। टैब का क्रम बदलने के लिए कॉलम खींचें, और मॉड्यूल कॉलम के बीच या एक कॉलम के भीतर खींचें।",
             .catalogAgentNote: "एजेंट CLI से इस मॉड्यूल को चला सकता है",
             .catalogTrayTitle: "और मॉड्यूल: वापस जोड़ने के लिए किसी पर टैप करें",
+            .streakHint: "मौजूदा सिलसिला · सबसे लंबा सिलसिला, दिनों में",
             .convCanPages: "वेब पेज",
             .convCanLink: "लिंक",
             .convPageRenderNote: "पेज सचमुच बनाया जाता है, इसलिए वह अपनी तस्वीरें, फ़ॉन्ट और स्टाइल भी ले आता है",
@@ -15106,6 +15120,7 @@ enum L10n {
             .modulesTableHint: "tombol daya mematikan modul: tempatnya tetap, berhenti bekerja dan hilang dari panel. seret kolom untuk mengurutkan tab, dan seret modul antar kolom atau di dalam satu kolom.",
             .catalogAgentNote: "agen dapat mengendalikan modul ini lewat CLI",
             .catalogTrayTitle: "modul lainnya: ketuk salah satu untuk menambahkannya kembali",
+            .streakHint: "rentetan saat ini · rentetan terpanjang, dalam hari",
             .convCanPages: "halaman web",
             .convCanLink: "tautan",
             .convPageRenderNote: "halaman benar-benar dirender, jadi gambar, fon, dan gaya yang dirujuknya ikut diambil",
@@ -16061,6 +16076,7 @@ enum L10n {
             .modulesTableHint: "güç düğmesi modülü kapatır: yeri korunur, çalışmayı bırakır ve panelden kaybolur. sekmeleri yeniden sıralamak için sütunları, modülleri ise sütunlar arasında veya sütun içinde sürükleyin.",
             .catalogAgentNote: "bir ajan bu modülü CLI üzerinden yönetebilir",
             .catalogTrayTitle: "diğer modüller: geri eklemek için birine dokunun",
+            .streakHint: "mevcut seri · en uzun seri, gün olarak",
             .news20Lighter: "hop daha verimli çalışıyor ve makineyi daha az yoruyor",
             .news20Adds: "dönüştürücü artık html dosyalarını ve sayfa adreslerini de alıyor, takip ise birkaç işin süresini aynı anda sayabiliyor",
             .news20Ahead: "2.0 büyük bir adım, dahası da geliyor: iki yeni modül şimdiden yapımda",
@@ -17016,6 +17032,7 @@ enum L10n {
             .modulesTableHint: "przycisk zasilania wyłącza moduł: zostaje na swoim miejscu, przestaje działać i\u{00A0}znika z\u{00A0}panelu. przeciągaj kolumny, aby zmienić kolejność kart, a\u{00A0}moduły między kolumnami lub w\u{00A0}jednej.",
             .catalogAgentNote: "agent może sterować tym modułem przez CLI",
             .catalogTrayTitle: "więcej modułów: stuknij jeden, aby go przywrócić",
+            .streakHint: "obecna seria · najdłuższa seria, w\u{00A0}dniach",
             .news20Lighter: "hop działa wydajniej i\u{00A0}mniej obciąża maca",
             .news20Adds: "konwerter przyjmuje teraz także pliki html i\u{00A0}adresy stron, a\u{00A0}licznik czasu potrafi liczyć czas kilku zadań naraz",
             .news20Ahead: "2.0 to duży krok, a\u{00A0}będzie więcej: dwa nowe moduły są już w\u{00A0}robocie",
@@ -18040,6 +18057,7 @@ enum L10n {
             .modulesTableHint: "زر التشغيل يوقف الوحدة: تبقى في مكانها، وتتوقف عن العمل وتختفي من اللوحة. اسحب الأعمدة لإعادة ترتيب علامات التبويب، واسحب الوحدات بين الأعمدة أو داخل العمود.",
             .catalogAgentNote: "يمكن للوكيل التحكم في هذه الوحدة عبر CLI",
             .catalogTrayTitle: "وحدات أخرى: انقر على إحداها لإعادتها",
+            .streakHint: "السلسلة الحالية · أطول سلسلة، بالأيام",
             ]
 
     private static let heTable: [L10nKey: String] = [
@@ -19054,6 +19072,7 @@ enum L10n {
             .modulesTableHint: "כפתור ההפעלה מכבה מודול: הוא נשאר במקומו, מפסיק לפעול ונעלם מהפאנל. גררו עמודות כדי לסדר לשוניות, ומודולים בין עמודות או בתוך עמודה.",
             .catalogAgentNote: "סוכן יכול להפעיל את המודול הזה דרך CLI",
             .catalogTrayTitle: "מודולים נוספים: הקישו על אחד כדי להחזיר אותו",
+            .streakHint: "רצף נוכחי · הרצף הארוך ביותר, בימים",
             ]
 
     private static let faTable: [L10nKey: String] = [
@@ -20068,6 +20087,7 @@ enum L10n {
             .modulesTableHint: "دکمهٔ روشن‌وخاموش ماژول را خاموش می‌کند: جای خود را نگه می‌دارد، از کار می‌ایستد و\u{00A0}از پنل ناپدید می‌شود. ستون‌ها را بکشید تا ترتیب زبانه‌ها عوض شود و\u{00A0}ماژول‌ها را میان ستون‌ها یا درون یک ستون بکشید.",
             .catalogAgentNote: "یک دستیار می‌تواند این ماژول را از راه CLI کنترل کند",
             .catalogTrayTitle: "ماژول‌های بیشتر: روی یکی بزنید تا برگردد",
+            .streakHint: "زنجیرهٔ فعلی · طولانی‌ترین زنجیره، به روز",
             ]
 
     private static let urTable: [L10nKey: String] = [
@@ -21082,6 +21102,7 @@ enum L10n {
             .modulesTableHint: "پاور بٹن ماڈیول کو بند کرتا ہے: وہ اپنی جگہ پر رہتا ہے، کام کرنا چھوڑ دیتا ہے اور\u{00A0}پینل سے غائب ہو جاتا ہے۔ ٹیبز کی ترتیب بدلنے کے لیے کالم گھسیٹیں، اور\u{00A0}ماڈیول کالموں کے درمیان یا ایک کالم کے اندر گھسیٹیں۔",
             .catalogAgentNote: "ایجنٹ CLI کے ذریعے اس ماڈیول کو چلا سکتا ہے",
             .catalogTrayTitle: "مزید ماڈیولز: واپس شامل کرنے کے لیے کسی پر ٹیپ کریں",
+            .streakHint: "موجودہ سلسلہ · سب سے لمبا سلسلہ، دنوں میں",
             ]
 
     private static let srTable: [L10nKey: String] = [
@@ -21507,6 +21528,7 @@ enum L10n {
             .modulesTableHint: "дугме напајања гаси модул: место му остаје, престаје да\u{00A0}ради и\u{00A0}излази из\u{00A0}панела. превуците колоне да\u{00A0}промените редослед картица, а\u{00A0}модуле између колона или\u{00A0}унутар једне.",
             .catalogAgentNote: "агент може да\u{00A0}управља овим модулом преко CLI",
             .catalogTrayTitle: "још модула: додирните један да\u{00A0}бисте га вратили",
+            .streakHint: "тренутни низ · најдужи низ, у\u{00A0}данима",
             .todosLabel: "задаци",
             .todosNew: "нови задатак",
             .vpnLabel: "vpn",

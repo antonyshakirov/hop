@@ -57,11 +57,8 @@ struct StreakHeatmap: View {
                 if let date = calendar.date(byAdding: .day, value: offset, to: todayDayStart), date <= today {
                     let raw = calendar.dateComponents([.year, .month, .day], from: date)
                     column.append(DateComponents(year: raw.year, month: raw.month, day: raw.day))
-                } else if let date = calendar.date(byAdding: .day, value: offset, to: todayDayStart) {
-                    // Future day this week: an empty cell keeps the column aligned.
-                    _ = date
-                    column.append(nil)
                 } else {
+                    // Future day this week: an empty cell keeps the column aligned.
                     column.append(nil)
                 }
             }
@@ -76,7 +73,7 @@ struct StreakHeatmap: View {
         case 2: return Theme.textSecondary.opacity(0.45)
         case 3: return Theme.textSecondary.opacity(0.7)
         case 4: return Theme.textPrimary
-        default: return Theme.dotOff.opacity(0.18)
+        default: return Theme.divider
         }
     }
 
@@ -109,7 +106,7 @@ struct StreakHeatmap: View {
                     .font(Theme.mono(10))
                     .foregroundStyle(Theme.textTertiary)
                     .monospacedDigit()
-                    .help("current streak · longest streak, in days")
+                    .help(L10n.t(.streakHint, lang))
             }
         }
     }

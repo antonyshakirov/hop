@@ -1,8 +1,11 @@
 # Hop - version history
 
-## 2.6.1 - 2026-12-07
+## 2.6.1 - 2026-12-12
 
 - Lid mode keeps the Mac awake even if another app turns sleep back on.
+- The monitor shows how many CPU cores are busy, for example 8/10.
+- Timer: drag the strip to set the time, and add 5 minutes from its notification when it ends. The tracker shows your streak of active days.
+- Shift-click opens a clipboard entry, the shelf takes files and folders, and hidden modules come back to their old place.
 
 ## 2.6.0 - 2026-12-03
 

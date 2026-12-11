@@ -7,6 +7,9 @@
 **2.6.1**
 
 - Tryb klapy nie pozwala Macowi zasnąć, nawet gdy inna aplikacja znów zezwoli na uśpienie.
+- Monitor pokazuje, ile rdzeni procesora jest zajętych, na przykład 8/10.
+- Minutnik: przeciągnij pasek, aby ustawić czas, a po zakończeniu dodaj 5 minut z powiadomienia. Tracker pokazuje twoją serię aktywnych dni.
+- Shift-klik otwiera wpis ze schowka, półka przyjmuje pliki i foldery, a ukryty moduł wraca na swoje miejsce.
 
 **2.6.0**
 

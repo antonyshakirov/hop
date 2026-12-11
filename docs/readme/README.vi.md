@@ -7,6 +7,9 @@
 **2.6.1**
 
 - Chế độ gập nắp giữ Mac luôn thức, kể cả khi ứng dụng khác cho phép ngủ trở lại.
+- Màn hình giám sát cho biết bao nhiêu nhân CPU đang bận, ví dụ 8/10.
+- Hẹn giờ: kéo thanh để đặt thời gian, khi hết giờ có thể thêm 5 phút từ thông báo. Trình theo dõi hiển thị chuỗi ngày bạn làm việc.
+- Shift-nhấp mở một mục trong bộ nhớ tạm, kệ nhận cả tệp và thư mục, và mô-đun đã ẩn trở về chỗ cũ.
 
 **2.6.0**
 

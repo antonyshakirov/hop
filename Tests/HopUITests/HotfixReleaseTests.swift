@@ -231,7 +231,7 @@ final class HotfixReleaseTests: XCTestCase {
         XCTAssertEqual(PanelView.releaseCardIDs.last, "2.6")
         for lang in AppLanguage.allCases {
             let notes = L10n.t(.docNews, lang)
-            XCTAssertTrue(notes.hasPrefix("2.6.1 – 2026-12-07\n\n"), lang.rawValue)
+            XCTAssertTrue(notes.hasPrefix("2.6.1 – 2026-12-12\n\n"), lang.rawValue)
             for item in L10n.patch261Text(lang) { XCTAssertTrue(notes.contains("• " + item), lang.rawValue) }
         }
     }

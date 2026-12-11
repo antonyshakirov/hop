@@ -7,6 +7,9 @@
 **2.6.1**
 
 - Le mode capot garde le Mac éveillé même si une autre app réautorise la veille.
+- Le moniteur indique combien de cœurs du processeur sont occupés, par exemple 8/10.
+- Minuteur : faites glisser la bande pour régler la durée et ajoutez 5 minutes depuis la notification à la fin. Le suivi affiche votre série de jours actifs.
+- Maj-clic ouvre une entrée du presse-papiers, l'étagère accepte fichiers et dossiers, et un module masqué retrouve sa place.
 
 **2.6.0**
 
