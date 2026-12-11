@@ -17,7 +17,7 @@ extension AgentBridge {
                     try prompter.save(id: existing.id, text: text)
                     return .applied(ids: [])
                 }
-                guard let script = prompter.createScript(title: title, text: text) else { return .rejected("script_write_failed") }
+                guard prompter.createScript(title: title, text: text) != nil else { return .rejected("script_write_failed") }
                 return .applied(ids: [])
             } catch { return .rejected("script_write_failed") }
         case .prompterScriptDelete(let title):

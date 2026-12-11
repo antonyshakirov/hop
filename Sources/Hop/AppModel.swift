@@ -309,9 +309,11 @@ final class AppModel: ObservableObject {
         NotificationCenter.default.addObserver(forName: ModuleActivation.timerPlusFiveRequested, object: nil, queue: .main) { [weak self] _ in
             // +5 on the expiry banner: a fresh five-minute countdown, not an
             // extension of a finished one — the clock already said its piece.
-            guard let self, !engine.isStopwatch else { return }
-            engine.setDuration(5 * 60)
-            engine.start()
+            MainActor.assumeIsolated {
+                guard let self, !self.engine.isStopwatch else { return }
+                self.engine.setDuration(5 * 60)
+                self.engine.start()
+            }
         }
         engine.onPhaseChange = { nextIsWork in
             let lang = L10n.current
