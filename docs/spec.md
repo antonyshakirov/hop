@@ -3243,7 +3243,10 @@ drawn list of programs with their verdicts rather than the window itself.
   `/private/var/folders` path) is COPIED into `Shelf Files/` beside the store
   before it is parked — a shelf that referenced a temporary file would hold a
   dead icon within days, and the copy carries a uuid prefix so two equally
-  named drops stay apart. Icons for non-apps come from Quick Look
+  named drops stay apart. The copy belongs to its icon: a drop the shelf
+  refuses (full, already parked) deletes it at once, and removing the icon or
+  the whole shelf deletes it too, so `Shelf Files/` never collects orphans.
+  Icons for non-apps come from Quick Look
   (`QLThumbnailGenerator`), so a parked PDF reads as its first page rather
   than a generic sheet; the workspace icon stands in until the thumbnail
   answers, since Quick Look is asynchronous. The `+` picker accepts files and

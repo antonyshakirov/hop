@@ -61,6 +61,7 @@ final class AppShelvesController: ObservableObject {
     }
 
     func removeShelf(_ id: UUID) {
+        shelves[id]?.items.forEach { discardParkedCopy($0.path) }
         shelves.removeShelf(id)
         save()
     }
@@ -123,7 +124,10 @@ final class AppShelvesController: ObservableObject {
         var name = FileManager.default.displayName(atPath: parked)
         if url.pathExtension.lowercased() == "app" { name = name.replacingOccurrences(of: ".app", with: "") }
         let item = ShelfItem(path: parked, bundleIdentifier: bundle?.bundleIdentifier, name: name)
-        guard shelf.add(item) else { return false }
+        guard shelf.add(item) else {
+            discardParkedCopy(parked)
+            return false
+        }
         shelves[shelfID] = shelf
         save()
         return true
@@ -149,8 +153,17 @@ final class AppShelvesController: ObservableObject {
         storeDir.appendingPathComponent("Shelf Files", isDirectory: true)
     }
 
+    /// Only copies the shelf made itself are deleted; a path anywhere else
+    /// belongs to the user.
+    private func discardParkedCopy(_ path: String) {
+        let parent = URL(fileURLWithPath: path).deletingLastPathComponent().standardizedFileURL.path
+        guard !demo, parent == shelfFilesDirectory.standardizedFileURL.path else { return }
+        try? FileManager.default.removeItem(atPath: path)
+    }
+
     func remove(_ itemID: UUID, from shelfID: UUID) {
         guard var shelf = shelves[shelfID] else { return }
+        if let item = shelf.items.first(where: { $0.id == itemID }) { discardParkedCopy(item.path) }
         shelf.remove(itemID)
         shelves[shelfID] = shelf
         save()
