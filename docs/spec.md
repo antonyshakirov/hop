@@ -8788,3 +8788,10 @@ Hop2.5.3 follows [Plugin SDK v1](plugins/sdk-v1.md). Plugins are off on installa
   Invalid owner or temporary-directory discovery fails before launching; no
   inherited temporary-directory fallback is used. Literal arguments and child
   exit failures are preserved. This does not change hardware update barriers.
+
+## hopctl convert verb
+
+`hopctl convert image <paths...> [--format png|jpeg|tiff] [--scale 0.0-1.0] [--quality 0.0-1.0] [--out <dir>]` is the agent-first conversion path: the CLI builds a `convert.image` protocol-2 request, the app validates it (format allowlist, numeric ranges clamped by parse, at least one path), and the bridge runs the same batch pipeline the in-app converter uses.
+
+Output files land next to their source unless `--out` redirects them, name collisions resolve by numeric suffix, and failures are isolated per file — one unreadable input never blocks the rest of the batch.
+The result carries the written paths in `entityIDs` so the calling agent can open or chain them without re-scanning the filesystem.
