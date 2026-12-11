@@ -1658,6 +1658,9 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
   modifier never eats a click it cannot serve. What an entry opens to is a
   pure rule in HopCore (`ClipboardOpenTarget`) with tests; existence on disk
   is the view's check.
+  Nothing runs from a shift-click: an app, a script, an installer or any
+  executable file (`ClipboardOpenTarget.runs`) is revealed in Finder instead of
+  opened, because a copied path can come from any web page.
 - **Row preferences survive focus changes** (Anton, 2026-10-29). The storage
   limit and visible-row count are independent. Editing either and moving to
   the other commits the last typed number; the visible panel grows or shrinks

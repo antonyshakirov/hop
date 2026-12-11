@@ -84,3 +84,16 @@ final class ClipboardOpenTargetTests: XCTestCase {
         XCTAssertEqual(ClipboardOpenTarget.target(for: ClipboardItem(text: "")), .none)
     }
 }
+
+final class ClipboardOpenTargetRunnableTests: XCTestCase {
+    func testAppsScriptsAndExecutablesAreRevealedNotOpened() {
+        XCTAssertTrue(ClipboardOpenTarget.runs(path: "/Applications/Foo.app", isExecutableFile: false))
+        XCTAssertTrue(ClipboardOpenTarget.runs(path: "/tmp/install.COMMAND", isExecutableFile: false))
+        XCTAssertTrue(ClipboardOpenTarget.runs(path: "/usr/local/bin/tool", isExecutableFile: true))
+    }
+
+    func testDocumentsOpen() {
+        XCTAssertFalse(ClipboardOpenTarget.runs(path: "/Users/me/notes.pdf", isExecutableFile: false))
+        XCTAssertFalse(ClipboardOpenTarget.runs(path: "/Users/me/Folder", isExecutableFile: false))
+    }
+}

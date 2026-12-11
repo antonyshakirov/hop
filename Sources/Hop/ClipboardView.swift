@@ -380,18 +380,28 @@ struct ClipboardView: View {
         switch ClipboardOpenTarget.target(for: item) {
         case .files(let paths):
             for path in paths where FileManager.default.fileExists(atPath: path) {
-                NSWorkspace.shared.open(URL(fileURLWithPath: path))
+                openOrReveal(path)
             }
         case .image(let file):
             NSWorkspace.shared.open(ClipboardController.imagesDir.appendingPathComponent(file))
         case .url(let url):
             NSWorkspace.shared.open(url)
         case .filePath(let path):
-            if FileManager.default.fileExists(atPath: path) {
-                NSWorkspace.shared.open(URL(fileURLWithPath: path))
-            }
+            if FileManager.default.fileExists(atPath: path) { openOrReveal(path) }
         case .none:
             break
+        }
+    }
+
+    private func openOrReveal(_ path: String) {
+        var isDirectory: ObjCBool = false
+        FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory)
+        let executable = !isDirectory.boolValue && FileManager.default.isExecutableFile(atPath: path)
+        let url = URL(fileURLWithPath: path)
+        if ClipboardOpenTarget.runs(path: path, isExecutableFile: executable) {
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+        } else {
+            NSWorkspace.shared.open(url)
         }
     }
 

@@ -48,6 +48,16 @@ public enum ClipboardOpenTarget: Equatable {
         return url
     }
 
+    /// SPEC: docs/spec.md — "Clipboard", shift-click reveals what would run.
+    public static let runnableExtensions: Set<String> = [
+        "app", "command", "sh", "zsh", "bash", "tool", "pkg", "mpkg", "terminal",
+        "workflow", "scpt", "scptd", "applescript", "jar", "py", "rb", "pl",
+    ]
+
+    public static func runs(path: String, isExecutableFile: Bool) -> Bool {
+        isExecutableFile || runnableExtensions.contains((path as NSString).pathExtension.lowercased())
+    }
+
     public static func isAbsolutePath(_ text: String) -> Bool {
         text.count > 1 && text.hasPrefix("/") && !text.contains("\0") && !text.contains("\n")
     }
