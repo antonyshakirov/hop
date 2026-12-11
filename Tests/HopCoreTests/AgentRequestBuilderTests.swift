@@ -103,3 +103,66 @@ final class AgentRequestBuilderTests: XCTestCase {
         }
     }
 }
+
+final class PrompterAgentVerbTests: XCTestCase {
+    private func roundTrip(_ command: [String: Any]) throws -> AgentRequestV2 {
+        let now = Date()
+        let data = try AgentRequestBuilder.build(command: command, now: now)
+        return try AgentRequestV2.parse(data, now: now.addingTimeInterval(1))
+    }
+
+    func testUpsertRoundTripsWithText() throws {
+        let request = try roundTrip(["do": "prompter.script.upsert", "title": "keynote", "text": "hello world"])
+        guard case .prompterScriptUpsert(let title, let text) = request.command else { return XCTFail("wrong command") }
+        XCTAssertEqual(title, "keynote")
+        XCTAssertEqual(text, "hello world")
+    }
+
+    func testUpsertWithoutTextMeansEmpty() throws {
+        let request = try roundTrip(["do": "prompter.script.upsert", "title": "keynote"])
+        guard case .prompterScriptUpsert(_, let text) = request.command else { return XCTFail("wrong command") }
+        XCTAssertEqual(text, "")
+    }
+
+    func testDeleteAndShowRoundTrip() throws {
+        let deleted = try roundTrip(["do": "prompter.script.delete", "title": "keynote"])
+        guard case .prompterScriptDelete(let title) = deleted.command else { return XCTFail("wrong command") }
+        XCTAssertEqual(title, "keynote")
+        let shown = try roundTrip(["do": "prompter.script.show", "title": "keynote"])
+        guard case .prompterScriptShow = shown.command else { return XCTFail("wrong command") }
+    }
+
+    func testPlayRoundTrips() throws {
+        let request = try roundTrip(["do": "prompter.play"])
+        guard case .prompterPlay = request.command else { return XCTFail("wrong command") }
+    }
+
+    func testAnOverlongTitleIsRejectedBeforeWrite() {
+        XCTAssertThrowsError(try AgentRequestBuilder.build(command: ["do": "prompter.script.show", "title": String(repeating: "a", count: 501)]))
+    }
+
+    func testStrayFieldsAreRejectedBeforeWrite() {
+        XCTAssertThrowsError(try AgentRequestBuilder.build(command: ["do": "prompter.play", "unexpected": true]))
+    }
+
+    func testHopctlSugarExpandsUpsert() throws {
+        let command = try HopctlCommand.command(arguments: ["prompter", "upsert", "keynote", "the text"])
+        XCTAssertEqual(command?["do"] as? String, "prompter.script.upsert")
+        XCTAssertEqual(command?["title"] as? String, "keynote")
+        XCTAssertEqual(command?["text"] as? String, "the text")
+    }
+
+    func testHopctlSugarReadsScriptFiles() throws {
+        let path = NSTemporaryDirectory() + "hopctl-test-\(UUID().uuidString).md"
+        try "file body".write(toFile: path, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let command = try HopctlCommand.command(arguments: ["prompter", "upsert", "keynote", "--file", path])
+        XCTAssertEqual(command?["text"] as? String, "file body")
+    }
+
+    func testHopctlSugarExpandsShowDeletePlay() throws {
+        XCTAssertEqual(try HopctlCommand.command(arguments: ["prompter", "show", "keynote"])?["do"] as? String, "prompter.script.show")
+        XCTAssertEqual(try HopctlCommand.command(arguments: ["prompter", "delete", "keynote"])?["do"] as? String, "prompter.script.delete")
+        XCTAssertEqual(try HopctlCommand.command(arguments: ["prompter", "play"])?["do"] as? String, "prompter.play")
+    }
+}
