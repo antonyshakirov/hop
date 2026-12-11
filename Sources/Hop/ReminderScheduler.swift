@@ -47,7 +47,7 @@ final class ReminderScheduler: NSObject, UNUserNotificationCenterDelegate {
         // without opening the panel — the expiry moment is exactly when
         // "five more minutes" is the answer.
         let plus5 = UNNotificationAction(identifier: Self.timerPlus5Action,
-                                         title: "+5 min", options: [])
+                                         title: "+5 \(L10n.t(.minUnit, lang))", options: [])
         center.setNotificationCategories([
             UNNotificationCategory(identifier: Self.categoryID, actions: [snooze, done],
                                    intentIdentifiers: [], options: []),

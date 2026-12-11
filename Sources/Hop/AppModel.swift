@@ -311,6 +311,9 @@ final class AppModel: ObservableObject {
             // extension of a finished one — the clock already said its piece.
             MainActor.assumeIsolated {
                 guard let self, !self.engine.isStopwatch else { return }
+                // A banner tapped late must not wipe a countdown the user
+                // has already started again by hand.
+                guard self.engine.state != .running, self.engine.state != .paused else { return }
                 self.engine.setDuration(5 * 60)
                 self.engine.start()
             }

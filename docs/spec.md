@@ -8870,7 +8870,7 @@ All physics live in `TimerDrum` — points-per-minute, snap, tick detection, coa
 Quick-start chips (5 through 60) cover the durations timers are actually set for, the strip resets to 5 minutes every time it appears, and committing sets the duration without ever starting the clock — the transport owns starting.
 Digit-scrubbing the display stays for precision.
 
-The expiry banner carries a +5 min action: the notification posts in the timer category, the delegate routes the tap through a notification-center hop, and the model starts a fresh five-minute countdown.
+The expiry banner carries a +5 min action: the notification posts in the timer category, the delegate routes the tap through a notification-center hop, and the model starts a fresh five-minute countdown — unless a countdown is already running or paused, because a banner tapped late must not wipe a timer the user restarted by hand. The button label is localized like the rest of the banner.
 Reusing the reminder path was rejected — the timer is not a list operation.
 
 The streak heatmap renders twelve weeks of tracker activity as a weekday grid, colored by intensity quartiles of minutes logged, with current and longest streak beside it.
