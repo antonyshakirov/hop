@@ -17,9 +17,10 @@ enum PanelPopoverSizing {
 
         var size = desired
         if popover.hasFullSizeContent, let view = popover.contentViewController?.view {
-            let measured = chrome(of: view)
-            size.width += measured.width > 0 ? measured.width : estimatedChrome
-            size.height += measured.height > 0 ? measured.height : estimatedChrome
+            // Once attached, the measured insets are the truth even when zero.
+            let inset = view.window == nil ? NSSize(width: estimatedChrome, height: estimatedChrome) : Self.chrome(of: view)
+            size.width += inset.width
+            size.height += inset.height
             if !popover.isShown { view.setFrameSize(size) }
         }
 
