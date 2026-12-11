@@ -1450,6 +1450,13 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
 - Rows: cpu (load+temperature), gpu, memory (like Activity Monitor),
   network ↓↑, disk, battery (charge/temperature), health (health/cycles),
   power (watts), uptime. Colored SF Symbols icons.
+- **Busy cores** (agreed with Anton, 2026-12-12). The cpu row reads
+  "39% · 8/10 · 54°": between load and temperature, how many cores are busy out
+  of all of them, so a 40 % total with every core pegged is visible at a glance.
+  A core is busy above 70 % non-idle ticks since the previous poll (2 s while
+  the monitor is open, 5 s in the background); `CPUCores`, `CPUCoresTests`. The
+  fragment takes the load colors by the busy share. The gpu row has no core
+  count: macOS exposes only the device's total utilization.
 - Battery temperature is optional. When the current sample has no temperature,
   omit that value and its separator; keep charge and charging status. Do not
   permanently mark the Mac unsupported after a missing sample. An available

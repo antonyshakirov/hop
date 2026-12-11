@@ -7,6 +7,8 @@ import IOKit
 /// the UI shows "—".
 struct StatsSample {
     var cpuLoad: Double?      // 0...1
+    var cpuBusyCores: Int?
+    var cpuCores: Int?
     var cpuTemp: Double?      // °C
     var gpuLoad: Double?      // 0...1
     var gpuTemp: Double?      // °C
@@ -169,6 +171,8 @@ final class SystemStatsController: ObservableObject {
     private func publishDemoSample() {
         sample.cpuLoad = history.cpuLoad.last?.v
         sample.cpuTemp = history.cpuTemp.last?.v
+        sample.cpuCores = ProcessInfo.processInfo.processorCount
+        sample.cpuBusyCores = sample.cpuLoad.map { Int(($0 * Double(sample.cpuCores ?? 0)).rounded()) }
         sample.gpuLoad = history.gpuLoad.last?.v
         sample.gpuTemp = history.gpuTemp.last?.v
         sample.netDown = history.netDown.last?.v
@@ -226,7 +230,11 @@ final class SystemStatsController: ObservableObject {
 
     func refresh() {
         var s = StatsSample()
-        s.cpuLoad = cpu.read()
+        if let reading = cpu.read() {
+            s.cpuLoad = reading.load
+            s.cpuBusyCores = reading.busyCores
+            s.cpuCores = reading.cores
+        }
         s.gpuLoad = Self.gpuUsage()
         (s.memUsed, s.memTotal) = Self.memory()
         s.swapUsed = Self.swapUsed()
@@ -437,7 +445,13 @@ final class SystemStatsController: ObservableObject {
 final class CPUUsageReader {
     private var prev: [UInt32] = []
 
-    func read() -> Double? {
+    struct Reading {
+        var load: Double
+        var busyCores: Int
+        var cores: Int
+    }
+
+    func read() -> Reading? {
         var cpuCount: natural_t = 0
         var info: processor_info_array_t?
         var infoCount: mach_msg_type_number_t = 0
@@ -458,18 +472,16 @@ final class CPUUsageReader {
         guard prev.count == current.count else { return nil }
 
         // ticks: user=0, system=1, idle=2, nice=3, stride 4
+        let deltas = (0..<Int(cpuCount) * 4).map { UInt64(current[$0] &- prev[$0]) }
         var used: UInt64 = 0
         var total: UInt64 = 0
-        for cpu in 0..<Int(cpuCount) {
-            let base = cpu * 4
-            let user = UInt64(current[base] &- prev[base])
-            let system = UInt64(current[base + 1] &- prev[base + 1])
-            let idle = UInt64(current[base + 2] &- prev[base + 2])
-            let nice = UInt64(current[base + 3] &- prev[base + 3])
-            used += user + system + nice
-            total += user + system + nice + idle
+        for (index, delta) in deltas.enumerated() {
+            total += delta
+            if index % 4 != 2 { used += delta }
         }
-        return total > 0 ? Double(used) / Double(total) : nil
+        guard total > 0 else { return nil }
+        let cores = CPUCores.busyCount(deltas: deltas)
+        return Reading(load: Double(used) / Double(total), busyCores: cores.busy, cores: cores.total)
     }
 }
 
