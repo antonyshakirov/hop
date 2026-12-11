@@ -4676,6 +4676,9 @@ card" below). It is not in `hiddenOnFirstRun`.
   Over the rest of a card that moves (Glass), the cursor is an open hand, closed while dragging; buttons
   keep the arrow, and the Island, which does not move, never shows a hand (Anton, 2026-12-03;
   `PrompterPanelClickTests`).
+- The prompter's row in the Hop panel is named after the module, in the panel language,
+  never after the open script: the sample script's title read
+  as the module's own name. Script titles live in the scripts list.
 - **Click through.** A button in the controls lets the mouse through the open
   panel to whatever is under it (`ignoresMouseEvents`); the text keeps running
   and the controls stop appearing. While the panel is open in full, the
@@ -6106,6 +6109,8 @@ taught anything.
   Where the confirm REPLACES a hover ✕, a dead slot the ✕'s own width is held at
   the trailing end so the pointer's spot answers to nothing; that, not a
   reversed order, is what stops a reflexive second click from deleting.
+  Both confirm words keep one line at their natural width in every language;
+  a long row name truncates with an ellipsis instead, never the buttons.
 - The converter and archive rows are the SAME card: icon 12, gap 6, name at
   mono 11, a `RowActionIcon` on the trailing edge, `padding(.horizontal, 10)` /
   `padding(.vertical, 9)` on `Theme.rowBg` — 40pt tall, both of them (Anton,

@@ -1132,6 +1132,10 @@ struct RowDeleteConfirm: View {
             .help(L10n.t(.trackerDelete, lang))
             Color.clear.frame(width: reserve, height: 1)
         }
+        // SPEC: docs/spec.md — Shared components, the confirm words never wrap.
+        .lineLimit(1)
+        .fixedSize(horizontal: true, vertical: false)
+        .layoutPriority(2)
     }
 }
 

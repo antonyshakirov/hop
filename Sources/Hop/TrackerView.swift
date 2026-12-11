@@ -232,7 +232,18 @@ struct TrackerView: View {
         .overlay(alignment: .topLeading) { dropIndicatorOverlay }
         // the week is cut by the user's own first weekday, which can change
         // while the panel is open
-        .onAppear { tracker.refreshWeekStart() }
+        .onAppear {
+            tracker.refreshWeekStart()
+            // SPEC: snapshot-only (`--confirm-delete`) — opens the delete confirms on
+            // a long name so the wrap check can be rendered
+            if Snapshot.active, CommandLine.arguments.contains("--confirm-delete") {
+                let e = tracker.engine
+                if let id = e.data.rootOrder.first {
+                    e.renameTask(id, to: "Ein sehr langer Aufgabenname für die Prüfung des Umbruchs")
+                    confirmingDeleteTask = id
+                }
+            }
+        }
         .onChange(of: firstWeekday) { _, _ in tracker.refreshWeekStart() }
         // `activeField` is the single source of truth for "a field is open"
         // (begin* sets it, endEdit clears it, including via commit/Escape and
