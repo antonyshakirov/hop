@@ -167,7 +167,6 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         super.init()
 
         popover.behavior = .transient
-        popover.hasFullSizeContent = true
         popover.delegate = self
         popover.animates = false
         // top alignment: with the height rounded up, the sub-point leftover
@@ -185,7 +184,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         popover.animates = false
         host.view.layoutSubtreeIfNeeded()
         popover.contentViewController = host
-        PanelPopoverSizing.apply(Self.integral(host.view.fittingSize), to: popover)
+        popover.contentSize = Self.integral(host.view.fittingSize)
 
         if let button = statusItem.button {
             button.target = self
@@ -679,15 +678,9 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         previousApp = NSWorkspace.shared.frontmostApplication
         // pin the content size BEFORE showing: if NSPopover refines the size
         // after appearing, it re-centers itself — the panel jerks sideways
-        var initialSize: NSSize?
         if let view = popover.contentViewController?.view {
             view.layoutSubtreeIfNeeded()
-            let fitting = view.fittingSize
-            let chrome = PanelPopoverSizing.chrome(of: view)
-            let size = clampedToPanelScreen(Self.integral(
-                NSSize(width: fitting.width - chrome.width, height: fitting.height - chrome.height)))
-            initialSize = size
-            PanelPopoverSizing.apply(size, to: popover)
+            popover.contentSize = clampedToPanelScreen(Self.integral(view.fittingSize))
         }
         let anchorRect: NSRect
         if Self.buttonIsVisible(button), let window = button.window {
@@ -699,7 +692,6 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         popoverAnchor = PanelPopoverAnchor(screenRect: anchorRect)
         popoverAnchor?.show(popover)
         if let panelWindow = popover.contentViewController?.view.window {
-            if let initialSize { PanelPopoverSizing.apply(initialSize, to: popover) }
             debugLogPanelFrame("shown", frame: panelWindow.frame)
             panelPreventsActivation = Self.preventActivation(of: panelWindow)
             debugLogPanelAnchor("shown-context")
