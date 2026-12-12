@@ -6189,7 +6189,11 @@ taught anything.
   `window.snap` did nothing — and `screenRecording`, the same answer for
   `ocr.read`. An agent sees neither the system dialog nor the
   panel's banner, so without those fields the only thing it can report back is
-  that its command was accepted and changed nothing.
+  that its command was accepted and changed nothing. The audio app list in the
+  5s refresh may be up to 30s old: rescanning every audio process on each tick
+  cost about 2% CPU with nobody reading. After a command the state is written
+  at once with the cached list; if that list is older than 2s it is rescanned
+  and the state is written again as soon as the scan lands.
 - `hop://` links carry the SAME vocabulary — `hop://timer/start?minutes=16`,
   `hop://todo/add?text=…&important=true&repeatDays=mon,wed`, `hop://tracker/stop`.
   This is what a Shortcut can open, so anything the system can trigger a Shortcut

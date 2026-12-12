@@ -69,7 +69,7 @@ final class AgentBridge {
         // The state snapshot is a courtesy, not a live feed: a 5s refresh keeps
         // "what is running right now" honest without writing a file every tick.
         let ticker = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { _ in
-            Task { @MainActor in self.runConfirmedCommands(publish: false); self.publishState() }
+            Task { @MainActor in self.runConfirmedCommands(publish: false); self.publishState(passive: true) }
         }
         ticker.tolerance = 2
         stateTicker = ticker
@@ -225,7 +225,12 @@ final class AgentBridge {
     /// The bytes last written, so an unchanged snapshot is not written again.
     private var lastPublished: Data?
 
-    private func publishState() {
+    // A fresh app scan walks every audio process; on the 5s tick it cost Hop
+    // about 2% CPU with nobody reading the file. After a command the list is
+    // rescanned when older than 2s and the state is written again once it lands.
+    static let passiveAudioInventoryAge: TimeInterval = 30
+
+    private func publishState(passive: Bool = false) {
         guard let model else { return }
         let timer = model.engine
         var state: [String: Any] = [
@@ -267,7 +272,9 @@ final class AgentBridge {
         ]
         if let current = model.prompter.current { prompterState["current"] = current.id }
         state["prompter"] = prompterState
-        state["audio"] = audioState(model)
+        var rescanned: (@MainActor () -> Void)?
+        if !passive { rescanned = { [weak self] in self?.publishState(passive: true) } }
+        state["audio"] = audioState(model, passive: passive, rescanned: rescanned)
         state["supportedAgentProtocols"] = operationStore == nil ? [1] : [1, 2]
         state["todos"] = model.todos.list.items.map { item -> [String: Any] in
             var out: [String: Any] = ["id": item.id.uuidString, "text": item.text, "done": item.done]
