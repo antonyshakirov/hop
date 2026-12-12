@@ -530,7 +530,7 @@ enum L10n {
     }
 
     /// Where one locale's JSON lives: the app bundle's resources in an
-    /// installed build, the sources beside this file in a dev build or test
+    /// installed build, the sources beside this file in a debug build or test
     /// run — resolved from this file's own compile-time path, so `swift test`
     /// and `swift run` need no bundle at all.
     private static func localeURL(_ lang: AppLanguage) -> URL? {
@@ -541,11 +541,16 @@ enum L10n {
            FileManager.default.fileExists(atPath: bundled.path) {
             return bundled
         }
+        #if DEBUG
         let beside = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .appendingPathComponent("locales", isDirectory: true)
             .appendingPathComponent(name)
         return FileManager.default.fileExists(atPath: beside.path) ? beside : nil
+        #else
+        // A release build reads only the signed copy inside its own bundle.
+        return nil
+        #endif
     }
 
     static func awakeHelp(_ lang: AppLanguage) -> String {

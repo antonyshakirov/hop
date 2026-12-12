@@ -29,16 +29,15 @@ struct AutomationSettingsView: View {
     }
 
     private var mcpConfig: String {
-        """
-        {
-          "mcpServers": {
-            "hop": {
-              "command": "\(hopctlPath)",
-              "args": ["mcp"]
-            }
-          }
-        }
-        """
+        let config = ["mcpServers": ["hop": ["command": hopctlPath, "args": ["mcp"]]]]
+        let options: JSONSerialization.WritingOptions = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        guard let data = try? JSONSerialization.data(withJSONObject: config, options: options) else { return "" }
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    private var linkCommand: String {
+        let quoted = "'" + hopctlPath.replacingOccurrences(of: "'", with: "'\\''") + "'"
+        return "sudo ln -sf \(quoted) /usr/local/bin/hopctl"
     }
 
     var body: some View {
@@ -70,9 +69,9 @@ struct AutomationSettingsView: View {
                 }
                 SettingsRule()
                 HStack(spacing: 8) {
-                    pathText("sudo ln -sf \"\(hopctlPath)\" /usr/local/bin/hopctl")
+                    pathText(linkCommand)
                     Spacer()
-                    copyButton("sudo ln -sf \"\(hopctlPath)\" /usr/local/bin/hopctl", id: "link")
+                    copyButton(linkCommand, id: "link")
                 }
                 SettingsNote(text: t(.automationHopctlLinkNote))
             }
