@@ -3790,6 +3790,10 @@ drawn list of programs with their verdicts rather than the window itself.
   strength, an arrow's head, a caption's size — and colour and width from the
   toolbar go on the mark in hand rather than only on the next one of its kind
   (Anton, 2026-09-08). A blur tuned before it is drawn is a blur tuned blind.
+- **The blur bar never leaves the screen.** It stands under the blur, centred
+  on it, but is clamped inside its canvas with a margin: a narrow blur at a
+  screen edge shifts the bar inward, and one at the bottom puts it above the
+  blur (`MarkupBarPlacement` with tests, 2026-12-12).
 - **A drag is continued while ANYTHING is under the hand**, not only while a
   mark is being drawn: the select tool holds its mark in `editing`, and a canvas
   that watched `drafting` alone started the pick over on every step of the drag,
