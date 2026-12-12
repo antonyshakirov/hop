@@ -69,4 +69,16 @@ final class VPNSwitchIntentTests: XCTestCase {
         await settle(vpn) { box.lock.lock(); defer { box.lock.unlock() }; return box.calls.filter { $0.contains("start") }.count == 1 }
         XCTAssertTrue(vpn.shownOn(row))
     }
+
+    func testStartGoesThroughSystemConfigurationAndTheRestThroughTheTool() {
+        var started: [String] = []
+        var ran: [[String]] = []
+        let start = VPNController.execute(["/usr/sbin/scutil", "--nc", "start", "ID"],
+                                          start: { started.append($0); return true }, run: { ran.append($0); return ("", true) })
+        let stop = VPNController.execute(["/usr/sbin/scutil", "--nc", "stop", "ID"],
+                                         start: { started.append($0); return true }, run: { ran.append($0); return ("", true) })
+        XCTAssertTrue(start.ok && stop.ok)
+        XCTAssertEqual(started, ["ID"])
+        XCTAssertEqual(ran, [["/usr/sbin/scutil", "--nc", "stop", "ID"]])
+    }
 }
