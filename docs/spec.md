@@ -565,6 +565,10 @@ the closing "what Hop never does" carries a shield and stands off from the rows
 above it. The last screen carries two texts, not three: the heading states
 that hop is already running, and the line under it says how to open the panel and
 that any module can be switched and reordered in settings.
+Its "start" works the moment the screen appears: the update check that runs
+there never holds the button, and an offer to update appears under the texts
+only once the check has an answer (Anton, 2026-12-12; a slow feed kept "start"
+dimmed for half a minute).
 The privacy screen says its three claims as rows with their own marks — nothing
 collected, no sign-up, open source — with the full
 pledge under them in small type: a paragraph of that length was skipped.
