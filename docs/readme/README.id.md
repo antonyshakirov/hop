@@ -4,6 +4,14 @@
 
 # Hop
 
+**2.6.2**
+
+- Wizard peluncuran pertama: “Lewati” membuka satu layar ringkasan berisi semua yang aktif, dan langkah pintasan baru punya sakelar utama sehingga tombol panel bisa dimatikan.
+- Pengaturan → Otomatisasi menghubungkan agen AI (Claude Code, Codex, Cursor, VS Code, dan program lain): Hop menampilkan perintah atau blok konfigurasi siap pakai, lalu agen bisa memasang timer, menambah tugas, dan menyalakan pelacak. Berjalan lewat hopctl mcp, server MCP.
+- Pelacak: ekspor riwayat sebagai CSV atau JSON.
+- Pengaturan dan buku panduan punya pencarian, dan ada palet perintah.
+- Perbaikan kecil: nama di rak muat di bawah ikonnya, dan jembatan agen memakai CPU lebih sedikit.
+
 **2.6.1**
 
 - Mode tutup menjaga Mac tetap aktif meski aplikasi lain mengizinkan tidur lagi.

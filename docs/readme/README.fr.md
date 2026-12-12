@@ -4,6 +4,14 @@
 
 # Hop
 
+**2.6.2**
+
+- Assistant de premier lancement : « Passer » mène à un écran récapitulatif de tout ce qui est activé, et la nouvelle étape des raccourcis a un interrupteur général, donc la touche du panneau peut être désactivée.
+- Réglages → Automatisation connecte un agent IA (Claude Code, Codex, Cursor, VS Code et d'autres programmes) : Hop affiche la commande ou le bloc de configuration prêt à l'emploi, puis l'agent peut lancer des minuteurs, ajouter des tâches et activer le suivi. Cela passe par hopctl mcp, un serveur MCP.
+- Suivi : exportez votre historique en CSV ou en JSON.
+- Les réglages et le manuel ont une recherche, et il y a une palette de commandes.
+- Détails : les noms sur l'étagère tiennent sous leurs icônes et le pont des agents sollicite moins le processeur.
+
 **2.6.1**
 
 - Le mode capot garde le Mac éveillé même si une autre app réautorise la veille.

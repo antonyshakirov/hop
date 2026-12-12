@@ -4,6 +4,14 @@
 
 # Hop
 
+**2.6.2**
+
+- Kreator pierwszego uruchomienia: „Pomiń” prowadzi do jednego ekranu podsumowania ze wszystkim, co jest włączone, a nowy krok skrótów ma ogólny przełącznik, więc klawisz panelu można wyłączyć.
+- Ustawienia → Automatyzacja łączą agenta AI (Claude Code, Codex, Cursor, VS Code i inne programy): Hop pokazuje gotowe polecenie lub blok konfiguracji, a agent może potem ustawiać minutniki, dodawać zadania i włączać tracker. Działa przez hopctl mcp, serwer MCP.
+- Tracker: historię można wyeksportować do CSV lub JSON.
+- Ustawienia i podręcznik mają wyszukiwanie, jest też paleta poleceń.
+- Drobiazgi: podpisy na półce mieszczą się pod ikonami, a most agentów mniej obciąża procesor.
+
 **2.6.1**
 
 - Tryb klapy nie pozwala Macowi zasnąć, nawet gdy inna aplikacja znów zezwoli na uśpienie.

@@ -1,5 +1,13 @@
 # Hop - version history
 
+## 2.6.2 - 2026-12-13
+
+- First-run wizard: Skip leads to one summary screen with everything that is on, and the new hotkeys step has a master switch, so the panel key can be turned off.
+- Settings → Automation connects an AI agent (Claude Code, Codex, Cursor, VS Code and other programs): Hop shows the ready command or config block, and the agent can then set timers, add tasks and turn the tracker on. It works through hopctl mcp, an MCP server (thanks, @espetro).
+- Tracker: export your history as CSV or JSON.
+- Settings and the handbook have search, and there is a command palette (thanks, @espetro).
+- Small fixes: names on the shelf fit under their icons, and the agent bridge uses less CPU.
+
 ## 2.6.1 - 2026-12-12
 
 - Lid mode keeps the Mac awake even if another app turns sleep back on.
