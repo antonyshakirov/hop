@@ -6247,14 +6247,38 @@ The shape below is what an entry looks like when one is earned.
 
 ## Agent bridge (files and hop:// links)
 
-**The automation settings page** (2026-12-06). The bridge, hopctl and the MCP
-server shipped without a surface anywhere in the app — undiscoverable unless
-one read the repository — so settings carry an automation page: what each
-piece is, where the bridge files live (with a reveal button), hopctl's path
-inside the bundle, the PATH-linking command, and the exact MCP config block,
-each copyable in one click. hopctl ships inside the app bundle at
-Contents/MacOS/hopctl, signed with the app it drives: a CLI that has to be
-built from source is a CLI nobody uses.
+**The automation settings page** (2026-12-06, reworked 2026-12-13). The bridge,
+hopctl and the MCP server shipped without a surface anywhere in the app —
+undiscoverable unless one read the repository — so settings carry an automation
+page: what each piece is, where the bridge files live (with a reveal button),
+hopctl's path inside the bundle, a password-free link command, the "connect an
+agent" card and the hop:// links, each snippet copyable in one click. hopctl
+ships inside the app bundle at Contents/MacOS/hopctl, signed with the app it
+drives: a CLI that has to be built from source is a CLI nobody uses.
+
+- **Connect an agent.** Hop connects to the program an agent runs in, never to
+  a model; the model is chosen inside that program, and the card says so in two
+  plain lines (what the agent can then do on a plain-words request, and that
+  rule). A menu picker lists the programs alphabetically by product name, with
+  "another program" last; the last choice is kept in UserDefaults
+  (`automationAgent`). Under it sits exactly what to paste: a terminal command
+  (Claude Code, Codex, Gemini CLI, Antigravity CLI, Qwen Code, GitHub Copilot
+  CLI, Amp, OpenCode), a config file path plus block (Cursor, Claude Desktop,
+  Kiro, Goose), or the place inside the program to open plus block (Windsurf,
+  VS Code, Zed, LM Studio, Cline, Roo Code, Warp, JetBrains AI Assistant).
+  "Another program" shows the generic `mcpServers` block and says any MCP
+  client works over stdio; an agent without MCP can use hopctl in a terminal.
+  A program is listed only when its own documentation describes a stdio server
+  entry. The server command is always `<hopctl path> mcp`.
+- The commands and blocks come from `AgentConnectionGuide` (HopCore): the
+  hopctl path is single-quoted for the shell with `'` escaped, JSON blocks are
+  built with JSONSerialization, never by string concatenation. Formats differ
+  per program (`mcpServers`; VS Code `servers` with `"type": "stdio"`; Zed
+  `context_servers`; Goose YAML), and a test pins each.
+- **hopctl card.** The link command is
+  `mkdir -p ~/.local/bin && ln -sf '<path>' ~/.local/bin/hopctl`, no
+  administrator password; beside it a copyable line that adds `~/.local/bin`
+  to the zsh PATH for the case the folder is not there yet.
 
 Hop can be READ and DRIVEN from outside — by the user's own AI agent, a script,
 or a Shortcut — through two plain JSON files in the app's Application Support

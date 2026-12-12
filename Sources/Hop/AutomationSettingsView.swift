@@ -13,6 +13,7 @@ struct AutomationSettingsView: View {
     let lang: AppLanguage
 
     @State private var copied: String? = nil
+    @AppStorage(SettingsKey.automationAgent) private var storedClient = AgentClient.claudeCode.rawValue
 
     private func t(_ key: L10nKey) -> String { L10n.t(key, lang) }
 
@@ -28,16 +29,19 @@ struct AutomationSettingsView: View {
         Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/hopctl").path
     }
 
-    private var mcpConfig: String {
-        let config = ["mcpServers": ["hop": ["command": hopctlPath, "args": ["mcp"]]]]
-        let options: JSONSerialization.WritingOptions = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        guard let data = try? JSONSerialization.data(withJSONObject: config, options: options) else { return "" }
-        return String(decoding: data, as: UTF8.self)
+    private var linkCommand: String { AgentConnectionGuide.linkCommand(hopctlPath: hopctlPath) }
+
+    /// Alphabetical by product name, "another program" last.
+    private static let clients: [AgentClient] = AgentClient.allCases.sorted {
+        ($0.displayName ?? "\u{10FFFF}").localizedCaseInsensitiveCompare($1.displayName ?? "\u{10FFFF}") == .orderedAscending
     }
 
-    private var linkCommand: String {
-        let quoted = "'" + hopctlPath.replacingOccurrences(of: "'", with: "'\\''") + "'"
-        return "sudo ln -sf \(quoted) /usr/local/bin/hopctl"
+    private var client: AgentClient {
+        AgentClient(rawValue: Snapshot.automationAgentForRender ?? storedClient) ?? .claudeCode
+    }
+
+    private func name(_ client: AgentClient) -> String {
+        client.displayName ?? t(.automationAgentOther)
     }
 
     var body: some View {
@@ -74,27 +78,76 @@ struct AutomationSettingsView: View {
                     copyButton(linkCommand, id: "link")
                 }
                 SettingsNote(text: t(.automationHopctlLinkNote))
+                SettingsNote(text: t(.automationHopctlPathNote))
+                HStack(spacing: 8) {
+                    pathText(AgentConnectionGuide.pathCommand)
+                    Spacer()
+                    copyButton(AgentConnectionGuide.pathCommand, id: "path")
+                }
             }
 
-            // The MCP server: the exact block the client's config file wants.
+            // Connect an agent: the program picker and exactly what to paste there.
             SettingsCard {
                 row(title: t(.automationMcpTitle), note: t(.automationMcpNote))
-                SettingsRule()
-                HStack(alignment: .top, spacing: 8) {
-                    Text(mcpConfig)
-                        .font(Theme.font(.micro))
-                        .foregroundStyle(Theme.textSecondary)
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
+                SettingsNote(text: t(.automationAgentModelNote))
+                HStack(spacing: 8) {
+                    Text(t(.automationAgentPickerLabel))
+                        .font(Theme.font(.body))
+                        .foregroundStyle(Theme.textPrimary)
+                    Picker("", selection: $storedClient) {
+                        ForEach(Self.clients) { Text(name($0)).tag($0.rawValue) }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .fixedSize()
                     Spacer()
-                    copyButton(mcpConfig, id: "mcp")
                 }
+                SettingsRule()
+                connection
             }
 
             // hop:// links, one line: Shortcuts and scripts open them.
             SettingsCard {
                 row(title: t(.automationLinksTitle), note: t(.automationLinksNote))
             }
+        }
+    }
+
+    @ViewBuilder private var connection: some View {
+        let info = AgentConnectionGuide.connection(for: client, hopctlPath: hopctlPath)
+        switch info.placement {
+        case .terminal:
+            SettingsNote(text: t(.automationAgentRunTerminal))
+            codeRow(info.text, id: "agent")
+            if let verify = info.verifyCommand {
+                SettingsNote(text: String(format: t(.automationAgentCheck), verify))
+            }
+        case .file(let path):
+            SettingsNote(text: t(.automationAgentFileNote))
+            HStack(spacing: 8) {
+                pathText(path)
+                Spacer()
+                copyButton(path, id: "agentPath")
+            }
+            codeRow(info.text, id: "agent")
+        case .menu(let place):
+            SettingsNote(text: String(format: t(.automationAgentMenuNote), place))
+            codeRow(info.text, id: "agent")
+        case .generic:
+            codeRow(info.text, id: "agent")
+            SettingsNote(text: t(.automationAgentOtherNote))
+        }
+    }
+
+    private func codeRow(_ text: String, id: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text(text)
+                .font(Theme.font(.micro))
+                .foregroundStyle(Theme.textSecondary)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer()
+            copyButton(text, id: id)
         }
     }
 

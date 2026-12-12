@@ -264,9 +264,11 @@ enum L10nKey: String, CaseIterable {
     case defaultHandlerDone
     case permPledgeTitle, permPledgeBody, permPledgeLink, moduleEnable
     case moduleDisable, moduleTurnOff
+    case automationAgentModelNote, automationAgentPickerLabel, automationAgentOther, automationAgentRunTerminal
+    case automationAgentCheck, automationAgentFileNote, automationAgentMenuNote, automationAgentOtherNote
     case moduleOffCountdown, moduleOffAwake, moduleOffTracker
     case moduleOffTorrent, moduleOffJob, moduleOffReminders
-    case onbWelcomeBody, onbFreeBody, onbGroupHint, onbPermBody, setupReplayLabel, setupReplayButton, setupReplayNote, automationTab, automationCopy, automationCopied, automationReveal, automationBridgeTitle, automationBridgeNote, automationHopctlTitle, automationHopctlNote, automationHopctlLinkNote, automationMcpTitle, automationMcpNote, automationLinksTitle, automationLinksNote, guideSearchPlaceholder, guideSearchEmpty, settingsSearchPlaceholder, settingsSearchEmpty, paletteTitle, palettePlaceholder, paletteEmpty
+    case onbWelcomeBody, onbFreeBody, onbGroupHint, onbPermBody, setupReplayLabel, setupReplayButton, setupReplayNote, automationTab, automationCopy, automationCopied, automationReveal, automationBridgeTitle, automationBridgeNote, automationHopctlTitle, automationHopctlNote, automationHopctlLinkNote, automationHopctlPathNote, automationMcpTitle, automationMcpNote, automationLinksTitle, automationLinksNote, guideSearchPlaceholder, guideSearchEmpty, settingsSearchPlaceholder, settingsSearchEmpty, paletteTitle, palettePlaceholder, paletteEmpty
     case onbGroupTime, onbGroupFiles, onbGroupScreen, onbGroupMarkup, onbGroupSoundCamera, onbGroupMac, onbGroupNetwork, onbGroupDesk
     case onbDoneTitle, onbDoneBody, onbNext, onbBack, onbSkip, onbSummaryTitle, onbSummarySubtitle, purposeApps, onbLayoutTitle, onbLayoutBody
     case onbHotkeysBody, hotkeysMasterLabel, hotkeysMasterBody, onbHotkeysZonesBody, onbHotkeysScreenTitle, onbHotkeysScreenBody

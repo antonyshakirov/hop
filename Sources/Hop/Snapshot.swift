@@ -35,6 +35,16 @@ enum Snapshot {
         return "general"
     }
 
+    /// Which program the automation page's picker shows in a render:
+    /// "--automation-agent <AgentClient raw value>". Snapshots only — the live
+    /// page remembers the user's last choice.
+    static var automationAgentForRender: String? {
+        guard active else { return nil }
+        let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "--automation-agent"), args.count > i + 1 { return args[i + 1] }
+        return nil
+    }
+
     /// What the settings window's own search field holds in a render:
     /// "--settings-query <text>". Snapshots only — the live window opens with
     /// the field empty.
