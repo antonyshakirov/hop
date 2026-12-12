@@ -42,7 +42,7 @@
       "match": [
         "scripts/build-budget.test.py", "scripts/own-ci/engine.test.mjs", "scripts/own-ci/scope.test.mjs",
         "scripts/own-ci/swift-test-batches.test.mjs", "scripts/own-ci/verify-release.test.mjs", "scripts/own-ci/upload-release.test.mjs",
-        "scripts/own-ci/script-syntax.test.mjs"
+        "scripts/own-ci/script-syntax.test.mjs", "scripts/inbound-guard.mjs", "scripts/inbound-guard.test.mjs"
       ],
       "steps": ["build-budget-self-tests", "core-self-tests", "adapter-self-tests", "script-syntax"]
     }

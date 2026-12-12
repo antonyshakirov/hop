@@ -7874,6 +7874,14 @@ only the checks that execute or read it: the script syntax step, its
 self-tests and the signing and release tests. The map lives in `scripts/own-ci/scope.json`; the rules are in
 [Local verification](local-verification/README.md#scoped-checks).
 
+Outside contributions are screened before merging with
+`node scripts/inbound-guard.mjs --base <ref> [--head <ref>] [--json]`: it
+lists added or changed lines that touch networking, processes, personal data,
+the supply chain, payment links, the privacy and free promises, the update
+channel, obfuscation or text aimed at AI agents (locale JSON is compared by
+key). It exits 1 when anything is found and has its own tests in
+`scripts/inbound-guard.test.mjs`, run by the adapter self-tests.
+
 ## Repo workflow
 
 - **Exactly ONE working session edits the repo at a time.** A second
