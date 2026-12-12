@@ -4,6 +4,13 @@
 
 # Hop
 
+**2.6.1**
+
+- De klepmodus houdt de Mac wakker, ook als een andere app de sluimerstand weer toestaat.
+- De monitor toont hoeveel CPU-kernen bezig zijn, bijvoorbeeld 8/10.
+- Timer: voeg na afloop 5 minuten toe vanuit de melding. De tracker toont je reeks actieve dagen.
+- Shift-klik opent een item van het klembord, de plank neemt bestanden en mappen op, en een verborgen module keert terug naar zijn oude plek. In schermafbeeldingen blijft de instellingenbalk voor de vervaging altijd op het scherm.
+
 **2.6.0**
 
 - Nieuwe module prompter: toont tekst om voor te lezen boven je scherm tijdens een stream of presentatie.

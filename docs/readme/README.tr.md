@@ -4,6 +4,13 @@
 
 # Hop
 
+**2.6.1**
+
+- Başka bir uygulama uykuya yeniden izin verse bile kapak modu Mac'i uyanık tutar.
+- Monitör, kaç CPU çekirdeğinin meşgul olduğunu gösterir, örneğin 8/10.
+- Zamanlayıcı: bittiğinde bildirimden 5 dakika ekleyin. Takipçi aktif günlerden oluşan serinizi gösterir.
+- Shift-tık pano kaydını açar, raf dosya ve klasörleri de alır, gizlenen modül eski yerine döner. Ekran görüntülerinde bulanıklık ayarları çubuğu her zaman ekranda kalır.
+
 **2.6.0**
 
 - Yeni prompter modülü: yayın ya da sunum sırasında ekranın üstünde okunacak metni gösterir.

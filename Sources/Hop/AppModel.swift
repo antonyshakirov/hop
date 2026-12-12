@@ -303,8 +303,20 @@ final class AppModel: ObservableObject {
             // the finish sound plays EXACTLY ONCE — no repeat timer. The blink
             // (bell + digits) carries the "still finished" cue until the panel
             // is opened (acknowledged), reset, or a new start.
-            Alerts.fire(mode: AlertMode.current)
+            Alerts.fire(mode: AlertMode.current, categoryID: ReminderScheduler.timerCategoryID)
             self?.plugins.timerFinished()
+        }
+        NotificationCenter.default.addObserver(forName: ModuleActivation.timerPlusFiveRequested, object: nil, queue: .main) { [weak self] _ in
+            // +5 on the expiry banner: a fresh five-minute countdown, not an
+            // extension of a finished one — the clock already said its piece.
+            MainActor.assumeIsolated {
+                guard let self, !self.engine.isStopwatch else { return }
+                // A banner tapped late must not wipe a countdown the user
+                // has already started again by hand.
+                guard self.engine.state != .running, self.engine.state != .paused else { return }
+                self.engine.setDuration(5 * 60)
+                self.engine.start()
+            }
         }
         engine.onPhaseChange = { nextIsWork in
             let lang = L10n.current

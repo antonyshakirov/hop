@@ -548,7 +548,10 @@ switched off earlier stands dimmed in its column and can still be placed.
 dot grid the timer's display is built from, spread across the window, with two
 slow waves crossing it and the light gathering where the screen's subject is.
 It runs on a `TimelineView` at 12fps rather than a `repeatForever` animation,
-which this codebase does not use. It is deliberately faint — at full strength it
+which this codebase does not use. It holds still while the wizard's window
+is not active (say, the user is granting a permission in System Settings),
+so a wizard left open behind other apps does not keep drawing. It is
+deliberately faint — at full strength it
 was read through the permissions screen's paragraphs and made them hard to
 follow — but it has a FLOOR: both the falloff from the focus and the wave keep a
 dot at three quarters of its own strength at worst, so the field is present in
@@ -564,6 +567,10 @@ the closing "what Hop never does" carries a shield and stands off from the rows
 above it. The last screen carries two texts, not three: the heading states
 that hop is already running, and the line under it says how to open the panel and
 that any module can be switched and reordered in settings.
+Its "start" works the moment the screen appears: the update check that runs
+there never holds the button, and an offer to update appears under the texts
+only once the check has an answer (Anton, 2026-12-12; a slow feed kept "start"
+dimmed for half a minute).
 The privacy screen says its three claims as rows with their own marks — nothing
 collected, no sign-up, open source — with the full
 pledge under them in small type: a paragraph of that length was skipped.
@@ -961,6 +968,48 @@ theme the space has not got: an uninstaller and an eyedropper are not what a
 wrench does. Only the DEFAULT moved. A panel already saved keeps the icon it
 has, and the icon picker is where anyone who wants another one gets it.
 
+**A module that leaves every space keeps its memory** (`lastPlacement` in the
+stored arrangement): the space and the index it last sat at are captured as it
+goes, so putting it back can restore the user's placement rather than append
+it at some default end. Memory is only ever written from a real position and
+only for a module that is off the spatial view entirely — one that hides
+keeps its actual place, and one that is on a space needs no memory. Explicit
+placement always wins: a drop or a move clears the entry, because the module
+is once again where the user put it. Restoration clamps into the space as it
+now is, and falls back to the first space when the remembered one is gone.
+**The organizer is the Android pattern** (2026-12-05): visible-only columns
+on top — a hidden module keeps its place in the model but holds no slot on
+screen — and the categorized catalog tray below, showing exactly the modules
+that are off, grouped as the settings sidebar groups. Tap the tray switch to
+bring one back: through position memory when the module has one, the end of
+the first space when not. The power button on a placed chip is the remove
+half; drag remains for arrangement. Drops resolve in visible coordinates and
+`applyDropAtVisibleIndex` maps them back into the full list — a hidden
+module never leaps ahead of one the user can see. Shelves are their own row
+type in the tray, since a hidden shelf is no catalog module and otherwise
+has no surface at all.
+
+**The catalog is one component** (`ModuleCatalogRows`): grouped rows drawn
+the same in the organizer and the onboarding — a compact preview hook the
+host draws into, the enable state, the permission cost as glyph chips
+(`ModuleCatalogMeta.permissionNeeds`: accessibility for the event tappers,
+screen for the pixel readers, microphone for sound), the shortcut opt-in
+control for modules with an open action, and the automation note when an
+agent can drive the module (`ModuleCatalogMeta.agentControllable`). Every
+input arrives as a closure, so the component owns no state policy and
+neither host's shape leaks into the other. The adaptive permissions rule
+is the union over enabled modules only — what is off never asks.
+
+**A module that leaves every space keeps its memory** (`lastPlacement` in the
+stored arrangement): the space and the index it last sat at are captured as it
+goes, so putting it back can restore the user's placement rather than append
+it at some default end. Memory is only ever written from a real position and
+only for a module that is off the spatial view entirely — one that hides
+keeps its actual place, and one that is on a space needs no memory. Explicit
+placement always wins: a drop or a move clears the entry, because the module
+is once again where the user put it. Restoration clamps into the space as it
+now is, and falls back to the first space when the remembered one is gone.
+
 Older versions spelled hidden differently: the module was parked in an
 "inactive" bucket off the spaces. That bucket is still decoded and
 `liftInactiveIntoHidden` puts its contents back on the first space as hidden —
@@ -978,6 +1027,30 @@ reminder banners. The collectors are not SwiftUI views, so they listen for
 `ModuleActivation.didChange`, which is posted from every place a module is
 switched: the panel, the stored-module helpers, the end of onboarding, and once
 at launch after the migrations have run.
+
+## Streak math
+
+**Streak math is calendar-pure** (`StreakMath`): a day is not missed until
+it is over, so today's absence does not break a live streak. Day keys are
+rebuilt from raw year/month/day fields because `isLeapMonth` nil-vs-false
+makes `==` true while `hashValue` differs — a Set mixing the two forms
+silently never matches.
+
+## Secrets
+
+**A secret never appears in command text** (`SecretScrubbing`): `{{name}}`
+placeholders substitute into shell variable assignments — single-quoted with
+the shell's own escaping idiom, names validated as bare identifiers because a
+crafted name is itself an injection vector — never into the string a shell
+parses visibly, so `ps` and history stay clean. Output is scrubbed for every
+recognizable encoding of each handed-out secret: raw, base64, URL-encoded,
+JSON-escaped, longest first so a short secret never redacts the middle of a
+longer one. The mask names the key (`•••name•••`), because the user should
+know WHICH credential a command tried to leak without seeing any of it.
+Unknown placeholders stay written as-is — a visible failure beats a silently
+wrong command. Secrets shorter than four characters produce no scrub
+patterns: redacting "abc" would shred ordinary text, and a three-character
+secret is not a secret.
 
 The settings window is a 220pt sidebar and a page (`SettingsSidebar`,
 `SettingsSelection`). The sidebar lists the sections first — "general" (theme,
@@ -1034,7 +1107,12 @@ of the old chip switcher still work in `--settings-section`: "timer" and
 ONE combined table, a single row of columns: the space columns in order, then a
 compact square "+" add-tab tile aligned to the TOP of its slot while under the
 space cap (it was a full-height dashed column before — the stretch was dropped;
-the revert is a one-liner noted in `addColumnStub`). Module chips (name,
+the revert is a one-liner noted in `addColumnStub`). At the cap the tile no
+longer disappears: it stays rendered but inert and dimmed to 35% opacity, and
+its tooltip switches from "new tab" to the cap explanation ("up to four tabs:
+delete one to add another") — a fresh install seeds exactly `maxTabs` spaces, so
+a vanishing tile left no trace that spaces could be added at all once one was
+deleted (2026-12-03). Module chips (name,
 lowercase) stack vertically in every column; a hand-rolled drag moves a chip
 between columns and within a column (`move`/`reorder`) — placement only, since
 the power button on the chip is the on/off control: the bare `power` glyph, green
@@ -1076,8 +1154,11 @@ vertical `Theme.editing` insertion line marking the landing slot while dragging
 (read from the same `columnID(at:)` target the move commits to). Column-drag
 and chip-drag never fight: the header and the chips are separate grab zones.
 The page beside the 220pt sidebar is 720pt wide, so the space columns and the
-"+" tile read comfortably across one row; chips truncate with `lineLimit(1)` in
-every column. Under the table sits an airy tertiary caption
+"+" tile read comfortably across one row; a chip name that does not fit wraps
+to a second line at a word boundary instead of truncating, and a name whose
+longest word does not fit one line steps its font down (11 → 10 → 9 pt) rather
+than breaking that word, so every module stays readable in every column and
+language (Anton, 2026-12-12). Under the table sits an airy tertiary caption
 (`modulesTableHint`, ×10) stating what the power button does — the module keeps
 its place, stops running and leaves the panel — and that both columns (to reorder tabs) and the
 chips inside them (between/within columns) are draggable. Below the caption sit
@@ -1216,6 +1297,14 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
   clock (more than 5 seconds since the lease began). A fan takeover still needs
   the 90-second heartbeat: when it lapses alongside a lid override, the fans
   return to automatic and the lid override stays (`HardwareCoordinatorTests`).
+  Another tool that resets SleepDisabled during a lid lease does not end it
+  (Anton, 2026-12-04: the bb autopilot reset it at night and the Mac idle-slept
+  2 seconds later). Every 3-second check reapplies the override, and while the
+  lease lives the service holds its own `PreventUserIdleSystemSleep` assertion
+  named "Hop closed lid", so idle sleep cannot win that gap. The app's Awake
+  assertion is a display assertion and stops holding the system once the lid
+  is closed. Other tools find that name in `pmset -g assertions` and leave
+  SleepDisabled alone while it is there.
   While a lease, fan takeover or Awake is active, the app holds a
   user-initiated activity that allows idle system sleep, so App Nap cannot
   delay the 20-second renewal with the lid closed and the display off
@@ -1383,7 +1472,11 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
   their schema cannot safely be controlled.
   Initial SMC connection failure retries with a three-second backoff. Only known
   fanless model identifiers produce a no-fans explanation; unknown models and
-  failed reads show an unavailable state with retry instead. Read-only fallback
+  failed reads show an unavailable state with retry instead. The app's own model
+  check decides: on a known fanless Mac a service that reports unreadable or
+  unsupported fans still yields the no-fans explanation, never a read failure,
+  retry or diagnostic copy. The cooling window closes when both the monitor and
+  keep-awake modules are switched off, so no fan state stays on screen. Read-only fallback
   after an XPC failure cannot confirm ownership or clear the connection failure.
   Manual requests use request version 2, rejected before writes by old services,
   even if XPC reconnects between status and configure. Service status advertises
@@ -1437,6 +1530,13 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
 - Rows: cpu (load+temperature), gpu, memory (like Activity Monitor),
   network ↓↑, disk, battery (charge/temperature), health (health/cycles),
   power (watts), uptime. Colored SF Symbols icons.
+- **Busy cores** (agreed with Anton, 2026-12-12). The cpu row reads
+  "39% · 8/10 · 54°": between load and temperature, how many cores are busy out
+  of all of them, so a 40 % total with every core pegged is visible at a glance.
+  A core is busy above 70 % non-idle ticks since the previous poll (2 s while
+  the monitor is open, 5 s in the background); `CPUCores`, `CPUCoresTests`. The
+  fragment takes the load colors by the busy share. The gpu row has no core
+  count: macOS exposes only the device's total utilization.
 - Battery temperature is optional. When the current sample has no temperature,
   omit that value and its separator; keep charge and charging status. Do not
   permanently mark the Mac unsupported after a missing sample. An available
@@ -1611,6 +1711,21 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
 - Search: the search field appears when expanded (case-insensitive
   substring filter, clear button; collapsing resets the query). It reads the
   entry's head, which is all the history carries of a long body.
+- **Shift-click opens the entry** (2026-12-03). A shift-click on a row opens
+  the entry itself rather than copying it: a file entry opens its files (at
+  most eight, the hover preview's cap — a copy of fifty files must not open
+  fifty windows), an image entry opens its stored PNG, and a text entry that
+  IS a bare http/https link opens in the browser. A link inside prose is not
+  a target — the whole entry must be the link, or "see https://x" would fire
+  when nobody aimed at it. Text that is an existing absolute path opens that
+  file. Colors and plain text have no target; a shift-click there copies as
+  any other click, and so does one on an entry whose files are gone — the
+  modifier never eats a click it cannot serve. What an entry opens to is a
+  pure rule in HopCore (`ClipboardOpenTarget`) with tests; existence on disk
+  is the view's check.
+  Nothing runs from a shift-click: an app, a script, an installer or any
+  executable file (`ClipboardOpenTarget.runs`) is revealed in Finder instead of
+  opened, because a copied path can come from any web page.
 - **Row preferences survive focus changes** (Anton, 2026-10-29). The storage
   limit and visible-row count are independent. Editing either and moving to
   the other commits the last typed number; the visible panel grows or shrinks
@@ -2734,7 +2849,9 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
   `scutil --nc` (list / start / stop), the same door the system's own menu-bar
   switch uses. NOT `NEVPNManager`: it only sees configurations the calling app
   created itself, and reaching another app's tunnel needs an entitlement that
-  comes with a paid developer account.
+  comes with a paid developer account. Start alone goes through
+  `SCNetworkConnectionStart`: `scutil --nc start` brings L2TP/IPSec up without
+  its shared secret. Test: `VPNSwitchIntentTests`.
 - **Nothing is added by hand.** The list IS the system's list: install a client
   and its configuration appears, remove it and the row goes. There is no "add"
   button in Hop and there should never be one. A second server shows up as a
@@ -3120,6 +3237,23 @@ drawn list of programs with their verdicts rather than the window itself.
   icons with the name under each. Clicking an icon launches it. The model is
   `HopCore.AppShelf` / `AppShelves` with tests; the store is
   `app-shelves.json` beside the other module files.
+- **Files and folders park too** (2026-12-04): a shelf is no longer apps-only.
+  What a click does depends on what the thing is (`HopCore.ShelfDropRules`,
+  tested): an `.app` launches and heals by bundle id as before, a folder opens
+  in Finder, anything else opens with its default application — what a click
+  on the real thing would have done. A file dropped out of somewhere the
+  system cleans up (the temp folder, the caches, an already-resolved
+  `/private/var/folders` path) is COPIED into `Shelf Files/` beside the store
+  before it is parked — a shelf that referenced a temporary file would hold a
+  dead icon within days, and the copy carries a uuid prefix so two equally
+  named drops stay apart. The copy belongs to its icon: a drop the shelf
+  refuses (full, already parked) deletes it at once, and removing the icon or
+  the whole shelf deletes it too, so `Shelf Files/` never collects orphans.
+  Icons for non-apps come from Quick Look
+  (`QLThumbnailGenerator`), so a parked PDF reads as its first page rather
+  than a generic sheet; the workspace icon stands in until the thumbnail
+  answers, since Quick Look is asynchronous. The `+` picker accepts files and
+  folders of every kind now, not only applications.
 - **The ICON is drawn larger than its cell, optically** (Anton, 2026-08-28). An
   app icon is a rounded tile inside a transparent square, so at exactly cell
   size its visible edge stands in from the module's line while every label sits
@@ -3657,6 +3791,10 @@ drawn list of programs with their verdicts rather than the window itself.
   strength, an arrow's head, a caption's size — and colour and width from the
   toolbar go on the mark in hand rather than only on the next one of its kind
   (Anton, 2026-09-08). A blur tuned before it is drawn is a blur tuned blind.
+- **The blur bar never leaves the screen.** It stands under the blur, centred
+  on it, but is clamped inside its canvas with a margin: a narrow blur at a
+  screen edge shifts the bar inward, and one at the bottom puts it above the
+  blur (`MarkupBarPlacement` with tests, 2026-12-12).
 - **A drag is continued while ANYTHING is under the hand**, not only while a
   mark is being drawn: the select tool holds its mark in `editing`, and a canvas
   that watched `drafting` alone started the pick over on every step of the drag,
@@ -4548,9 +4686,12 @@ other module, and people who already have Hop get it on the update that brings
 it, with a feature card that says so and offers to switch it off ("The feature
 card" below). It is not in `hiddenOnFirstRun`.
 
-- **Its own onboarding screen** (Anton, 2026-12-03). Not a fourth card on the
-  screen page: the prompter gets a screen of its own right after Sound, titled
-  with the module's name, like Sound's single card. Every module in the wizard
+- **Onboarding screen** (Anton, 2026-12-03; superseded 2026-12-12). Not a fourth
+  card on the screen page: the prompter shares one screen with Sound, Sound
+  first, titled "sound and camera" (`onbGroupSoundCamera`), right after the Mac
+  screen. Rule (owner, 2026-12-12): modules are packed onto a screen while there
+  is room, never a screen with one module; the neighbouring screens are full.
+  Every module in the wizard
   comes with a picture and a short description, and starts switched on, like
   every other module there. The picture (`PrompterArt`) is one
   picture shared with the feature card and sized to the width it is given
@@ -4560,9 +4701,11 @@ card" below). It is not in `hiddenOnFirstRun`.
   and right under it (the notch cuts into its top edge, the panel never
   overlaps the bezel) a translucent grey rounded panel with three light grey
   lines, the third shorter. Black, grey and white only, identical in both
-  themes (Anton, 2026-12-03, `art-prompter-b.png`). `onboardingSequenceVersion = 2`: a wizard left
-  on version 1 past Sound (index 9 and later) moves one step on, so network,
-  desktop, layout, permissions and completion stay the screen the person left
+  themes (Anton, 2026-12-03, `art-prompter-b.png`). `onboardingSequenceVersion = 3`: a wizard left
+  on version 2 on the old prompter screen (index 9) lands on the merged screen
+  (index 8), and everything after it (index 10 and later) moves one step back,
+  so network, desktop, layout, permissions and completion stay the screen the
+  person left; versions 0 and 1 flow through version 2 into 3
   (`OnboardingSoundTests`).
 
 - **Hidden from screen sharing, always.** The panel's window has
@@ -4663,6 +4806,9 @@ card" below). It is not in `hiddenOnFirstRun`.
   Over the rest of a card that moves (Glass), the cursor is an open hand, closed while dragging; buttons
   keep the arrow, and the Island, which does not move, never shows a hand (Anton, 2026-12-03;
   `PrompterPanelClickTests`).
+- The prompter's row in the Hop panel is named after the module, in the panel language,
+  never after the open script: the sample script's title read
+  as the module's own name. Script titles live in the scripts list.
 - **Click through.** A button in the controls lets the mouse through the open
   panel to whatever is under it (`ignoresMouseEvents`); the text keeps running
   and the controls stop appearing. While the panel is open in full, the
@@ -6093,6 +6239,8 @@ taught anything.
   Where the confirm REPLACES a hover ✕, a dead slot the ✕'s own width is held at
   the trailing end so the pointer's spot answers to nothing; that, not a
   reversed order, is what stops a reflexive second click from deleting.
+  Both confirm words keep one line at their natural width in every language;
+  a long row name truncates with an ellipsis instead, never the buttons.
 - The converter and archive rows are the SAME card: icon 12, gap 6, name at
   mono 11, a `RowActionIcon` on the trailing edge, `padding(.horizontal, 10)` /
   `padding(.vertical, 9)` on `Theme.rowBg` — 40pt tall, both of them (Anton,
@@ -8572,6 +8720,22 @@ coverage includes strict envelopes, retry/restart, conflicting bytes, storage
 failures and unsafe paths; app integration uses synthetic data and the watched
 inbox. Publication and installation are separate from preparing this change.
 
+**hopctl, the command-line client (2026-12-04)**: the protocol gains its own CLI —
+one executable target in the package, HopCore-only, so it builds in seconds and
+carries no UI. Sugar verbs (`timer start|pause|reset`, `stopwatch start|stop`,
+`todo add|complete|delete`, `tracker start|stop`) expand into the same command
+shape the generic `hopctl do <verb> key=value …` takes, which already reaches
+every audio action; `hopctl state` and `hopctl capabilities` read the app's
+published snapshots; `hopctl validate <command>` dry-runs any command through
+the app's own parser (`AgentRequestV2.parse`) and writes nothing, so an agent
+can check a request before committing to it. Correctness lives in HopCore
+(`AgentRequestBuilder`, `HopctlCommand`) with the tests; the executable only
+wires that to the file system. Every command answers machine-readable JSON and
+finishes with a verification re-read of `agent-state.json`, so the caller
+confirms the effect instead of trusting the status word. `--dev` addresses the
+dev bundle's data directory, `--dir` an arbitrary one, `--no-wait` and
+`--timeout` shape the wait.
+
 
 ### Planned 2.4 mixer discovery: landing, onboarding and release card
 
@@ -8646,8 +8810,9 @@ Hardware startup latency and receiver audio still require physical acceptance.
 
 # Sound discovery in 2.4 — runtime integration, 27 October 2026
 
-The onboarding catalog gives Sound its own screen immediately after the Mac
-screen. System monitor, keep-awake and keyboard lock retain their existing
+The onboarding catalog gives Sound a place immediately after the Mac screen;
+since 2026-12-12 the prompter shares that screen ("sound and camera") instead of
+having one of its own (no onboarding screen holds a single module). System monitor, keep-awake and keyboard lock retain their existing
 individual pictures. Sound uses one `SoundOnboardingArt` with separate app
 outputs and the microphone/music → Hop Mix path, one localized heading and one
 short description. The illustration has no audio controller, microphone access
@@ -8703,3 +8868,21 @@ Hop2.5.3 follows [Plugin SDK v1](plugins/sdk-v1.md). Plugins are off on installa
   Invalid owner or temporary-directory discovery fails before launching; no
   inherited temporary-directory fallback is used. Literal arguments and child
   exit failures are preserved. This does not change hardware update barriers.
+
+## hopctl convert verb
+
+`hopctl convert image <paths...> [--format png|jpeg|heic] [--scale 0.0-1.0] [--quality 0.0-1.0] [--out <dir>]` is the agent-first conversion path: the CLI builds a `convert.image` protocol-2 request, the app validates it (format allowlist, numeric ranges clamped by parse, at least one path), and the bridge runs the same batch pipeline the in-app converter uses.
+
+Output files land next to their source unless `--out` redirects them, and name collisions resolve by numeric suffix. hopctl resolves relative paths against the shell's working directory, because the app runs elsewhere. Every path is checked before anything is written and the encoding runs off the main thread; if a file still fails mid-batch, the files already written are removed and the request is rejected, so the agent never holds a rejection with orphans on disk.
+The result carries the written paths in `entityIDs` so the calling agent can open or chain them without re-scanning the filesystem.
+
+## Timer +5 action and streak heatmap
+
+The timer has no separate minute strip or slider: the time is set by dragging the digits and by the preset chips (Anton, 2026-12-12; a strip under the digits repeated what the digits already do).
+
+The expiry banner carries a +5 min action: the notification posts in the timer category, the delegate routes the tap through a notification-center hop, and the model starts a fresh five-minute countdown — unless a countdown is already running or paused, because a banner tapped late must not wipe a timer the user restarted by hand. The button label is localized like the rest of the banner.
+Reusing the reminder path was rejected — the timer is not a list operation.
+
+The streak heatmap renders twelve weeks of tracker activity as a weekday grid, colored by intensity quartiles of minutes logged, with two labeled lines beside it: current streak and longest streak, in days (a bare pair of numbers read as nothing, Anton, 2026-12-12).
+Sessions crossing midnight contribute to each day they touched, open intervals count to now.
+It lives in the tracker's settings section rather than the row list: it is an ambient stats surface, the list's lean silhouette is a feature of its own, and it appears only when history exists.

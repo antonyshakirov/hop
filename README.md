@@ -4,6 +4,13 @@
 
 # Hop
 
+**2.6.1**
+
+- Lid mode keeps the Mac awake even if another app turns sleep back on.
+- The monitor shows how many CPU cores are busy, for example 8/10.
+- Timer: when it ends, add 5 minutes from its notification. The tracker shows your streak of active days.
+- Shift-click opens a clipboard entry, the shelf takes files and folders, and hidden modules come back to their old place. In screenshots, the blur settings bar always stays on screen.
+
 **2.6.0**
 
 - New prompter module: shows text to read over your screen while you stream or present.

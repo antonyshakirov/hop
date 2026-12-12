@@ -258,8 +258,7 @@ public enum ModuleCatalog {
         OnboardingGroup(titleID: "onbGroupScreen", modules: ["clipboard", "color", "ocr"]),
         OnboardingGroup(titleID: "onbGroupMarkup", modules: ["shot", "annotate"]),
         OnboardingGroup(titleID: "onbGroupMac", modules: ["system", "awake", "keyboard"]),
-        OnboardingGroup(titleID: "soundLabel", modules: ["sound"]),
-        OnboardingGroup(titleID: "prompterLabel", modules: ["prompter"]),
+        OnboardingGroup(titleID: "onbGroupSoundCamera", modules: ["sound", "prompter"]),
         OnboardingGroup(titleID: "onbGroupNetwork", modules: ["speedtest", "vpn", "torrent", "network"]),
         OnboardingGroup(titleID: "onbGroupDesk", modules: ["windows", "apps", "uninstall"]),
     ]

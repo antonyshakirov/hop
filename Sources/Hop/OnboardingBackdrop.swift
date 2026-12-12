@@ -6,11 +6,14 @@ struct OnboardingBackdrop: View {
     /// Where the light gathers, in unit coordinates.
     var focus: UnitPoint = UnitPoint(x: 0.5, y: 0.3)
 
+    @Environment(\.controlActiveState) private var activeState
+
     private let spacing: CGFloat = 26
     private let dot: CGFloat = 2.1
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1.0 / 12.0)) { timeline in
+        TimelineView(.animation(minimumInterval: 1.0 / 12.0,
+                                paused: Self.isPaused(activeState))) { timeline in
             Canvas { context, size in
                 let t = timeline.date.timeIntervalSinceReferenceDate
                 let centre = CGPoint(x: size.width * focus.x, y: size.height * focus.y)
@@ -41,5 +44,10 @@ struct OnboardingBackdrop: View {
             }
         }
         .allowsHitTesting(false)
+    }
+
+    /// Test: OnboardingBackdropTests.testStopsOnlyWhenTheWindowIsInactive
+    static func isPaused(_ state: ControlActiveState) -> Bool {
+        state == .inactive
     }
 }

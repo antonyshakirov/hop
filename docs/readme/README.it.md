@@ -4,6 +4,13 @@
 
 # Hop
 
+**2.6.1**
+
+- La modalità coperchio tiene il Mac sveglio anche se un'altra app riattiva lo stop.
+- Il monitor mostra quanti core della CPU sono occupati, per esempio 8/10.
+- Timer: alla fine, aggiungi 5 minuti dalla notifica. Il tracker mostra la tua serie di giorni attivi.
+- Maiusc-clic apre una voce degli appunti, lo scaffale accetta file e cartelle e un modulo nascosto torna al suo posto. Negli screenshot, la barra delle impostazioni della sfocatura resta sempre sullo schermo.
+
 **2.6.0**
 
 - Nuovo modulo teleprompter: mostra un testo da leggere sopra lo schermo durante una diretta o una presentazione.

@@ -62,7 +62,7 @@ struct StatsView: View {
         let chartStart = max(windowStart, stats.history.cpuLoad.first?.t ?? windowStart)
         VStack(spacing: detailed ? 12 : 10) {
             row(icon: "cpu", color: Theme.accentBlue, label: "cpu",
-                value: loadAndTemp(s.cpuLoad, s.cpuTemp))
+                value: cpuValue(s))
             if detailed {
                 // both lines are shades of the metric's color; the 0–100 scale is shared (% and °C)
                 SparklineCard(series: [
@@ -237,6 +237,15 @@ struct StatsView: View {
         Text(StatsFormatting.percent(load)).foregroundColor(loadColor(load, gpu: gpu))
             + dot
             + Text(tempText(temp)).foregroundColor(tempColor(temp))
+    }
+
+    /// SPEC: docs/spec.md — Monitor, busy cores.
+    private func cpuValue(_ s: StatsSample) -> Text {
+        var text = Text(StatsFormatting.percent(s.cpuLoad)).foregroundColor(loadColor(s.cpuLoad))
+        if let busy = s.cpuBusyCores, let cores = s.cpuCores, cores > 0 {
+            text = text + dot + Text("\(busy)/\(cores)").foregroundColor(loadColor(Double(busy) / Double(cores)))
+        }
+        return text + dot + Text(tempText(s.cpuTemp)).foregroundColor(tempColor(s.cpuTemp))
     }
 
     private func gpuValue(_ s: StatsSample) -> Text {

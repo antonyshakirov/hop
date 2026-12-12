@@ -12,6 +12,11 @@ public struct AgentRequestV2 {
         case completeTodo(UUID)
         case deleteTodo(UUID)
         case audio(AgentAudioCommand)
+        case prompterScriptUpsert(title: String, text: String)
+        case prompterScriptDelete(title: String)
+        case prompterScriptShow(title: String)
+        case prompterPlay
+        case convertImage(paths: [String], format: String, scale: Double, quality: Double, out: String?)
     }
     public let id: UUID
     public let command: Command
@@ -63,6 +68,37 @@ public struct AgentRequestV2 {
         case "tracker.start":
             try fields(command, required: ["do", "task"])
             parsed = .legacy(.trackerStart(task: try string(command["task"], limit: 500)))
+        case "prompter.script.upsert":
+            try fields(command, required: ["do", "title"], optional: ["text"])
+            let title = try string(command["title"], limit: 500)
+            let text = try command["text"].map { try string($0, limit: 200_000, empty: true) } ?? ""
+            parsed = .prompterScriptUpsert(title: title, text: text)
+        case "prompter.script.delete", "prompter.script.show":
+            try fields(command, required: ["do", "title"])
+            let title = try string(command["title"], limit: 500)
+            parsed = verb == "prompter.script.delete" ? .prompterScriptDelete(title: title) : .prompterScriptShow(title: title)
+        case "prompter.play":
+            try fields(command, required: ["do"])
+            parsed = .prompterPlay
+        case "convert.image":
+            try fields(command, required: ["do", "paths"], optional: ["format", "scale", "quality", "out"])
+            guard let rawPaths = command["paths"] as? [Any], !rawPaths.isEmpty, rawPaths.count <= 20
+            else { throw AgentProtocolError("invalid_paths") }
+            let paths = try rawPaths.map { try string($0, limit: 1024) }
+            let format = try command["format"].map { try string($0, limit: 12) } ?? "png"
+            guard ["png", "jpeg", "heic"].contains(format)
+            else { throw AgentProtocolError("invalid_format") }
+            func decimal(_ value: Any?, range: ClosedRange<Double>, fallback: Double) throws -> Double {
+                guard let value else { return fallback }
+                guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+                      number.doubleValue.isFinite,
+                      range.contains(number.doubleValue) else { throw AgentProtocolError("invalid_number") }
+                return number.doubleValue
+            }
+            let scale = try decimal(command["scale"], range: 0.05...1.0, fallback: 1.0)
+            let quality = try decimal(command["quality"], range: 0.1...1.0, fallback: 0.85)
+            let out = try command["out"].map { try string($0, limit: 1024) }
+            parsed = .convertImage(paths: paths, format: format, scale: scale, quality: quality, out: out)
         default:
             parsed = .audio(try AgentAudioCommand.parse(command))
         }

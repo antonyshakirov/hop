@@ -228,6 +228,7 @@ final class AgentProtocolTests: XCTestCase {
                 else if fields[key]!["type"] as? String == "number" { value[key] = 0.5 }
                 else if fields[key]!["type"] as? String == "integer" { value[key] = fields[key]!["minimum"] }
                 else if fields[key]!["format"] as? String == "uuid" { value[key] = UUID().uuidString }
+                else if fields[key]!["type"] as? String == "array" { value[key] = ["/tmp/synthetic.png"] }
                 else { value[key] = "Synthetic schema task" }
             }
             if ["audio.app.update", "audio.inputSource.update"].contains(name) { value["gain"] = 0.5 }

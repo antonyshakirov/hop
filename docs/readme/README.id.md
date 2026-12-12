@@ -4,6 +4,13 @@
 
 # Hop
 
+**2.6.1**
+
+- Mode tutup menjaga Mac tetap aktif meski aplikasi lain mengizinkan tidur lagi.
+- Monitor menampilkan berapa inti CPU yang sibuk, misalnya 8/10.
+- Timer: saat selesai, tambahkan 5 menit dari notifikasi. Pelacak menampilkan rentetan hari aktif Anda.
+- Shift-klik membuka entri papan klip, rak menerima file dan folder, dan modul yang disembunyikan kembali ke tempat semula. Di tangkapan layar, bilah pengaturan blur selalu tetap berada di layar.
+
 **2.6.0**
 
 - Modul prompter baru: menampilkan teks untuk dibaca di atas layar saat siaran atau presentasi.

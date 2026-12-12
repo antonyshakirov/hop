@@ -56,13 +56,16 @@ final class CoolingController: ObservableObject {
     private var releasePending = false
     private let openSettings: () -> Void
     private let notificationCenter: NotificationCenter
+    private let knownFanless: Bool
 
     init(preview: Bool = false, service: CoolingService? = nil, lockFactory: (() throws -> AppProcessLock)? = nil,
          persistPreferences: @escaping () -> Bool = { UserDefaults.standard.synchronize() },
          openSettings: @escaping () -> Void = { SMAppService.openSystemSettingsLoginItems() },
          notificationCenter: NotificationCenter = .default,
-         napGuard: AppNapGuard? = nil) {
+         napGuard: AppNapGuard? = nil,
+         knownFanless: Bool = FanDevice.isKnownFanless(FanDevice.modelIdentifier)) {
         self.preview = preview
+        self.knownFanless = knownFanless
         self.napGuard = preview ? nil : napGuard
         self.openSettings = openSettings
         self.notificationCenter = notificationCenter
@@ -107,10 +110,10 @@ final class CoolingController: ObservableObject {
 
     var fanAvailability: FanAvailability {
         if !snapshot.fans.isEmpty { return snapshot.supportsControl ? .controllable : .unsupported }
-        if let availability = snapshot.fanAvailability {
-            return availability == .controllable ? .unavailable : availability
-        }
-        return FanDevice.isKnownFanless(FanDevice.modelIdentifier) ? .fanless : .unavailable
+        // SPEC: docs/spec.md — Monitor, a known fanless model outranks a service that could not read its SMC.
+        if knownFanless { return .fanless }
+        guard let availability = snapshot.fanAvailability else { return .unavailable }
+        return availability == .controllable ? .unavailable : availability
     }
 
     var needsFanServiceUpdate: Bool {

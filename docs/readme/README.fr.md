@@ -4,6 +4,13 @@
 
 # Hop
 
+**2.6.1**
+
+- Le mode capot garde le Mac éveillé même si une autre app réautorise la veille.
+- Le moniteur indique combien de cœurs du processeur sont occupés, par exemple 8/10.
+- Minuteur : à la fin, ajoutez 5 minutes depuis la notification. Le suivi affiche votre série de jours actifs.
+- Maj-clic ouvre une entrée du presse-papiers, l'étagère accepte fichiers et dossiers, et un module masqué retrouve sa place. Dans les captures d'écran, la barre de réglages du flou reste toujours à l'écran.
+
 **2.6.0**
 
 - Nouveau module prompteur : affiche un texte à lire par-dessus l’écran pendant un direct ou une présentation.

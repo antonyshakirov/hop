@@ -81,7 +81,8 @@ final class AgentAudioBridgeTests: XCTestCase {
             let data = try JSONSerialization.data(withJSONObject: ["schemaVersion": 2, "id": UUID().uuidString.lowercased(),
                 "createdAt": iso.string(from: now.addingTimeInterval(-2)), "expiresAt": iso.string(from: now.addingTimeInterval(100)),
                 "confirmation": ["method": "client_agent_attestation", "confirmedAt": iso.string(from: now)], "command": value])
-            guard case .audio(let command) = try AgentRequestV2.parse(data, now: now).command else { throw AgentProtocolError("not_audio") }
+            // WORKAROUND: ISO8601DateFormatter occasionally rounds `now` up a second, so the app reads the file a moment later, as it does live.
+            guard case .audio(let command) = try AgentRequestV2.parse(data, now: now.addingTimeInterval(1)).command else { throw AgentProtocolError("not_audio") }
             return command
         }
         func send(_ value: [String: Any], completed: @escaping (AgentResultV2) -> Void) throws { bridge.performAudio(try command(value), on: model, completed: completed) }

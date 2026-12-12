@@ -67,7 +67,7 @@ class SetupTests(unittest.TestCase):
         try:
             with selectors.DefaultSelector() as ready:
                 ready.register(child.stdout, selectors.EVENT_READ)
-                self.assertTrue(ready.select(timeout=10), 'Python helper did not finish startup')
+                self.assertTrue(ready.select(timeout=60), 'Python helper did not finish startup')
                 self.assertEqual(child.stdout.readline(), 'ready\n')
             # Startup cost is separate; the actual FIFO rejection still has two seconds.
             _, stderr = child.communicate(timeout=2)

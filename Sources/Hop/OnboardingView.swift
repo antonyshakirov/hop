@@ -17,7 +17,6 @@ struct OnboardingView: View {
 
     private enum Phase {
         case steps
-        case checking
         case offer(UpdateChecker.ReleaseInfo)
     }
     @State private var phase: Phase = .steps
@@ -518,16 +517,9 @@ struct OnboardingView: View {
             .buttonStyle(.plain)
             .keyboardShortcut(.defaultAction)
             .hoverDim()
-            .disabled(isBusy)
-            .opacity(isBusy ? 0.5 : 1)
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 16)
-    }
-
-    private var isBusy: Bool {
-        if case .checking = phase { return true }
-        return false
     }
 
     private func goBack() {
@@ -643,8 +635,8 @@ struct OnboardingView: View {
 
     // MARK: - Finishing
 
+    /// SPEC: docs/spec.md — "Onboarding": "start" never waits for this check.
     private func checkForUpdate() {
-        phase = .checking
         Task {
             if let info = await updater.newerReleaseIfAny() {
                 phase = .offer(info)

@@ -6,6 +6,14 @@ import XCTest
 /// and they had already drifted apart. These tests pin the single list down.
 final class ModuleCatalogTests: XCTestCase {
 
+    func testNoOnboardingScreenHasASingleModule() {
+        for group in ModuleCatalog.onboardingGroups {
+            XCTAssertGreaterThanOrEqual(group.modules.count, 2, group.titleID)
+        }
+        let all = ModuleCatalog.onboardingGroups.flatMap(\.modules)
+        XCTAssertEqual(Set(all).count, all.count)
+    }
+
     func testIdentifiersAreUniqueAndMatchThePanelDefaults() {
         let ids = ModuleCatalog.modules.map(\.id)
         XCTAssertEqual(Set(ids).count, ids.count)

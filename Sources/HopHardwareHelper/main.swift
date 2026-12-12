@@ -3,6 +3,7 @@ import HopHardwareKit
 import Darwin
 import SystemConfiguration
 import os
+import IOKit.pwr_mgt
 
 // SPEC: docs/spec.md — Protected lid sessions and Cooling controls.
 final class HardwareService: NSObject, NSXPCListenerDelegate {
@@ -30,6 +31,22 @@ final class HardwareService: NSObject, NSXPCListenerDelegate {
     private var legacyPending: Bool
     private var legacyAttempts = 0
     private var legacyNext = DispatchTime.now()
+    private var lidAssertion: IOPMAssertionID = 0
+
+    // SPEC: docs/spec.md — while a lid lease lives, the helper holds its own idle-sleep assertion, so a
+    // foreign reset of SleepDisabled cannot put the Mac to sleep before the next tick reapplies it.
+    // App-side display assertions stop holding the system once the lid is closed.
+    private func syncLidAssertion() {
+        if coordinator.lidLeaseActive, lidAssertion == 0 {
+            var id: IOPMAssertionID = 0
+            let result = IOPMAssertionCreateWithName("PreventUserIdleSystemSleep" as CFString,
+                IOPMAssertionLevel(kIOPMAssertionLevelOn), HardwareIdentity.lidAssertionName as CFString, &id)
+            if result == kIOReturnSuccess { lidAssertion = id }
+            else { Self.log.error("lid assertion failed: \(result, privacy: .public)") }
+        } else if !coordinator.lidLeaseActive, lidAssertion != 0 {
+            IOPMAssertionRelease(lidAssertion); lidAssertion = 0
+        }
+    }
 
     // SPEC: docs/spec.md — Parallel dev build, legacy shared journal recovery.
     private func clearLegacy() {
@@ -96,6 +113,7 @@ final class HardwareService: NSObject, NSXPCListenerDelegate {
     func tracking<T>(_ body: () throws -> T) rethrows -> T {
         let wasActive = coordinator.leaseActive
         defer {
+            syncLidAssertion()
             if wasActive, !coordinator.leaseActive {
                 let reason = coordinator.endReason?.rawValue ?? "none"
                 Self.log.notice("lease ended: \(reason, privacy: .public)")

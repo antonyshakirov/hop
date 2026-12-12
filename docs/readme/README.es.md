@@ -4,6 +4,13 @@
 
 # Hop
 
+**2.6.1**
+
+- El modo tapa mantiene el Mac despierto aunque otra app vuelva a permitir el reposo.
+- El monitor muestra cuántos núcleos de CPU están ocupados, por ejemplo 8/10.
+- Temporizador: al terminar, añade 5 minutos desde la notificación. El registro muestra tu racha de días activos.
+- Shift-clic abre una entrada del portapapeles, el estante admite archivos y carpetas, y un módulo oculto vuelve a su sitio. En las capturas de pantalla, la barra de ajustes del desenfoque siempre permanece en pantalla.
+
 **2.6.0**
 
 - Nuevo módulo teleprompter: muestra texto para leer sobre la pantalla mientras transmites o presentas.

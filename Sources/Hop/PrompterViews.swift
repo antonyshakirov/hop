@@ -14,7 +14,7 @@ struct PrompterRow: View {
                 .font(.system(size: 12))
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: 16)
-            Text(prompter.currentTitle ?? PrompterCopy.text(.title, lang))
+            Text(PrompterCopy.text(.title, lang))
                 .font(Theme.mono(12))
                 .foregroundStyle(Theme.textSecondary)
                 .lineLimit(1)

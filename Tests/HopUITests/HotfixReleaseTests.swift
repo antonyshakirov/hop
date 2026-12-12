@@ -130,7 +130,7 @@ final class HotfixReleaseTests: XCTestCase {
     func testTheMinorReleaseHasItsCard() {
         XCTAssertTrue(L10n.t(.docNews, .en).contains("2.4.0 – "))
         XCTAssertTrue(PanelView.releaseCardIDs.contains("2.4"))
-        XCTAssertEqual(ReleaseNews.preparing(notes: L10n.t(.docNews, .en), cards: PanelView.releaseCardIDs), "2.6.0")
+        XCTAssertEqual(ReleaseNews.preparing(notes: L10n.t(.docNews, .en), cards: PanelView.releaseCardIDs), "2.6.1")
         XCTAssertTrue(L10n.t(.docNews, .en).contains("2.3.0 – "))
         XCTAssertTrue(PanelView.releaseCardIDs.contains("2.3"))
     }
@@ -227,12 +227,21 @@ final class HotfixReleaseTests: XCTestCase {
         }
     }
 
+    func testPatch261HasLocalizedNotesWithoutAnotherFeatureCard() {
+        XCTAssertEqual(PanelView.releaseCardIDs.last, "2.6")
+        for lang in AppLanguage.allCases {
+            let notes = L10n.t(.docNews, lang)
+            XCTAssertTrue(notes.hasPrefix("2.6.1 – 2026-12-12\n\n"), lang.rawValue)
+            for item in L10n.patch261Text(lang) { XCTAssertTrue(notes.contains("• " + item), lang.rawValue) }
+        }
+    }
+
     func testRelease26HasItsCardAndNotesInEveryLanguage() {
         XCTAssertEqual(PanelView.releaseCardIDs.last, "2.6")
         for lang in AppLanguage.allCases {
             let notes = L10n.t(.docNews, lang)
-            XCTAssertTrue(notes.hasPrefix("2.6.0 – 2026-12-03\n\n"), lang.rawValue)
-            let current = notes.components(separatedBy: "2.5.10 – ")[0]
+            XCTAssertTrue(notes.contains("2.6.0 – 2026-12-03\n\n"), lang.rawValue)
+            let current = notes.components(separatedBy: "2.6.0 – ")[1].components(separatedBy: "2.5.10 – ")[0]
             XCTAssertEqual(current.components(separatedBy: "• ").count - 1, 3, lang.rawValue)
             for item in L10n.release26Text(lang) { XCTAssertTrue(current.contains("• " + item), lang.rawValue) }
             let first = lang == .en

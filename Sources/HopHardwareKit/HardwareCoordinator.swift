@@ -141,6 +141,7 @@ public final class HardwareCoordinator {
         if let cutoff = cutoff(current, observation) { stop(cutoff); return }
         if heartbeatLost(at: time) { heartbeatMissed(current) }
         guard let configuration else { return }
+        if configuration.lid { reapplyLidOverride() }
         if configuration.fan.mode != .automatic {
             do {
                 let speeds = try fanSpeeds(configuration.fan, observation)
@@ -151,6 +152,13 @@ public final class HardwareCoordinator {
                 stop(error as? HardwareReason ?? .commandFailed)
             }
         }
+    }
+
+    // SPEC: docs/spec.md — another tool resetting SleepDisabled does not end a lid lease; only a real sleep does.
+    // A failed read or write is retried on the next tick; it never ends the lease on its own.
+    private func reapplyLidOverride() {
+        guard (try? backend.sleepDisabled()) == false else { return }
+        try? backend.setSleepDisabled(true)
     }
 
     private func heartbeatLost(at time: Double) -> Bool { time - lastHeartbeat >= 90 || time < lastHeartbeat }
@@ -171,6 +179,7 @@ public final class HardwareCoordinator {
     }
 
     public var leaseActive: Bool { owner != nil }
+    public var lidLeaseActive: Bool { configuration?.lid == true }
     public var endReason: HardwareReason? { reason }
 
     public func disconnect(owner: UUID) {
