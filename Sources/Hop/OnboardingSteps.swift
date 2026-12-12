@@ -41,7 +41,8 @@ enum OnboardStep: Equatable {
     /// wizard left halfway reopens on the screen the person left.
     /// Version 0: before the sound screen (network followed Mac at index 8).
     /// Version 1: before the prompter screen (network followed sound at index 9).
-    static let sequenceVersion = 2
+    /// Version 2: before sound and the prompter shared one screen (prompter at 9, network at 10).
+    static let sequenceVersion = 3
 
     static func migratedIndex(_ index: Int, from version: Int) -> Int {
         switch version {
@@ -50,7 +51,10 @@ enum OnboardStep: Equatable {
             return migratedIndex(index > 7 ? index + 1 : index, from: 1)
         case 1:
             guard (0..<14).contains(index) else { return 0 }
-            return index > 8 ? index + 1 : index
+            return migratedIndex(index > 8 ? index + 1 : index, from: 2)
+        case 2:
+            guard (0..<15).contains(index) else { return 0 }
+            return index > 8 ? index - 1 : index
         default:
             return ordered.indices.contains(index) ? index : 0
         }

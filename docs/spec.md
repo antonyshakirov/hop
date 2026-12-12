@@ -4681,9 +4681,12 @@ other module, and people who already have Hop get it on the update that brings
 it, with a feature card that says so and offers to switch it off ("The feature
 card" below). It is not in `hiddenOnFirstRun`.
 
-- **Its own onboarding screen** (Anton, 2026-12-03). Not a fourth card on the
-  screen page: the prompter gets a screen of its own right after Sound, titled
-  with the module's name, like Sound's single card. Every module in the wizard
+- **Onboarding screen** (Anton, 2026-12-03; superseded 2026-12-12). Not a fourth
+  card on the screen page: the prompter shares one screen with Sound, Sound
+  first, titled "sound and camera" (`onbGroupSoundCamera`), right after the Mac
+  screen. Rule (owner, 2026-12-12): modules are packed onto a screen while there
+  is room, never a screen with one module; the neighbouring screens are full.
+  Every module in the wizard
   comes with a picture and a short description, and starts switched on, like
   every other module there. The picture (`PrompterArt`) is one
   picture shared with the feature card and sized to the width it is given
@@ -4693,9 +4696,11 @@ card" below). It is not in `hiddenOnFirstRun`.
   and right under it (the notch cuts into its top edge, the panel never
   overlaps the bezel) a translucent grey rounded panel with three light grey
   lines, the third shorter. Black, grey and white only, identical in both
-  themes (Anton, 2026-12-03, `art-prompter-b.png`). `onboardingSequenceVersion = 2`: a wizard left
-  on version 1 past Sound (index 9 and later) moves one step on, so network,
-  desktop, layout, permissions and completion stay the screen the person left
+  themes (Anton, 2026-12-03, `art-prompter-b.png`). `onboardingSequenceVersion = 3`: a wizard left
+  on version 2 on the old prompter screen (index 9) lands on the merged screen
+  (index 8), and everything after it (index 10 and later) moves one step back,
+  so network, desktop, layout, permissions and completion stay the screen the
+  person left; versions 0 and 1 flow through version 2 into 3
   (`OnboardingSoundTests`).
 
 - **Hidden from screen sharing, always.** The panel's window has
@@ -8800,8 +8805,9 @@ Hardware startup latency and receiver audio still require physical acceptance.
 
 # Sound discovery in 2.4 — runtime integration, 27 October 2026
 
-The onboarding catalog gives Sound its own screen immediately after the Mac
-screen. System monitor, keep-awake and keyboard lock retain their existing
+The onboarding catalog gives Sound a place immediately after the Mac screen;
+since 2026-12-12 the prompter shares that screen ("sound and camera") instead of
+having one of its own (no onboarding screen holds a single module). System monitor, keep-awake and keyboard lock retain their existing
 individual pictures. Sound uses one `SoundOnboardingArt` with separate app
 outputs and the microphone/music → Hop Mix path, one localized heading and one
 short description. The illustration has no audio controller, microphone access

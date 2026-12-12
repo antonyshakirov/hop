@@ -7,7 +7,7 @@ final class OnboardingSoundTests: XCTestCase {
     func testLegacyStepsKeepTheirMeaningWhenSoundGetsItsOwnScreen() {
         let expected: [OnboardStep] = [.welcome, .setup, .privacy,
             .modules(0), .modules(1), .modules(2), .modules(3), .modules(4),
-            .modules(7), .modules(8), .layout, .permissions, .done]
+            .modules(6), .modules(7), .layout, .permissions, .done]
         for index in expected.indices {
             let migrated = OnboardStep.migratedIndex(index, from: 0)
             XCTAssertEqual(OnboardStep.stored(migrated), expected[index], "legacy step \(index)")
@@ -22,7 +22,7 @@ final class OnboardingSoundTests: XCTestCase {
     func testStepsBeforeThePrompterScreenKeepTheirMeaning() {
         let expected: [OnboardStep] = [.welcome, .setup, .privacy,
             .modules(0), .modules(1), .modules(2), .modules(3), .modules(4), .modules(5),
-            .modules(7), .modules(8), .layout, .permissions, .done]
+            .modules(6), .modules(7), .layout, .permissions, .done]
         for index in expected.indices {
             let migrated = OnboardStep.migratedIndex(index, from: 1)
             XCTAssertEqual(OnboardStep.stored(migrated), expected[index], "step \(index) before the prompter")
@@ -36,10 +36,10 @@ final class OnboardingSoundTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set(8, forKey: SettingsKey.onboardingStep)
         OnboardStep.migrateStoredProgress(in: defaults)
-        XCTAssertEqual(defaults.integer(forKey: SettingsKey.onboardingStep), 10)
+        XCTAssertEqual(defaults.integer(forKey: SettingsKey.onboardingStep), 9)
         XCTAssertEqual(defaults.integer(forKey: "onboardingSequenceVersion"), OnboardStep.sequenceVersion)
         OnboardStep.migrateStoredProgress(in: defaults)
-        XCTAssertEqual(defaults.integer(forKey: SettingsKey.onboardingStep), 10)
+        XCTAssertEqual(defaults.integer(forKey: SettingsKey.onboardingStep), 9)
     }
 
     func testProgressStoredBeforeThePrompterScreenMovesPastIt() {
@@ -53,11 +53,30 @@ final class OnboardingSoundTests: XCTestCase {
                        .modules(ModuleGroup.all.firstIndex { $0.titleKey == .onbGroupNetwork }!))
     }
 
-    func testPrompterHasAScreenOfItsOwnRightAfterSound() {
+    func testStepsOfVersionTwoMoveBackPastTheMergedScreen() {
+        let network = OnboardStep.index(of: .modules(ModuleGroup.all.firstIndex { $0.titleKey == .onbGroupNetwork }!))
+        let merged = OnboardStep.index(of: .modules(ModuleGroup.all.firstIndex { $0.titleKey == .onbGroupSoundCamera }!))
+        XCTAssertEqual(OnboardStep.migratedIndex(8, from: 2), merged)
+        XCTAssertEqual(OnboardStep.migratedIndex(9, from: 2), merged)
+        XCTAssertEqual(OnboardStep.migratedIndex(10, from: 2), network)
+        XCTAssertEqual(OnboardStep.migratedIndex(14, from: 2), OnboardStep.ordered.count - 1)
+        XCTAssertEqual(OnboardStep.migratedIndex(7, from: 2), 7)
+        XCTAssertEqual(OnboardStep.migratedIndex(15, from: 2), 0)
+        XCTAssertEqual(OnboardStep.migratedIndex(-1, from: 2), 0)
+        let suite = "HopTests.OnboardingMerged." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(2, forKey: "onboardingSequenceVersion")
+        defaults.set(10, forKey: SettingsKey.onboardingStep)
+        OnboardStep.migrateStoredProgress(in: defaults)
+        XCTAssertEqual(defaults.integer(forKey: SettingsKey.onboardingStep), network)
+    }
+
+    func testSoundAndThePrompterShareOneScreen() {
         let groups = ModuleGroup.all
-        let sound = groups.firstIndex { $0.modules == ["sound"] }!
-        XCTAssertEqual(groups[sound + 1].modules, ["prompter"])
-        XCTAssertEqual(groups[sound + 1].titleKey, .prompterLabel)
+        let sound = groups.firstIndex { $0.modules == ["sound", "prompter"] }!
+        XCTAssertEqual(groups[sound].titleKey, .onbGroupSoundCamera)
+        XCTAssertEqual(groups[sound - 1].titleKey, .onbGroupMac)
         XCTAssertEqual(groups.flatMap(\.modules).filter { $0 == "prompter" }.count, 1)
         let screen = groups.first { $0.titleKey == .onbGroupScreen }!
         XCTAssertFalse(screen.modules.contains("prompter"))
@@ -103,7 +122,7 @@ final class OnboardingSoundTests: XCTestCase {
         let groups = ModuleGroup.all
         let mac = groups.firstIndex { $0.titleKey == .onbGroupMac }!
         XCTAssertEqual(groups[mac].modules, ["system", "awake", "keyboard"])
-        XCTAssertEqual(groups[mac + 1].modules, ["sound"])
+        XCTAssertEqual(groups[mac + 1].modules, ["sound", "prompter"])
         XCTAssertEqual(groups.flatMap(\.modules).filter { $0 == "sound" }.count, 1)
     }
 
