@@ -549,7 +549,10 @@ switched off earlier stands dimmed in its column and can still be placed.
 dot grid the timer's display is built from, spread across the window, with two
 slow waves crossing it and the light gathering where the screen's subject is.
 It runs on a `TimelineView` at 12fps rather than a `repeatForever` animation,
-which this codebase does not use. It is deliberately faint — at full strength it
+which this codebase does not use. It holds still while the wizard's window
+is not active (say, the user is granting a permission in System Settings),
+so a wizard left open behind other apps does not keep drawing. It is
+deliberately faint — at full strength it
 was read through the permissions screen's paragraphs and made them hard to
 follow — but it has a FLOOR: both the falloff from the focus and the wave keep a
 dot at three quarters of its own strength at worst, so the field is present in
