@@ -34,7 +34,12 @@ final class SoundListeningMasterTests: XCTestCase {
         func stop() { outputUID = nil }
     }
 
-    private func settle() async { for _ in 0..<30 { await Task.yield() } }
+    /// Streams are built off the main actor, so a fixed number of yields loses the race on a loaded machine.
+    private func settle(until done: () -> Bool = { true }) async {
+        for _ in 0..<30 { await Task.yield() }
+        let deadline = Date().addingTimeInterval(5)
+        while !done(), Date() < deadline { try? await Task.sleep(nanoseconds: 1_000_000) }
+    }
     private func app(output: String? = "other", gain: Double = 0.5) -> SoundMixerChannel {
         let app = SoundMixerChannel(id: "app", name: "App", input: false, settings: .init())
         app.processes = [1]; app.preference.outputUID = output; app.settings.gain = gain
@@ -50,7 +55,7 @@ final class SoundListeningMasterTests: XCTestCase {
         let saved = app.settings
         let session = SoundRoutingSession(failed: { _ in XCTFail() }, devices: { hardware },
             systemUID: { "mac" }, makeStream: { _, _, _ in stream })
-        session.outputs([app]); await settle()
+        session.outputs([app]); await settle(until: { stream.firstAudible != nil })
         XCTAssertEqual(stream.settings.gain, 0.125, accuracy: 0.000001)
         XCTAssertEqual(stream.firstAudible?.gain ?? -1, 0.125, accuracy: 0.000001)
         XCTAssertEqual(stream.outputUID, "other")
@@ -64,7 +69,7 @@ final class SoundListeningMasterTests: XCTestCase {
             let stream = Stream(), app = app(output: output)
             let session = SoundRoutingSession(failed: { _ in XCTFail() }, devices: { self.devices() },
                 systemUID: { "mac" }, makeStream: { _, _, _ in stream })
-            session.outputs([app]); await settle()
+            session.outputs([app]); await settle(until: { stream.firstAudible != nil })
             XCTAssertEqual(stream.settings.gain, 0.5, accuracy: 0.000001)
             XCTAssertEqual(stream.outputUID, "mac")
             session.stop()
@@ -76,7 +81,7 @@ final class SoundListeningMasterTests: XCTestCase {
         var hardware = devices(muted: true)
         let session = SoundRoutingSession(failed: { _ in XCTFail() }, devices: { hardware },
             systemUID: { "mac" }, makeStream: { _, _, _ in stream })
-        session.outputs([app]); await settle()
+        session.outputs([app]); await settle(until: { stream.firstAudible != nil })
         XCTAssertTrue(stream.settings.muted)
         XCTAssertFalse(app.settings.muted)
         hardware = devices(); session.outputs([app])
@@ -95,13 +100,13 @@ final class SoundListeningMasterTests: XCTestCase {
         var builds = 0
         let session = SoundRoutingSession(failed: { _ in XCTFail() }, devices: { hardware },
             systemUID: { "mac" }, makeStream: { _, _, _ in builds += 1; return stream })
-        session.outputs([app]); await settle()
+        session.outputs([app]); await settle(until: { stream.ready != nil })
         XCTAssertNotNil(stream.ready)
         hardware = devices(volume: 0.2, muted: true)
         app.settings.gain = 0.5; session.outputs([app])
         XCTAssertEqual(stream.settings.gain, 0.1, accuracy: 0.000001)
         XCTAssertTrue(stream.settings.muted)
-        stream.ready?.resume(); await settle()
+        stream.ready?.resume(); await settle(until: { stream.firstAudible != nil })
         XCTAssertEqual(stream.firstAudible?.gain ?? -1, 0.1, accuracy: 0.000001)
         XCTAssertEqual(stream.firstAudible?.muted, true)
         XCTAssertEqual(builds, 1)
@@ -125,7 +130,7 @@ final class SoundListeningMasterTests: XCTestCase {
         var builds = 0
         let session = SoundRoutingSession(failed: { _ in XCTFail() }, devices: { self.devices() },
             makeStream: { _, _, _ in builds += 1; return stream }, master: master)
-        session.outputs([app]); await settle()
+        session.outputs([app]); await settle(until: { stream.firstAudible != nil })
         let count = stream.configurations
         for level in [0.8, 0.6, 0.2] {
             master.value = .init(uid: "mac", scalar: level, muted: false); master.callback?()
@@ -142,7 +147,7 @@ final class SoundListeningMasterTests: XCTestCase {
         var builds = 0
         let session = SoundRoutingSession(failed: { _ in XCTFail() }, devices: { self.devices() },
             makeStream: { _, _, _ in builds += 1; return stream }, master: master)
-        session.outputs([app]); await settle()
+        session.outputs([app]); await settle(until: { stream.firstAudible != nil })
         let late = master.callback
         master.value = .init(uid: "mac", scalar: 0.1, muted: true); late?()
         session.stop()
@@ -150,7 +155,7 @@ final class SoundListeningMasterTests: XCTestCase {
         late?(); await settle()
         XCTAssertEqual(stream.configurations, count); XCTAssertNil(stream.outputUID)
         XCTAssertEqual(builds, 1)
-        session.outputs([app]); await settle()
+        session.outputs([app]); await settle(until: { stream.outputUID != nil })
         XCTAssertEqual(master.starts, 2)
         XCTAssertEqual(stream.settings.gain, 0.05, accuracy: 0.000001)
         XCTAssertTrue(stream.settings.muted)
@@ -164,7 +169,7 @@ final class SoundListeningMasterTests: XCTestCase {
         let master = Master(), stream = Stream(), app = app()
         let session = SoundRoutingSession(failed: { _ in XCTFail() }, devices: { self.devices() },
             makeStream: { _, _, _ in stream }, master: master)
-        session.outputs([app]); await settle()
+        session.outputs([app]); await settle(until: { stream.firstAudible != nil })
         XCTAssertEqual(stream.settings.gain, 0.125, accuracy: 0.000001)
         stream.events = []
         master.value = .init(uid: "other", scalar: 0.8, muted: false); master.callback?()
@@ -180,12 +185,12 @@ final class SoundListeningMasterTests: XCTestCase {
         stream.blockReadiness = true
         let session = SoundRoutingSession(failed: { _ in XCTFail() }, devices: { self.devices() },
             makeStream: { _, _, _ in stream }, master: master)
-        session.outputs([app]); await settle()
+        session.outputs([app]); await settle(until: { stream.ready != nil })
         master.value = .init(uid: "mac", scalar: 0.1, muted: true); master.callback?()
         await settle()
         XCTAssertEqual(stream.settings.gain, 0.05, accuracy: 0.000001)
         XCTAssertTrue(stream.settings.muted)
-        stream.ready?.resume(); await settle()
+        stream.ready?.resume(); await settle(until: { stream.firstAudible != nil })
         XCTAssertEqual(stream.firstAudible?.gain ?? -1, 0.05, accuracy: 0.000001)
         XCTAssertEqual(stream.firstAudible?.muted, true)
         session.stop()
@@ -234,13 +239,13 @@ final class SoundListeningMasterTests: XCTestCase {
         var builds = 0
         let session = SoundRoutingSession(failed: { _ in XCTFail() }, devices: { hardware },
             makeStream: { _, _, _ in builds += 1; return stream }, master: master)
-        session.outputs([app]); await settle()
+        session.outputs([app]); await settle(until: { builds == 1 })
         XCTAssertNil(stream.outputUID); XCTAssertEqual(app.routeState, .waiting)
         master.value = .init(uid: "mac", scalar: 0.1, muted: false); master.callback?()
         await settle()
         XCTAssertNil(stream.outputUID)
         hardware.append(SoundDevice(uid: "other", name: "Other", volume: 0.8))
-        session.outputs([app]); await settle()
+        session.outputs([app]); await settle(until: { stream.outputUID == "other" })
         XCTAssertEqual(stream.outputUID, "other")
         XCTAssertEqual(stream.firstAudible?.gain ?? -1, 0.05, accuracy: 0.000001)
         XCTAssertEqual(builds, 1)
@@ -262,7 +267,7 @@ final class SoundListeningMasterTests: XCTestCase {
             makeStream: { _, _, _ in
                 builds += 1; let stream = Stream(); streams.append(stream); return stream
             }, master: master)
-        session.outputs(apps); await settle()
+        session.outputs(apps); await settle(until: { streams.count == 4 && streams.allSatisfy { $0.firstAudible != nil } })
         XCTAssertEqual(builds, 4)
         let configurations = streams.map(\.configurations)
         master.reads = 0; catalogues = 0
