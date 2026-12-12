@@ -524,6 +524,24 @@ onboarding change. The permissions flow needs no replay button because it
 already lives in settings permanently; the what's-new card needs none because
 it shows itself on every update.
 
+**Skip and the summary screen** (Anton, 2026-12-13; `OnboardSummary`,
+`OnboardingSkipTests`). Every screen after the language and theme ones, except
+the last, carries a text button "skip" in the footer, left of "next". It opens
+one summary screen in place of the screens in between; choices already made are
+written through as always, so nothing is lost. The summary shows the settings
+"modules & tabs" table itself (the same `PanelView` code: columns of tabs,
+power buttons, drag between and within columns), its hint, and the tray of
+switched-off modules, which stays empty until the person switches something
+off, because every module starts on. The donation line ("free forever…" and
+"support hop") always stands on it, since a skipper may never reach the screen
+that carries it. "Back" returns to the step "skip" was pressed on; "start"
+finishes the wizard exactly as "done" does (`finishOnboarding`). Hotkeys keep
+their defaults and permissions are asked by the system when a module first
+needs them, as in settings. A replay from settings offers "skip" too. The
+summary is not a stored step: a restart reopens the wizard on the step the skip
+came from. Snapshot: `--onboarding --onboarding-summary [N]` (`--onboarding-off
+<module>` switches one off to show the tray).
+
 **The layout screen** (Anton, 2026-09-16). Right after the modules are chosen,
 one screen shows the panel's tabs as columns and lets them be arranged at once:
 a module dragged onto another tab, a column dragged to move the tab itself. It is the table of settings → modules and

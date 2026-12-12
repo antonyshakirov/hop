@@ -262,14 +262,21 @@ struct PanelView: View {
     /// SPEC: docs/spec.md — "Onboarding", the layout screen.
     private let layoutTableOnly: Bool
 
+    /// The table plus its hint and the tray of switched-off modules: the settings
+    /// "modules & tabs" page without the rest of it, for the wizard's summary.
+    /// SPEC: docs/spec.md — "Onboarding", the summary screen.
+    private let summaryTable: Bool
+
     init(initial: InitialScreen = .restore, standaloneSettings: Bool = false,
-         previewModules: [String] = [], layoutTableOnly: Bool = false) {
+         previewModules: [String] = [], layoutTableOnly: Bool = false,
+         summaryTable: Bool = false) {
         // The panel content view is built once at launch, so this resolves the
         // restored space from UserDefaults directly.
         _screen = State(initialValue: Self.resolve(initial))
         self.standaloneSettings = standaloneSettings
         self.previewModules = previewModules
         self.layoutTableOnly = layoutTableOnly
+        self.summaryTable = summaryTable
     }
 
     private var cycleTemplates: [(work: Int, rest: Int, rounds: Int)] {
@@ -309,6 +316,20 @@ struct PanelView: View {
             modulesTable
                 .id(model.themeVersion)
                 .onDisappear { resetLayoutDrag() }
+        } else if summaryTable {
+            VStack(alignment: .leading, spacing: 12) {
+                modulesTable
+                Text(t(.modulesTableHint))
+                    .font(Theme.font(.caption))
+                    .foregroundStyle(Theme.textTertiary)
+                    .lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                catalogTray
+            }
+            .id(model.themeVersion)
+            .overlay { moduleOffConfirmLayer }
+            .onDisappear { resetLayoutDrag() }
         } else if standaloneSettings {
             settingsScreen
                 // a theme change must rebuild ALL child views: LanguagePicker

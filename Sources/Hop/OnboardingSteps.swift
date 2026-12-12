@@ -22,6 +22,14 @@ enum OnboardStep: Equatable {
             + [.layout, .hotkeys, .permissions, .done]
     }
 
+    /// SPEC: docs/spec.md — "Onboarding", skip.
+    var allowsSkip: Bool {
+        switch self {
+        case .welcome, .setup, .done: return false
+        default: return true
+        }
+    }
+
     var groupIndex: Int? {
         if case .modules(let i) = self { return i }
         return nil
@@ -84,4 +92,22 @@ struct ModuleGroup {
             ModuleGroup(titleKey: $0, modules: group.modules)
         }
     }
+}
+
+/// SPEC: docs/spec.md — "Onboarding", skip.
+struct OnboardSummary: Equatable {
+    private(set) var returnIndex: Int?
+
+    var isShown: Bool { returnIndex != nil }
+
+    static let donationKeys: [L10nKey] = [.onbFreeBody, .donateTitle]
+
+    @discardableResult
+    mutating func skip(from index: Int) -> Bool {
+        guard OnboardStep.stored(index).allowsSkip else { return false }
+        returnIndex = index
+        return true
+    }
+
+    mutating func back() { returnIndex = nil }
 }

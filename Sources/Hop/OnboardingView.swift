@@ -14,6 +14,7 @@ struct OnboardingView: View {
     /// Hands the chosen theme to the app, windows included.
     var applyTheme: () -> Void = {}
     let finish: () -> Void
+    var openOnSummaryFrom: Int?
 
     private enum Phase {
         case steps
@@ -35,6 +36,9 @@ struct OnboardingView: View {
     /// stored defaults, which SwiftUI does not observe.
     @State private var moduleRevision = 0
     @State private var entered = false
+    /// The stored step stays where "skip" was pressed, so back and a restart land there.
+    @State private var summary = OnboardSummary(
+        returnIndex: Snapshot.wantsOnboardingSummary ? Snapshot.onboardingSummaryReturnIndex : nil)
     /// Kept in defaults: the wizard is restarted by the permissions step, and the
     /// seeding must not undo what the person switched off before the restart.
     @AppStorage("onboardingSeededAllOn") private var seededAllOn = false
@@ -53,6 +57,7 @@ struct OnboardingView: View {
     /// screen with one card underneath a heading does not, and a card stretched
     /// across the whole window reads as a stray band.
     private var contentWidth: CGFloat {
+        if summary.isShown { return 780 }
         switch step {
         case .welcome, .setup, .privacy, .done: return 520
         default: return 780
@@ -97,6 +102,7 @@ struct OnboardingView: View {
         .onAppear {
             OnboardStep.migrateStoredProgress(in: .standard)
             seedEverythingOn()
+            if let from = openOnSummaryFrom { summary.skip(from: from) }
         }
         .background {
             Theme.panelBackground
@@ -108,6 +114,14 @@ struct OnboardingView: View {
     // MARK: - Steps
 
     @ViewBuilder private var content: some View {
+        if summary.isShown {
+            summaryStep
+        } else {
+            stepContent
+        }
+    }
+
+    @ViewBuilder private var stepContent: some View {
         switch step {
         case .welcome: welcomeStep
         case .setup: setupStep
@@ -387,6 +401,25 @@ struct OnboardingView: View {
         }
     }
 
+    /// SPEC: docs/spec.md — "Onboarding", the summary screen.
+    private var summaryStep: some View {
+        VStack(spacing: 16) {
+            stepHeading(t(.onbSummaryTitle), subtitle: t(.onbSummarySubtitle))
+            PanelView(summaryTable: true)
+                .environmentObject(previewModel)
+                .id(moduleRevision)
+            VStack(spacing: 14) {
+                Text(t(.onbFreeBody))
+                    .font(Theme.font(.body))
+                    .foregroundStyle(Theme.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                privacyLink("heart.fill", t(.donateTitle), url: donateURL, tint: Theme.iconHealth)
+            }
+            .padding(.top, 16)
+        }
+    }
+
     /// The settings page's own table, so what is learned here is what settings show later.
     /// SPEC: docs/spec.md — "Onboarding", the layout screen.
     private var layoutStep: some View {
@@ -481,8 +514,7 @@ struct OnboardingView: View {
         .padding(.bottom, 4)
     }
 
-    /// Back, the step dots, and the one button forward. There is no close and
-    /// no skip: the wizard is the only way in.
+    /// Back, the step dots, skip, and the one button forward. There is no close.
     private var footer: some View {
         HStack(spacing: 12) {
             Button { goBack() } label: {
@@ -495,8 +527,8 @@ struct OnboardingView: View {
             .buttonStyle(.plain)
             .hoverDim()
             .help(t(.onbBack))
-            .opacity(step == .welcome ? 0 : 1)
-            .disabled(step == .welcome)
+            .opacity(step == .welcome && !summary.isShown ? 0 : 1)
+            .disabled(step == .welcome && !summary.isShown)
 
             HStack(spacing: 5) {
                 ForEach(Array(OnboardStep.ordered.enumerated()), id: \.offset) { index, _ in
@@ -505,9 +537,22 @@ struct OnboardingView: View {
                         .frame(width: index == resolvedStepIndex ? 14 : 5, height: 4)
                 }
             }
+            .opacity(summary.isShown ? 0 : 1)
             Spacer()
+            if !summary.isShown && step.allowsSkip {
+                Button { skip() } label: {
+                    Text(t(.onbSkip))
+                        .font(Theme.font(.body))
+                        .foregroundStyle(Theme.textTertiary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 9)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .hoverDim()
+            }
             Button { goForward() } label: {
-                Text(step == .done ? t(.onboardStart) : t(.onbNext))
+                Text(step == .done || summary.isShown ? t(.onboardStart) : t(.onbNext))
                     .font(Theme.font(.body, weight: .bold))
                     .foregroundStyle(Theme.playFg)
                     .padding(.horizontal, 22)
@@ -523,12 +568,25 @@ struct OnboardingView: View {
         .padding(.vertical, 16)
     }
 
+    private func skip() {
+        guard summary.skip(from: resolvedStepIndex) else { return }
+        PanelView.dropEmptyOnboardingSpaces()
+        ModuleActivation.announceChange()
+        moduleRevision += 1
+    }
+
     private func goBack() {
+        if summary.isShown {
+            summary.back()
+            moduleRevision += 1
+            return
+        }
         guard stepIndex > 0 else { return }
         stepIndex -= 1
     }
 
     private func goForward() {
+        if summary.isShown { return finishOnboarding() }
         let all = OnboardStep.ordered
         guard stepIndex + 1 < all.count else { return finishOnboarding() }
         stepIndex += 1

@@ -10,6 +10,19 @@ enum Snapshot {
     /// standalone screens are drawn without scrolling
     static var active = false
 
+    /// `--onboarding-summary [N]` renders the wizard's summary screen, as if
+    /// "skip" was pressed on step N (default: the first module screen).
+    static var wantsOnboardingSummary: Bool {
+        active && CommandLine.arguments.contains("--onboarding-summary")
+    }
+
+    static var onboardingSummaryReturnIndex: Int {
+        let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "--onboarding-summary"), args.count > i + 1,
+           let n = Int(args[i + 1]) { return n }
+        return 3
+    }
+
     /// Which settings page a render opens on: "--settings-section <id>", plus
     /// the two shorthands the screenshot script has always used. Snapshots only —
     /// the live app opens on "general" unless something asks for a page.
@@ -826,6 +839,15 @@ enum Snapshot {
             if let i = args.firstIndex(of: "--height"), args.count > i + 1,
                let h = Double(args[i + 1]) {
                 height = h
+            }
+            // onAppear never fires under ImageRenderer, so the wizard's
+            // all-on seeding is done here; `--onboarding-off <module>` then
+            // switches one off to show the tray.
+            if args.contains("--onboarding-summary") {
+                for module in ModuleCatalog.modules { PanelView.activateStoredModule(module.id) }
+                if let i = args.firstIndex(of: "--onboarding-off"), args.count > i + 1 {
+                    PanelView.deactivateStoredModule(args[i + 1])
+                }
             }
             content = AnyView(
                 OnboardingView(updater: model.updater, shelves: model.appShelves, finish: {})
