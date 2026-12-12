@@ -24,6 +24,7 @@ struct MarkupCanvas: View {
     var chrome = true
 
     @State private var typing = false
+    @State private var blurBarSize = CGSize(width: 320, height: 30)
 
     var body: some View {
         Canvas { context, size in
@@ -56,7 +57,9 @@ struct MarkupCanvas: View {
         // AFTER the gesture: `contentShape` hands the whole area to the drag,
         // and a panel under it is a panel whose buttons never get the click —
         // pressing one deselected the mark and took the panel with it.
-        .overlay(alignment: .topLeading) { if chrome { blurBar } }
+        .overlay(alignment: .topLeading) {
+            if chrome { GeometryReader { box in blurBar(in: box.size) } }
+        }
         .overlay(alignment: .topLeading) { if chrome { typingField } }
         .overlay {
             if chrome {
@@ -141,10 +144,15 @@ struct MarkupCanvas: View {
     /// What a blur does, under the blur itself: a mark is set where it is
     /// looked at. SPEC: docs/spec.md
     @ViewBuilder
-    private var blurBar: some View {
+    private func blurBar(in canvas: CGSize) -> some View {
         if let shape = surface.selected, MarkupScreens.belongs(shape, to: display),
            shape.tool == .blur, let now = shape.blur {
             let box = MarkupGeometry.boundingBox(shape.points)
+            let place = MarkupBarPlacement.origin(
+                boxMidX: (box.origin.x + box.size.x / 2) * scale,
+                boxTop: box.origin.y * scale,
+                boxBottom: (box.origin.y + box.size.y) * scale,
+                bar: blurBarSize, canvas: canvas)
             HStack(spacing: 5) {
                 chip("in", on: now.mode == .inside) { write { $0.mode = .inside } }
                 chip("out", on: now.mode == .around) { write { $0.mode = .around } }
@@ -183,8 +191,11 @@ struct MarkupCanvas: View {
             )
             .onHover { surface.pointerOverPanel = $0 }
             .fixedSize()
-            .offset(x: (box.origin.x + box.size.x / 2) * scale - (now.offersDim ? 210 : 160),
-                    y: (box.origin.y + box.size.y) * scale + 12)
+            .background(GeometryReader { bar in
+                Color.clear.onAppear { blurBarSize = bar.size }
+                    .onChange(of: bar.size) { _, size in blurBarSize = size }
+            })
+            .offset(x: place.x, y: place.y)
         }
     }
 
@@ -595,5 +606,22 @@ private struct ToolCursor: NSViewRepresentable {
         override func mouseMoved(with event: NSEvent) { inside = true; wear() }
         override func mouseExited(with event: NSEvent) { inside = false }
         override func cursorUpdate(with event: NSEvent) { inside = true; wear() }
+    }
+}
+
+/// Where the blur bar stands: under the mark, centred on it, and always whole
+/// inside the canvas. SPEC: docs/spec.md; tests: MarkupBarPlacementTests.
+enum MarkupBarPlacement {
+    static let gap: CGFloat = 12
+    static let margin: CGFloat = 8
+
+    static func origin(boxMidX: CGFloat, boxTop: CGFloat, boxBottom: CGFloat,
+                       bar: CGSize, canvas: CGSize) -> CGPoint {
+        let maxX = max(margin, canvas.width - bar.width - margin)
+        let x = min(max(boxMidX - bar.width / 2, margin), maxX)
+        var y = boxBottom + gap
+        if y + bar.height + margin > canvas.height { y = boxTop - gap - bar.height }
+        let maxY = max(margin, canvas.height - bar.height - margin)
+        return CGPoint(x: x, y: min(max(y, margin), maxY))
     }
 }
