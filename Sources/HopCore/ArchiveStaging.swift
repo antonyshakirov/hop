@@ -48,11 +48,17 @@ public enum ArchiveStaging {
             let name = url.lastPathComponent
             guard isManagedDirectoryName(name),
                   !belongsToSession(name, sessionID: sessionID) else { continue }
-            let values = try url.resourceValues(
-                forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-            guard values.isDirectory == true,
-                  values.isSymbolicLink != true else { continue }
-            try fileManager.removeItem(at: url)
+            do {
+                let values = try url.resourceValues(
+                    forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+                guard values.isDirectory == true,
+                      values.isSymbolicLink != true else { continue }
+                try fileManager.removeItem(at: url)
+            } catch let error as CocoaError where error.code == .fileNoSuchFile
+                                              || error.code == .fileReadNoSuchFile {
+                // Test: ArchiveStagingTests.testCleanupSkipsFolderAnotherSweepRemoved
+                continue
+            }
         }
     }
 

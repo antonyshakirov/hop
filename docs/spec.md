@@ -4808,7 +4808,8 @@ card" below). It is not in `hiddenOnFirstRun`.
   `PrompterPanelClickTests`).
 - The prompter's row in the Hop panel is named after the module, in the panel language,
   never after the open script: the sample script's title read
-  as the module's own name. Script titles live in the scripts list.
+  as the module's own name. Script titles live in the scripts list. Its "show"
+  button is lowercase like every other label inside the panel.
 - **Click through.** A button in the controls lets the mouse through the open
   panel to whatever is under it (`ignoresMouseEvents`); the text keeps running
   and the controls stop appearing. While the panel is open in full, the
@@ -5081,8 +5082,11 @@ card" below). It is not in `hiddenOnFirstRun`.
   `.hop-unpack-<UUID>` form), preserving current-launch jobs so concurrent
   extracts cannot delete each other. Similar names, regular files and symlinks
   are never touched. Desktop and the configured custom destination are swept
-  at launch; arbitrary alongside/Finder destinations are swept when the next
-  extraction reaches them. Success, tool failure, empty output, permission
+  at launch on a dedicated queue: listing Desktop can wait on the macOS
+  consent prompt, and that wait must not hold Swift's shared threads.
+  Arbitrary alongside/Finder destinations are swept when the next
+  extraction reaches them. A directory another sweep removed first is
+  skipped, so the launch sweep never fails an extraction. Success, tool failure, empty output, permission
   failure and thrown errors all clean their own staging directory before the
   job finishes.
 - Tools: zip via `ditto -x -k` (keeps macOS metadata a plain unzip drops),
@@ -6199,7 +6203,11 @@ taught anything.
   `window.snap` did nothing — and `screenRecording`, the same answer for
   `ocr.read`. An agent sees neither the system dialog nor the
   panel's banner, so without those fields the only thing it can report back is
-  that its command was accepted and changed nothing.
+  that its command was accepted and changed nothing. The audio app list in the
+  5s refresh may be up to 30s old: rescanning every audio process on each tick
+  cost about 2% CPU with nobody reading. After a command the state is written
+  at once with the cached list; if that list is older than 2s it is rescanned
+  and the state is written again as soon as the scan lands.
 - `hop://` links carry the SAME vocabulary — `hop://timer/start?minutes=16`,
   `hop://todo/add?text=…&important=true&repeatDays=mon,wed`, `hop://tracker/stop`.
   This is what a Shortcut can open, so anything the system can trigger a Shortcut

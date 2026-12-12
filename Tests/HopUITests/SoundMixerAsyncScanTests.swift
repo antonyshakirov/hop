@@ -110,6 +110,29 @@ final class SoundMixerAsyncScanTests: XCTestCase {
         XCTAssertEqual(gate.count, 1)
     }
 
+    func testAgentInventoryRescansOnlyWhenOlderThanTheAskedAge() async {
+        let gate = ScanGate()
+        gate.result(call: 1, apps: [app("listed.app")])
+        gate.result(call: 2, apps: [app("listed.app"), app("new.app")])
+        var clock = Date(timeIntervalSince1970: 1_000)
+        let name = "HopTests.AsyncScan." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let mixer = SoundMixerController(defaults: defaults, makeSession: { _ in Session() },
+            scan: { gate.scan($0) }, now: { clock })
+        _ = mixer.agentApplicationInventory()
+        await wait { !mixer.agentApplicationInventory(maxAge: AgentBridge.passiveAudioInventoryAge).isEmpty }
+        clock += 10
+        _ = mixer.agentApplicationInventory(maxAge: AgentBridge.passiveAudioInventoryAge)
+        XCTAssertEqual(gate.count, 1, "a 10s old list is fresh enough for the passive tick")
+        var rescans = 0
+        let stale = mixer.agentApplicationInventory(maxAge: 2, rescanned: { rescans += 1 })
+        XCTAssertEqual(stale.map(\.id), ["listed.app"], "a command gets the cached list at once")
+        await wait { rescans == 1 }
+        XCTAssertEqual(gate.count, 2)
+        XCTAssertEqual(mixer.agentApplicationInventory(maxAge: 2).map(\.id), ["listed.app", "new.app"])
+    }
+
     func testMetadataStoreSurvivesConcurrentScans() {
         let store = SoundProcessMetadataStore()
         let launch = Date()
