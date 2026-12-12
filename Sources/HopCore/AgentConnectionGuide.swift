@@ -76,9 +76,9 @@ public enum AgentConnectionGuide {
         case .antigravityCLI:
             return command("agy mcp add hop -- \(path) mcp", verify: "agy mcp list")
         case .qwenCode:
-            return command("qwen mcp add hop \(path) mcp")
+            return command("qwen mcp add hop \(path) mcp", verify: "qwen mcp list")
         case .copilotCLI:
-            return command("copilot mcp add hop -- \(path) mcp")
+            return command("copilot mcp add hop -- \(path) mcp", verify: "copilot mcp list")
         case .amp:
             return command("amp mcp add hop -- \(path) mcp")
         case .openCode:

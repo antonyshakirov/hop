@@ -47,7 +47,7 @@ struct CLI {
 
     var dataDirectory: URL {
         if let override = directoryOverride { return URL(fileURLWithPath: (override as NSString).expandingTildeInPath) }
-        return FileAgentBridge.dataDirectory(dev: dev)
+        return FileAgentBridge.dataDirectory(dev: dev || hostIsDevBuild)
     }
 }
 

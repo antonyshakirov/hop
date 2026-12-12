@@ -94,7 +94,7 @@ struct AutomationSettingsView: View {
                     Text(t(.automationAgentPickerLabel))
                         .font(Theme.font(.body))
                         .foregroundStyle(Theme.textPrimary)
-                    Picker("", selection: $storedClient) {
+                    Picker("", selection: Binding(get: { client.rawValue }, set: { storedClient = $0 })) {
                         ForEach(Self.clients) { Text(name($0)).tag($0.rawValue) }
                     }
                     .labelsHidden()

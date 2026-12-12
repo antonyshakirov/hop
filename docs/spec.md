@@ -8895,7 +8895,11 @@ dev bundle's data directory, `--dir` an arbitrary one, `--no-wait` and
 client (Claude Code, Codex, Gemini CLI, Cursor and the rest) over stdio:
 JSON-RPC 2.0, one JSON message per line, protocol output on stdout only and
 logs on stderr. The client owns the process; EOF on stdin ends it. `--dev`,
-`--dir` and `--timeout` work as for the other verbs.
+`--dir` and `--timeout` work as for the other verbs. A hopctl inside a bundle whose identifier
+ends in `.dev` addresses the dev data directory without `--dev`, so the line
+the dev build's automation page shows connects to the dev app; the bundle is
+found through the real executable path, so a `~/.local/bin` link works too.
+`serverInfo.version` comes from that bundle's Info.plist (`dev` outside one).
 
 - Methods: `initialize` (echoes the client's `protocolVersion` when it is
   2025-06-18, 2025-03-26 or 2024-11-05, otherwise answers 2025-06-18;

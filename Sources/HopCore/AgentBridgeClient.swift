@@ -90,7 +90,7 @@ public struct FileAgentBridge: AgentBridgeClient {
         guard let result = Self.awaitResult(id: id, directory: directory, timeout: timeout) else {
             return ["ok": false, "requestId": id.uuidString.lowercased(), "status": "unanswered",
                     "error": ["code": "result_timeout",
-                              "detail": "no result after \(Int(timeout))s — is Hop running? the request stays valid for its lifetime"]]
+                              "detail": "no result after \(Int(timeout))s — is Hop running? the request stays valid for its lifetime and may still run once Hop starts; check hop_state before sending it again"]]
         }
         let status = result["status"] as? String
         var output: [String: Any] = ["ok": status == "applied" || status == "no_change",
