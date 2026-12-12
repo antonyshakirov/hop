@@ -9,7 +9,7 @@
 - O modo tampa mantém o Mac acordado mesmo se outro app voltar a permitir o repouso.
 - O monitor mostra quantos núcleos da CPU estão ocupados, por exemplo 8/10.
 - Timer: arraste a faixa para definir o tempo e, ao terminar, adicione 5 minutos pela notificação. O rastreador mostra sua sequência de dias ativos.
-- Shift-clique abre um item da área de transferência, a prateleira aceita arquivos e pastas, e um módulo oculto volta ao lugar de antes.
+- Shift-clique abre um item da área de transferência, a prateleira aceita arquivos e pastas, e um módulo oculto volta ao lugar de antes. Nas capturas de tela, a barra de ajustes do desfoque sempre fica na tela.
 
 **2.6.0**
 
