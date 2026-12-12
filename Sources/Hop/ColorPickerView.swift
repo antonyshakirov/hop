@@ -37,7 +37,7 @@ struct ColorPickerView: View {
                 // other module's mark.
                 ModuleMarkIcon(symbol: "paintpalette", color: Theme.textTertiary)
                 Text(L10n.t(.colorLabel, lang))
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
                 Spacer(minLength: 6)
@@ -56,7 +56,7 @@ struct ColorPickerView: View {
             }
             if colors.isEmpty {
                 Text(L10n.t(.colorEmpty, lang))
-                    .font(Theme.mono(9))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else if Snapshot.active {
@@ -104,7 +104,7 @@ struct ColorPickerView: View {
             // the word "copied" made every other value shift sideways
             if let copiedKey, copiedKey.hasPrefix("\(item.id)-") {
                 Text(L10n.t(.ocrCopied, lang))
-                    .font(Theme.mono(9, weight: .semibold))
+                    .font(Theme.font(.micro, weight: .semibold))
                     .foregroundStyle(Theme.accentGreen)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 3)
@@ -138,7 +138,7 @@ struct ColorPickerView: View {
             }
         } label: {
             Text(compact)
-                .font(Theme.mono(9))
+                .font(Theme.font(.micro))
                 .foregroundStyle(copiedKey == key ? Theme.accentGreen : Theme.listText)
                 .lineLimit(1)
                 // fixed column per notation: "#202020" and "#FFFFFF" are the

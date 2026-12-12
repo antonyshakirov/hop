@@ -4,6 +4,14 @@
 
 # Hop
 
+**2.6.2**
+
+- Einrichtungsassistent: „Überspringen“ führt zu einer Übersicht mit allem, was aktiviert ist, und der neue Schritt für Tastenkürzel hat einen Hauptschalter, sodass sich die Panel-Taste ausschalten lässt.
+- Einstellungen → Automatisierung verbindet einen KI-Agenten (Claude Code, Codex, Cursor, VS Code und andere Programme): Hop zeigt den fertigen Befehl bzw. den Konfigurationsblock, und der Agent kann dann Timer stellen, Aufgaben anlegen und den Tracker einschalten. Das läuft über hopctl mcp, einen MCP-Server.
+- Tracker: Der Verlauf lässt sich als CSV oder JSON exportieren.
+- Einstellungen und Handbuch lassen sich durchsuchen. Neu ist außerdem eine Palette für Befehle.
+- Kleinigkeiten: Namen im Ablagefach passen unter ihre Symbole, und die Brücke für Agenten belastet den Prozessor weniger.
+
 **2.6.1**
 
 - Der Deckelmodus hält den Mac wach, auch wenn eine andere App den Ruhezustand wieder erlaubt.

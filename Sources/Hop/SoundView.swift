@@ -30,7 +30,7 @@ struct SoundVolumeControl: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            if showLabel { Text(L10n.t(label, lang)).font(Theme.mono(11)).foregroundStyle(controlsEnabled ? Theme.textTertiary : Theme.disabledForeground) }
+            if showLabel { Text(L10n.t(label, lang)).font(Theme.font(.callout)).foregroundStyle(controlsEnabled ? Theme.textTertiary : Theme.disabledForeground) }
             MiniSlider(value: Binding(get: { Int((volumeEditing.value * 100).rounded()) }, set: {
                 let value = Double($0) / 100
                 volumeEditing.drag(to: value)
@@ -62,7 +62,7 @@ struct SoundVolumeControl: View {
                     Text("%")
                 }
             }
-            .font(Theme.mono(11)).foregroundStyle(controlsEnabled ? Theme.textSecondary : Theme.disabledForeground)
+            .font(Theme.font(.callout)).foregroundStyle(controlsEnabled ? Theme.textSecondary : Theme.disabledForeground)
             .frame(width: 44, alignment: .trailing)
             .onHover { hovering in if !hovering { percentageEditing = false } }
             .onChange(of: enteringPercentage) { _, focused in if !focused { percentageEditing = false } }
@@ -102,8 +102,8 @@ private struct SoundDeviceMenu: View {
         SettingChip(active: presented, action: { presented.toggle() }) {
             HStack(spacing: 7) {
                 Text(title).lineLimit(1).truncationMode(.middle)
-                Image(systemName: "chevron.down").font(Theme.mono(9))
-            }.font(Theme.mono(10))
+                Image(systemName: "chevron.down").font(Theme.font(.micro))
+            }.font(Theme.font(.caption))
         }
             .accessibilityLabel(L10n.t(direction == .input ? .soundInput : .soundOutput, lang))
             .accessibilityValue(title)
@@ -135,7 +135,7 @@ private struct SoundElapsed: View {
     let lang: AppLanguage
     var body: some View {
         Text(String(format: "%.1f %@", readings.duration, L10n.t(.unitSec, lang)))
-            .font(Theme.mono(10)).foregroundStyle(Theme.textTertiary)
+            .font(Theme.font(.caption)).foregroundStyle(Theme.textTertiary)
     }
 }
 
@@ -157,7 +157,7 @@ struct SoundInputMeter: View {
                 Label(L10n.t(.soundLevel, lang), systemImage: "waveform").foregroundStyle(Theme.textSecondary)
                 Spacer()
                 Text("\(Int((level * 60 - 60).rounded())) dBFS").foregroundStyle(Theme.textTertiary)
-            }.font(Theme.mono(10))
+            }.font(Theme.font(.caption))
             HStack(spacing: 3) {
                 ForEach(0..<30, id: \.self) { index in
                     let color: Color = index >= 28 ? .red : index >= 24 ? .yellow : .green
@@ -178,7 +178,7 @@ struct SoundInputMeter: View {
                 Spacer(); Text("−30")
                 Spacer(); Text("−12")
                 Spacer(); Text("0 dB")
-            }.font(Theme.mono(9)).foregroundStyle(Theme.textTertiary)
+            }.font(Theme.font(.micro)).foregroundStyle(Theme.textTertiary)
         }
     }
 }
@@ -225,7 +225,7 @@ struct SoundWindowView: View {
     private var navigation: some View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(alignment: .leading, spacing: 8) {
-                Text(t(.soundLabel)).font(Theme.mono(13, weight: .bold)).foregroundStyle(Theme.textPrimary)
+                Text(t(.soundLabel)).font(Theme.font(.title, weight: .bold)).foregroundStyle(Theme.textPrimary)
                 HStack(spacing: 2) {
                     ForEach(Page.allCases, id: \.self) { candidate in
                         SpaceTabButton(icon: candidate == .output ? "speaker.wave.2" : "mic",
@@ -258,7 +258,7 @@ struct SoundWindowView: View {
                     VStack(alignment: .leading, spacing: 16) {
                         section(.input)
                         if sound.device(.input)?.muted == true {
-                            Text(t(.soundCurrentMicOnly)).font(Theme.mono(10)).foregroundStyle(Theme.textTertiary)
+                            Text(t(.soundCurrentMicOnly)).font(Theme.font(.caption)).foregroundStyle(Theme.textTertiary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         if model.soundCallMix.enabled {
@@ -270,7 +270,7 @@ struct SoundWindowView: View {
                 }
             }.frame(maxWidth: .infinity, alignment: .topLeading)
             if let failure = sound.failure {
-                Text(failureText(failure)).font(Theme.mono(11))
+                Text(failureText(failure)).font(Theme.font(.callout))
                     .foregroundStyle(Theme.textSecondary).fixedSize(horizontal: false, vertical: true)
                 if failure == .permission {
                     action(.permGrant, icon: "gearshape") {
@@ -300,7 +300,7 @@ struct SoundWindowView: View {
             HStack(spacing: 12) {
                 Label(t(direction == .output ? .soundOutput : .soundInput),
                       systemImage: direction == .output ? "speaker.wave.2" : "mic")
-                    .font(Theme.mono(11, weight: .semibold)).foregroundStyle(Theme.textPrimary)
+                    .font(Theme.font(.callout, weight: .semibold)).foregroundStyle(Theme.textPrimary)
                 Spacer(minLength: 8)
                 SoundDeviceMenu(direction: direction, lang: lang, sound: sound)
             }
@@ -312,13 +312,13 @@ struct SoundWindowView: View {
                             sound.setVolume($0, direction: direction, expectedUID: current.uid)
                         }.id(current.uid).frame(maxWidth: .infinity)
                     } else {
-                        Text(t(.soundVolumeUnavailable)).font(Theme.mono(10)).foregroundStyle(Theme.textTertiary)
+                        Text(t(.soundVolumeUnavailable)).font(Theme.font(.caption)).foregroundStyle(Theme.textTertiary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if current.canMute, let muted = current.muted {
                         deviceMuteButton(current, direction: direction, muted: muted)
                     } else {
-                        Text(t(.soundMuteUnavailable)).font(Theme.mono(10)).foregroundStyle(Theme.textTertiary)
+                        Text(t(.soundMuteUnavailable)).font(Theme.font(.caption)).foregroundStyle(Theme.textTertiary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -335,7 +335,7 @@ struct SoundWindowView: View {
                             HStack(spacing: 6) {
                                 Text("Hop")
                                 SoundMuteLabel(muted: sound.checkMuted, input: true, lang: lang)
-                            }.font(Theme.mono(10))
+                            }.font(Theme.font(.caption))
                         }.accessibilityLabel("Hop: " + t(sound.checkMuted ? .soundUnmute : .soundMute))
                             .accessibilityValue(sound.checkMuted ? "1" : "0")
                     }
@@ -350,7 +350,7 @@ struct SoundWindowView: View {
                 }.padding(.top, 8)
                 if sound.checking { SoundLiveMeter(readings: sound.readings, lang: lang) }
                 if !sound.checking, !sound.hasRecording {
-                    Text(t(.soundSampleHint)).font(Theme.mono(10)).foregroundStyle(Theme.textTertiary)
+                    Text(t(.soundSampleHint)).font(Theme.font(.caption)).foregroundStyle(Theme.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -360,7 +360,7 @@ struct SoundWindowView: View {
     private func deviceMuteButton(_ device: SoundDevice, direction: SoundDirection, muted: Bool) -> some View {
         SettingChip(active: muted, action: { sound.toggleMute(direction, expectedUID: device.uid) }) {
             SoundMuteLabel(muted: muted, input: direction == .input, lang: lang)
-                .font(Theme.mono(10))
+                .font(Theme.font(.caption))
         }
         .help(device.name + ": " + t(muted ? .soundUnmute : .soundMute))
         .accessibilityLabel(device.name + ": " + t(muted ? .soundUnmute : .soundMute))
@@ -369,7 +369,7 @@ struct SoundWindowView: View {
 
     private func action(_ key: L10nKey, icon: String, perform: @escaping () -> Void) -> some View {
         SettingChip(active: key == .soundStopMic || key == .soundStopPlayback, action: perform) {
-            Label(t(key), systemImage: icon).font(Theme.mono(10))
+            Label(t(key), systemImage: icon).font(Theme.font(.caption))
         }
     }
 }

@@ -39,6 +39,8 @@ enum SettingsKey {
     /// the menu bar for people who chose it for exactly that.
     static let showWindowsInDock = "showWindowsInDock"
     static let menuBarReadings = "menuBarReadings"
+    /// The program last picked on the automation page.
+    static let automationAgent = "automationAgent"
     static let showMenuBarCountdown = "showMenuBarCountdown"
     /// Show the active tracker task's ticking "today" time in the menu bar; off by default.
     static let trackerTimeInBar = "trackerTimeInBar"

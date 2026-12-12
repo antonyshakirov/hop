@@ -29,7 +29,7 @@ struct SoundDeviceChoiceRow: View {
                 Image(systemName: selected ? "checkmark" : "circle")
                 Text(title).lineLimit(2)
                 Spacer(minLength: 0)
-            }.font(Theme.mono(11)).padding(.horizontal, 8).padding(.vertical, 4)
+            }.font(Theme.font(.callout)).padding(.horizontal, 8).padding(.vertical, 4)
                 .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
         }.buttonStyle(SoundTextActionStyle(normal: selected ? Theme.textPrimary : Theme.textSecondary))
     }

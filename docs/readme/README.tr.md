@@ -4,6 +4,14 @@
 
 # Hop
 
+**2.6.2**
+
+- İlk açılış sihirbazı: “Atla”, açık olan her şeyi gösteren tek bir özet ekranına götürür; yeni kısayol adımında genel bir anahtar var, böylece panel tuşu kapatılabilir.
+- Ayarlar → Otomasyon bir yapay zekâ ajanını (Claude Code, Codex, Cursor, VS Code ve diğer programlar) bağlar: Hop hazır komutu ya da ayar bloğunu gösterir, ardından ajan zamanlayıcı kurabilir, görev ekleyebilir ve takipçiyi açabilir. Bir MCP sunucusu olan hopctl mcp ile çalışır.
+- Takipçi: geçmişi CSV veya JSON olarak dışa aktarın.
+- Ayarlarda ve el kitabında arama var, bir de komut paleti.
+- Küçük düzeltmeler: raftaki adlar simgelerinin altına sığar, ajan köprüsü işlemciyi daha az yorar.
+
 **2.6.1**
 
 - Başka bir uygulama uykuya yeniden izin verse bile kapak modu Mac'i uyanık tutar.

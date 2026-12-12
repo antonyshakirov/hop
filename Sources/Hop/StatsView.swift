@@ -169,7 +169,7 @@ struct StatsView: View {
         guard let mode = cooling.activeFanMode,
               let key = [FanPolicy.Mode.maximum: L10nKey.coolingMaximum,
                          .fixed: .coolingFixed, .curve: .coolingCurve][mode] else { return arrow }
-        return Text(t(key)).font(Theme.mono(10)).foregroundColor(Theme.textSecondary)
+        return Text(t(key)).font(Theme.font(.caption)).foregroundColor(Theme.textSecondary)
             + Text("  ") + arrow
     }
 

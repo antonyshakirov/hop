@@ -32,4 +32,20 @@ public enum FirstRun {
         if isFresh(domain: domain) { return true }
         return domain["onboardingStep"] != nil || domain["onboardingSeededAllOn"] as? Bool == true
     }
+
+    /// What finishing or opening the wizard may change. A replay (the wizard
+    /// opened again after it was done) must keep what the person set: no
+    /// switching every module back on, no new donation date, and an apps grid
+    /// only when there is none yet.
+    public struct WizardEffects: Equatable {
+        public let seedsEveryModule: Bool
+        public let stampsDonationDate: Bool
+        public let addsAppsGrid: Bool
+    }
+
+    public static func wizardEffects(isReplay: Bool, wantsApps: Bool, hasAppsGrid: Bool) -> WizardEffects {
+        WizardEffects(seedsEveryModule: !isReplay,
+                      stampsDonationDate: !isReplay,
+                      addsAppsGrid: wantsApps && !hasAppsGrid)
+    }
 }

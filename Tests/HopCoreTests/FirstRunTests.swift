@@ -59,4 +59,18 @@ final class FirstRunTests: XCTestCase {
             "onboardingDone": true, "onboardingSeededAllOn": true, "onboardingStep": 6,
         ]))
     }
+
+    func testAReplayKeepsModulesDonationDateAndGrids() {
+        let replay = FirstRun.wizardEffects(isReplay: true, wantsApps: true, hasAppsGrid: true)
+        XCTAssertFalse(replay.seedsEveryModule)
+        XCTAssertFalse(replay.stampsDonationDate)
+        XCTAssertFalse(replay.addsAppsGrid)
+        XCTAssertTrue(FirstRun.wizardEffects(isReplay: true, wantsApps: true, hasAppsGrid: false).addsAppsGrid)
+    }
+
+    func testAFirstRunSeedsStampsAndMakesTheGrid() {
+        XCTAssertEqual(FirstRun.wizardEffects(isReplay: false, wantsApps: true, hasAppsGrid: false),
+                       .init(seedsEveryModule: true, stampsDonationDate: true, addsAppsGrid: true))
+        XCTAssertFalse(FirstRun.wizardEffects(isReplay: false, wantsApps: false, hasAppsGrid: false).addsAppsGrid)
+    }
 }

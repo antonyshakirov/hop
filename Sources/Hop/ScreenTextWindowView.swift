@@ -53,7 +53,7 @@ struct ScreenTextWindowView: View {
         DropPlate(targeted: targeted, help: t(.tipBrowseImage), browse: browse) {
             VStack(spacing: 8) {
                 Text(t(.ocrWindowDrop))
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(targeted ? Theme.editing : Theme.textSecondary)
                     .multilineTextAlignment(.center)
                 HStack(spacing: 12) {
@@ -61,7 +61,7 @@ struct ScreenTextWindowView: View {
                         reader.capture()
                     } label: {
                         Label(t(.ocrRead), systemImage: "square.dashed")
-                            .font(Theme.mono(10, weight: .bold))
+                            .font(Theme.font(.caption, weight: .bold))
                             .lineLimit(1)
                             .fixedSize()
                             .foregroundStyle(Theme.playFg)
@@ -77,7 +77,7 @@ struct ScreenTextWindowView: View {
                         reader.recognizeFromPasteboard()
                     } label: {
                         Label(t(.ocrPaste), systemImage: "doc.on.clipboard")
-                            .font(Theme.mono(10))
+                            .font(Theme.font(.caption))
                             .lineLimit(1)
                             .fixedSize()
                             .foregroundStyle(Theme.textSecondary)
@@ -95,7 +95,7 @@ struct ScreenTextWindowView: View {
                         PermissionRepair.askByHand(.screenCapture)
                     } label: {
                         Text(t(.permGrant))
-                            .font(Theme.mono(10, weight: .semibold))
+                            .font(Theme.font(.caption, weight: .semibold))
                             .foregroundStyle(Theme.textPrimary)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 5)
@@ -106,11 +106,11 @@ struct ScreenTextWindowView: View {
                     .hoverDim()
                     .help(t(.permGrant))
                     Text(t(.ocrNeedsPermission))
-                        .font(Theme.mono(9))
+                        .font(Theme.font(.micro))
                         .foregroundStyle(Theme.accentYellow)
                 } else if let status {
                     Text(status)
-                        .font(Theme.mono(9))
+                        .font(Theme.font(.micro))
                         .foregroundStyle(Theme.textTertiary)
                 }
             }
@@ -145,7 +145,7 @@ struct ScreenTextWindowView: View {
             // screenshot.
             if Snapshot.active {
                 Text(reader.recognized)
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(Theme.listText)
                     .frame(maxWidth: .infinity, minHeight: 160 - Self.fieldInset * 2,
                            alignment: .topLeading)
@@ -155,7 +155,7 @@ struct ScreenTextWindowView: View {
                 TextEditor(text: Binding(
                     get: { reader.recognized },
                     set: { reader.editRecognized($0) }))
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .scrollContentBackground(.hidden)
                     // safeAreaPadding, NOT padding: padding insets the whole
                     // editor, and the scroll bar goes in with it — a bar that
@@ -169,7 +169,7 @@ struct ScreenTextWindowView: View {
             }
             HStack(spacing: 10) {
                 Text(t(.ocrWindowInHistory))
-                    .font(Theme.mono(9))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
                 Spacer()
                 // A reading that IS a link is a reading with somewhere to go, so
@@ -181,7 +181,7 @@ struct ScreenTextWindowView: View {
                         reader.openLink()
                     } label: {
                         Label(t(.ocrOpenLink), systemImage: "arrow.up.right")
-                            .font(Theme.mono(10, weight: .bold))
+                            .font(Theme.font(.caption, weight: .bold))
                             .lineLimit(1)
                             .fixedSize()
                             .foregroundStyle(Theme.playFg)
@@ -203,7 +203,7 @@ struct ScreenTextWindowView: View {
                     }
                 } label: {
                     Text(copied ? t(.ocrCopied) : t(.copyLabel))
-                        .font(Theme.mono(10, weight: .bold))
+                        .font(Theme.font(.caption, weight: .bold))
                         .foregroundStyle(copyForeground)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 6)

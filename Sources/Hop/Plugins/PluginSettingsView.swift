@@ -11,14 +11,14 @@ struct PluginSettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(t(.overview))
-                .font(Theme.mono(11)).foregroundStyle(Theme.textSecondary)
+                .font(Theme.font(.callout)).foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Button(t(.importFile), action: importFile).buttonStyle(.plain).hoverDim()
                 Spacer()
             }
             if manager.error != nil {
-                Text(t(manager.error == PluginError.memoryLimit.rawValue ? .memoryError : .error)).font(Theme.mono(11)).foregroundStyle(Theme.accentOrange).fixedSize(horizontal: false, vertical: true)
+                Text(t(manager.error == PluginError.memoryLimit.rawValue ? .memoryError : .error)).font(Theme.font(.callout)).foregroundStyle(Theme.accentOrange).fixedSize(horizontal: false, vertical: true)
             }
             if manager.records.isEmpty { SettingsCard { Text(t(.empty)).foregroundStyle(Theme.textSecondary) } }
             if !manager.records.isEmpty {
@@ -32,11 +32,11 @@ struct PluginSettingsView: View {
                 SettingsCard {
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 5) {
-                            Text(record.package.manifest.name).font(Theme.mono(13, weight: .semibold)).lineLimit(2)
-                            Text(record.package.manifest.description).font(Theme.mono(11)).foregroundStyle(Theme.textSecondary).lineLimit(3)
+                            Text(record.package.manifest.name).font(Theme.font(.title, weight: .semibold)).lineLimit(2)
+                            Text(record.package.manifest.description).font(Theme.font(.callout)).foregroundStyle(Theme.textSecondary).lineLimit(3)
                             Text(metadata(record))
-                                .font(Theme.mono(10)).foregroundStyle(Theme.textTertiary).lineLimit(2)
-                            Text(status(record)).font(Theme.mono(10)).foregroundStyle(Theme.textSecondary)
+                                .font(Theme.font(.caption)).foregroundStyle(Theme.textTertiary).lineLimit(2)
+                            Text(status(record)).font(Theme.font(.caption)).foregroundStyle(Theme.textSecondary)
                         }.fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 10)
                         PluginInstalledActions(record: record, active: manager.active.contains(record.id), lang: lang,
@@ -45,7 +45,7 @@ struct PluginSettingsView: View {
                     }
                     DisclosureGroup(t(.permissions)) {
                         ForEach(record.package.manifest.capabilities, id: \.self) { capability in
-                            Text(PluginCopy.capability(capability, lang)).font(Theme.mono(10)).foregroundStyle(Theme.textSecondary)
+                            Text(PluginCopy.capability(capability, lang)).font(Theme.font(.caption)).foregroundStyle(Theme.textSecondary)
                         }
                     }
                     ForEach(record.package.manifest.settings, id: \.key) { descriptor in setting(record, descriptor) }
@@ -60,7 +60,7 @@ struct PluginSettingsView: View {
             if !manager.active.isEmpty { Button(t(.recovery)) { manager.disableAll() }.buttonStyle(.plain).hoverDim() }
             PluginLibraryLinks(lang: lang)
         }
-        .font(Theme.mono(11)).foregroundStyle(Theme.textPrimary)
+        .font(Theme.font(.callout)).foregroundStyle(Theme.textPrimary)
         .sheet(item: $approving) { record in
             PluginApprovalView(record: record, lang: lang, cancel: { approving = nil }, approve: {
                 manager.approve(record.id, digest: record.digest, capabilities: Set(record.package.manifest.capabilities))
@@ -83,7 +83,7 @@ struct PluginSettingsView: View {
     @ViewBuilder private func setting(_ record: PluginRecord, _ descriptor: PluginSetting) -> some View {
         let value = record.settings[descriptor.key] ?? descriptor.default
         HStack {
-            Text(descriptor.label).font(Theme.mono(11))
+            Text(descriptor.label).font(Theme.font(.callout))
             Spacer(minLength: 12)
             switch descriptor.type {
             case "boolean":
@@ -205,9 +205,9 @@ struct PluginApprovalView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(record.package.manifest.name).font(Theme.mono(17, weight: .semibold))
-            Text(PluginCopy.text(.permissions, lang)).font(Theme.mono(11)).foregroundStyle(Theme.textSecondary)
+            Text(PluginCopy.text(.permissions, lang)).font(Theme.font(.callout)).foregroundStyle(Theme.textSecondary)
             ForEach(record.package.manifest.capabilities, id: \.self) { capability in
-                Text("• " + PluginCopy.capability(capability, lang)).font(Theme.mono(12))
+                Text("• " + PluginCopy.capability(capability, lang)).font(Theme.font(.body))
             }
             HStack {
                 PluginActionButton(title: PluginCopy.text(.cancel, lang), action: cancel, bordered: false,

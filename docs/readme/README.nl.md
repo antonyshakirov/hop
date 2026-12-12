@@ -4,6 +4,14 @@
 
 # Hop
 
+**2.6.2**
+
+- Installatieassistent: „Overslaan” leidt naar één overzichtsscherm met alles wat aan staat, en de nieuwe stap voor sneltoetsen heeft een hoofdschakelaar, zodat de paneeltoets uit kan.
+- Instellingen → Automatisering verbindt een AI-agent (Claude Code, Codex, Cursor, VS Code en andere programma's): Hop toont de kant-en-klare opdracht of het configuratieblok, en de agent kan daarna timers zetten, taken toevoegen en de tracker aanzetten. Dit werkt via hopctl mcp, een MCP-server.
+- Tracker: exporteer je geschiedenis als CSV of JSON.
+- Instellingen en handboek hebben zoeken, en er is een opdrachtenpalet.
+- Kleinigheden: namen op de plank passen onder hun pictogrammen en de agentbrug belast de processor minder.
+
 **2.6.1**
 
 - De klepmodus houdt de Mac wakker, ook als een andere app de sluimerstand weer toestaat.

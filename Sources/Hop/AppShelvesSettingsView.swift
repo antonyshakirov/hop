@@ -20,11 +20,11 @@ struct AppShelvesSettingsView: View {
             VStack(spacing: 8) {
                 HStack {
                     Text(Substitutions.isolate(shelf.title, or: t(.appsLabel)))
-                        .font(Theme.mono(12))
+                        .font(Theme.font(.body))
                         .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
                     Text("\(shelf.items.count)")
-                        .font(Theme.mono(11))
+                        .font(Theme.font(.callout))
                         .foregroundStyle(Theme.textTertiary)
                     Spacer()
                     Button { remove(shelf.id) } label: {
@@ -42,7 +42,7 @@ struct AppShelvesSettingsView: View {
                 // to something else".
                 HStack {
                     Text(t(.appsShowNames))
-                        .font(Theme.mono(11))
+                        .font(Theme.font(.callout))
                         .foregroundStyle(Theme.textSecondary)
                     Spacer()
                     Theme.MiniSwitch(isOn: Binding(

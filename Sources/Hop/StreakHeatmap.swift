@@ -119,7 +119,7 @@ struct StreakHeatmap: View {
                 .foregroundStyle(Theme.textPrimary)
                 .monospacedDigit()
         }
-        .font(Theme.mono(11))
+        .font(Theme.font(.callout))
         .lineLimit(1)
     }
 }

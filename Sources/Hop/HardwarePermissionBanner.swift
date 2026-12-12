@@ -29,7 +29,7 @@ struct HardwarePermissionBanner: View {
 
     private var actionLabel: some View {
         Text(L10n.t(issue.action, lang))
-            .font(Theme.mono(10, weight: .bold)).foregroundStyle(Theme.accentYellow)
+            .font(Theme.font(.caption, weight: .bold)).foregroundStyle(Theme.accentYellow)
             .fixedSize(horizontal: false, vertical: true).contentShape(Rectangle())
     }
 
@@ -39,7 +39,7 @@ struct HardwarePermissionBanner: View {
                 Image(systemName: "exclamationmark.triangle")
                     .font(.system(size: 11)).foregroundStyle(Theme.accentYellow)
                 Text(L10n.t(issue.message, lang))
-                    .font(Theme.mono(10)).foregroundStyle(Theme.textSecondary)
+                    .font(Theme.font(.caption)).foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if Snapshot.active {

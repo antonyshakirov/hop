@@ -502,7 +502,48 @@ and the wizard comes back where it was.
 The order (`OnboardStep.ordered`): **hop** (language, theme, launch at login) →
 **nothing leaves this Mac** (the same pledge the permissions page carries, plus
 one card saying the app is free, has no paid tier and lives on donations) → the
-**module groups** → **layout** → **permissions** → **done**.
+**module groups** → **layout** → **hotkeys** → **permissions** → **done**.
+
+**The hotkeys screen** (Anton, 2026-12-12). Between layout and permissions. The
+master switch (`hotkeysMasterOn`, on by default) heads it, and everything under it
+dims and stops answering while it is off. Only modules that are on are listed,
+the panel key first; the eyedropper and recognition (hidden on a first run) are
+not. Each row is a combination and a switch: on restores the shipped combination,
+off stores an empty one. Window layout has one switch for all its combinations
+(`windowsHotkeysOn`). A note names the prompter and drawing keys, which have no
+switch because they are claimed only while open. `OnboardStep.sequenceVersion` is
+4: stored progress of version 3 moves past the new screen
+(`OnboardingSoundTests`).
+
+**The wizard is replayable from settings** (2026-12-06). General settings
+carry a replay button that zeroes the step counter and opens the wizard from
+its first screen (the first-run wizard described above, unchanged). Nothing
+else is reset: the wizard's switches write through the live arrangement, so a replay reviews and re-tunes what is there rather
+than wiping it — which is also what makes it the manual-QA harness for any
+onboarding change. A replay (the wizard opened while `onboardingDone` is set,
+from settings or the palette) does not switch every module back on, does not
+move the donation banner's date, and finishing it adds an apps grid only when
+none exists (`FirstRun.wizardEffects`, `FirstRunTests`). The permissions flow needs no replay button because it
+already lives in settings permanently; the what's-new card needs none because
+it shows itself on every update.
+
+**Skip and the summary screen** (Anton, 2026-12-13; `OnboardSummary`,
+`OnboardingSkipTests`). Every screen after the language and theme ones, except
+the last, carries a text button "skip" in the footer, left of "next". It opens
+one summary screen in place of the screens in between; choices already made are
+written through as always, so nothing is lost. The summary shows the settings
+"modules & tabs" table itself (the same `PanelView` code: columns of tabs,
+power buttons, drag between and within columns), its hint, and the tray of
+switched-off modules, which stays empty until the person switches something
+off, because every module starts on. The donation line ("free forever…" and
+"support hop") always stands on it, since a skipper may never reach the screen
+that carries it. "Back" returns to the step "skip" was pressed on; "start"
+finishes the wizard exactly as "done" does (`finishOnboarding`). Hotkeys keep
+their defaults and permissions are asked by the system when a module first
+needs them, as in settings. A replay from settings offers "skip" too. The
+summary is not a stored step: a restart reopens the wizard on the step the skip
+came from. Snapshot: `--onboarding --onboarding-summary [N]` (`--onboarding-off
+<module>` switches one off to show the tray).
 
 **The layout screen** (Anton, 2026-09-16). Right after the modules are chosen,
 one screen shows the panel's tabs as columns and lets them be arranged at once:
@@ -999,6 +1040,13 @@ agent can drive the module (`ModuleCatalogMeta.agentControllable`). Every
 input arrives as a closure, so the component owns no state policy and
 neither host's shape leaks into the other. The adaptive permissions rule
 is the union over enabled modules only — what is off never asks.
+
+**The shortcut control always names its keys** (2026-12-06): a claimed
+combination is a solid key cap, an unclaimed one is the SAME combination as
+dimmed text — the combo the module would claim, visible before any click. The
+earlier glyph hid the keys behind a click per row, which made comparing twenty
+modules' shortcuts impossible; a module with no factory default draws nothing,
+because there is nothing to offer.
 
 **A module that leaves every space keeps its memory** (`lastPlacement` in the
 stored arrangement): the space and the index it last sat at are captured as it
@@ -2568,6 +2616,21 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
   running), three to-dos (one done) — localized per screenshot locale in
   `Snapshot.demoTasks` (a sanctioned per-locale string site covering all fifteen
   locales — English via the `default` case).
+- **Export of the history** (Anton, 2026-12-13). The settings page of the tracker
+  ends with an "export history" row: the label at the left, a text link "export ↓"
+  at the right in the style of the monitor's "cooling ↗" link. With no intervals
+  and no corrections the link is grey and inactive. A click opens the system save
+  panel (`FilePicker.save(baseName:formats:formatLabel:)`) named
+  `hop-tracker-YYYY-MM-DD.csv` (today, on the tracker's calendar), with a "Format:
+  CSV / JSON" menu under the name field; choosing a format changes the extension
+  of the name, a name the user typed is kept. The file is written by
+  `TrackerExport.csv` / `TrackerExport.json` with `TrackerEngine.calendar`, the
+  calendar that dates the tracker's corrections, so a day's rows add up to the
+  tracker's own figure. CSV: UTF-8 with BOM, columns
+  `date, project, task, start, end, duration_min, type`; JSON: the same rows as
+  an array of objects, empty `start`/`end` as null. A running task is exported up
+  to the moment of the click with an empty `end`. A write failure shows the
+  system alert. Tests: `TrackerExportTests`.
 
 ### To-dos
 
@@ -4808,7 +4871,8 @@ card" below). It is not in `hiddenOnFirstRun`.
   `PrompterPanelClickTests`).
 - The prompter's row in the Hop panel is named after the module, in the panel language,
   never after the open script: the sample script's title read
-  as the module's own name. Script titles live in the scripts list.
+  as the module's own name. Script titles live in the scripts list. Its "show"
+  button is lowercase like every other label inside the panel.
 - **Click through.** A button in the controls lets the mouse through the open
   panel to whatever is under it (`ignoresMouseEvents`); the text keeps running
   and the controls stop appearing. While the panel is open in full, the
@@ -5081,8 +5145,11 @@ card" below). It is not in `hiddenOnFirstRun`.
   `.hop-unpack-<UUID>` form), preserving current-launch jobs so concurrent
   extracts cannot delete each other. Similar names, regular files and symlinks
   are never touched. Desktop and the configured custom destination are swept
-  at launch; arbitrary alongside/Finder destinations are swept when the next
-  extraction reaches them. Success, tool failure, empty output, permission
+  at launch on a dedicated queue: listing Desktop can wait on the macOS
+  consent prompt, and that wait must not hold Swift's shared threads.
+  Arbitrary alongside/Finder destinations are swept when the next
+  extraction reaches them. A directory another sweep removed first is
+  skipped, so the launch sweep never fails an extraction. Success, tool failure, empty output, permission
   failure and thrown errors all clean their own staging directory before the
   job finishes.
 - Tools: zip via `ditto -x -k` (keeps macOS metadata a plain unzip drops),
@@ -6183,6 +6250,39 @@ The shape below is what an entry looks like when one is earned.
 
 ## Agent bridge (files and hop:// links)
 
+**The automation settings page** (2026-12-06, reworked 2026-12-13). The bridge,
+hopctl and the MCP server shipped without a surface anywhere in the app —
+undiscoverable unless one read the repository — so settings carry an automation
+page: what each piece is, where the bridge files live (with a reveal button),
+hopctl's path inside the bundle, a password-free link command, the "connect an
+agent" card and the hop:// links, each snippet copyable in one click. hopctl
+ships inside the app bundle at Contents/MacOS/hopctl, signed with the app it
+drives: a CLI that has to be built from source is a CLI nobody uses.
+
+- **Connect an agent.** Hop connects to the program an agent runs in, never to
+  a model; the model is chosen inside that program, and the card says so in two
+  plain lines (what the agent can then do on a plain-words request, and that
+  rule). A menu picker lists the programs alphabetically by product name, with
+  "another program" last; the last choice is kept in UserDefaults
+  (`automationAgent`). Under it sits exactly what to paste: a terminal command
+  (Claude Code, Codex, Gemini CLI, Antigravity CLI, Qwen Code, GitHub Copilot
+  CLI, Amp, OpenCode), a config file path plus block (Cursor, Claude Desktop,
+  Kiro, Goose), or the place inside the program to open plus block (Windsurf,
+  VS Code, Zed, LM Studio, Cline, Roo Code, Warp, JetBrains AI Assistant).
+  "Another program" shows the generic `mcpServers` block and says any MCP
+  client works over stdio; an agent without MCP can use hopctl in a terminal.
+  A program is listed only when its own documentation describes a stdio server
+  entry. The server command is always `<hopctl path> mcp`.
+- The commands and blocks come from `AgentConnectionGuide` (HopCore): the
+  hopctl path is single-quoted for the shell with `'` escaped, JSON blocks are
+  built with JSONSerialization, never by string concatenation. Formats differ
+  per program (`mcpServers`; VS Code `servers` with `"type": "stdio"`; Zed
+  `context_servers`; Goose YAML), and a test pins each.
+- **hopctl card.** The link command is
+  `mkdir -p ~/.local/bin && ln -sf '<path>' ~/.local/bin/hopctl`, no
+  administrator password; beside it a copyable line that adds `~/.local/bin`
+  to the zsh PATH for the case the folder is not there yet.
+
 Hop can be READ and DRIVEN from outside — by the user's own AI agent, a script,
 or a Shortcut — through two plain JSON files in the app's Application Support
 folder, plus a URL scheme. Files rather than a socket or a CLI because that is
@@ -6199,7 +6299,11 @@ taught anything.
   `window.snap` did nothing — and `screenRecording`, the same answer for
   `ocr.read`. An agent sees neither the system dialog nor the
   panel's banner, so without those fields the only thing it can report back is
-  that its command was accepted and changed nothing.
+  that its command was accepted and changed nothing. The audio app list in the
+  5s refresh may be up to 30s old: rescanning every audio process on each tick
+  cost about 2% CPU with nobody reading. After a command the state is written
+  at once with the cached list; if that list is older than 2s it is rescanned
+  and the state is written again as soon as the scan lands.
 - `hop://` links carry the SAME vocabulary — `hop://timer/start?minutes=16`,
   `hop://todo/add?text=…&important=true&repeatDays=mon,wed`, `hop://tracker/stop`.
   This is what a Shortcut can open, so anything the system can trigger a Shortcut
@@ -6695,14 +6799,42 @@ converter (Anton, 2026-07-28).
   the middle of space one has its page in the middle of the list, and a new one
   slots in where it belongs rather than at the end (Anton, 2026-09-06). A module
   the arrangement does not mention keeps its registry position at the tail.
+- **A setting's explanation is its own block, and it stops short of the
+  control.** `SettingsSwitchRow` (SettingsWindowView.swift) is the house shape
+  for a switch that needs a sentence: the title and the switch share the first
+  line, the note sits under the title with `SettingsNoteLayout.noteGap` (6pt)
+  above it, and the note's column ends `SettingsNoteLayout.controlReserve`
+  (42pt) before the row's trailing edge, so the text never runs underneath the
+  switch. The note is `SettingsNote` — mono 10 in the tertiary ink, one step
+  under the 12pt title. A note drawn at 8 or 9pt, or run the full width of the
+  row,   is the cramped block this replaces (2026-12-06). Test:
+  `SettingsNoteLayoutTests`.
+- **The window searches itself.** The sidebar carries a search field
+  (`settings.search`) above the pages; what it holds filters the pages
+  themselves, and a group whose pages are all filtered away does not appear,
+  since its caption would label nothing. A query matches a page's title and
+  the words the page answers to (its subtitle, and what it holds), compared
+  without regard to case or diacritics — the window is translated
+  and a search that demands exact accents is a search that fails.
+  An empty query keeps every page; a query that matches nothing shows
+  `settingsSearchEmpty` in place of the list. Matching lives in
+  `SettingsSearchIndex` (Sources/Hop/SettingsSearchIndex.swift). Test:
+  `SettingsSearchIndexTests`.
 
 ## Localization
 
-- One table per language (`enTable` … `srTable`), each with its type written
-  out, looked up through `table(_:)` (audit, 2026-10-01). As one nested literal
-  the file took close to four minutes to type-check and grew with every key;
-  split, it takes about a quarter of that, and a launch builds the current
-  language and English rather than all of them.
+- Strings live in one JSON file per language, `Sources/Hop/locales/<lang>.json`
+  (key → text, keys are the `L10nKey` raw values), loaded the first time a
+  language is asked for and cached; `table(_:)` merges the entries that code
+  computes (`L10nOverlays.swift`: hanging-word gluing, the news patchers, the
+  plugin and prompter copy) over the file. A key missing from a language falls
+  back to English, an unknown key in a file is ignored rather than fatal.
+  A dev build and `swift test` read the files beside the sources; an
+  installed app reads them from its bundle (`scripts/build-app.sh` copies the
+  folder into the resources). Every string is translated by hand, in the file
+  of its language, in the same change that adds the key.
+  Earlier the tables were compiled Swift literals; as one nested literal the
+  file took close to four minutes to type-check (audit, 2026-10-01).
 
 - Languages: en ru de es pt fr it zh ja nl ko th vi hi id tr pl sr ar he fa ur —
   in the order `AppLanguage` declares, which is the order the app offers them
@@ -7577,9 +7709,10 @@ its own database of known apps may do better on real software than it did here.
   combinations hang on them; the three window actions ship with no combination,
   because claiming global shortcuts on somebody's behalf is rude.
 - **Which combination may be claimed** — `HopCore.HotkeyActivation.registrable`:
-  every action of every module that is ON, plus the panel's own, which is never
-  withheld — it is how somebody who switched off everything gets back to the
-  settings. A module that is switched off claims nothing, and its combination is
+  every action of every module that is ON, plus the panel's own. The panel's key
+  can be switched off like any other (it stores an empty combination); the menu
+  bar icon is how somebody who did so gets back to the settings. A module that is
+  switched off claims nothing, and its combination is
   free for another module to take (Anton, 2026-09-05; this reverses the
   2026-09-02 rule under which a hidden module kept its key). The zones carry the
   extra `windowsHotkeysOn` question on top of their module's, silencing all
@@ -7591,6 +7724,21 @@ its own database of known apps may do better on real software than it did here.
   key and does nothing is worse than no shortcut. The hotkeys page lists only
   what a key can reach: a switched-off module's row is not drawn, and the whole
   zones group goes with the windows module.
+  **The master switch** (2026-12-12, `hotkeysMasterOn`, on by default): off,
+  `registrable(masterOn:)` returns nothing — not the panel, the zones, the
+  prompter's or the drawing layer's keys — and the saved per-module choices and
+  combinations are not touched, so switching it back on brings back exactly the
+  earlier set. It stands at the top of the hotkeys page in the settings, with
+  the rows below dimmed and inert while it is off.
+  **An update keeps the user's combinations** (2026-12-12, `HotkeyDefaultSeed`):
+  an install that started before this behaviour is frozen the combination every
+  action effectively had, so a later change of a factory default never moves a
+  key somebody was counting on; keys the user already set or cleared are never
+  rewritten. A fresh install is left alone — everything is on, and the wizard's
+  hotkeys screen is where the person chooses. The install's class is captured
+  once (`hotkeyDefaultsMigrated`: the wizard question is askable on the first
+  launch alone) and the freezing runs on every launch for keys still absent, so a
+  module added by a later update inherits the class.
 - Full cycle after EVERY change: `swift build` (0 warnings) →
   `swift test` → `--l10n-check` → `./scripts/build-app.sh --install`,
   check in both themes.
@@ -7785,6 +7933,14 @@ run the full check. A packaging or signing script or a check self-test runs
 only the checks that execute or read it: the script syntax step, its
 self-tests and the signing and release tests. The map lives in `scripts/own-ci/scope.json`; the rules are in
 [Local verification](local-verification/README.md#scoped-checks).
+
+Outside contributions are screened before merging with
+`node scripts/inbound-guard.mjs --base <ref> [--head <ref>] [--json]`: it
+lists added or changed lines that touch networking, processes, personal data,
+the supply chain, payment links, the privacy and free promises, the update
+channel, obfuscation or text aimed at AI agents (locale JSON is compared by
+key). It exits 1 when anything is found and has its own tests in
+`scripts/inbound-guard.test.mjs`, run by the adapter self-tests.
 
 ## Repo workflow
 
@@ -8062,6 +8218,8 @@ Hop" marks on screenshots, recognised text or converted files (Anton,
   usual `HangingWords` treatment and RTL order for ar, he, fa, ur.
 
 ## The handbook page (settings window)
+
+The handbook is searchable (2026-12-06): a field at the top filters whole sections — general, one per module, apps — by title and body, case- and diacritic-insensitively, with a count-driven empty state. Sections rather than lines, because a section either answers the query whole or steps out of the way.
 
 - Sixth in the sidebar, between updates and about: `docGeneral` (what Hop is,
   the panel, the spaces, the menu bar) followed by every module's own text in
@@ -8736,6 +8894,48 @@ confirms the effect instead of trusting the status word. `--dev` addresses the
 dev bundle's data directory, `--dir` an arbitrary one, `--no-wait` and
 `--timeout` shape the wait.
 
+**hopctl mcp (2026-12-13)**: `hopctl mcp` serves the same protocol to any MCP
+client (Claude Code, Codex, Gemini CLI, Cursor and the rest) over stdio:
+JSON-RPC 2.0, one JSON message per line, protocol output on stdout only and
+logs on stderr. The client owns the process; EOF on stdin ends it. `--dev`,
+`--dir` and `--timeout` work as for the other verbs. A hopctl inside a bundle whose identifier
+ends in `.dev` addresses the dev data directory without `--dev`, so the line
+the dev build's automation page shows connects to the dev app; the bundle is
+found through the real executable path, so a `~/.local/bin` link works too.
+`serverInfo.version` comes from that bundle's Info.plist (`dev` outside one).
+
+- Methods: `initialize` (echoes the client's `protocolVersion` when it is
+  2025-06-18, 2025-03-26 or 2024-11-05, otherwise answers 2025-06-18;
+  `serverInfo` is `hop` plus the app version; capabilities declare `tools`),
+  `notifications/initialized` and any other notification (no reply), `ping`,
+  `tools/list`, `tools/call`. Unknown method: -32601. Unparseable line:
+  -32700. Not a JSON-RPC request object: -32600. Unknown tool or arguments
+  that fail the tool's schema (wrong type, missing, extra key): -32602.
+- Tools, one per hopctl verb, each with a JSON Schema and a description the
+  agent reads to choose: `hop_state`, `hop_capabilities`, `hop_timer_start`
+  (minutes and/or seconds), `hop_timer_pause`, `hop_timer_reset`,
+  `hop_stopwatch_start`, `hop_stopwatch_stop`, `hop_todo_add` (text, note,
+  important), `hop_todo_complete`, `hop_todo_delete` (id),
+  `hop_tracker_start` (task), `hop_tracker_stop`, `hop_convert_image` (paths,
+  format, scale, quality, out), `hop_do` (any protocol verb plus its fields,
+  which is how audio and the prompter are reached) and `hop_validate` (the
+  dry run of `hop_do`). There is no keep-awake tool: protocol 2 has no such
+  verb, and the server never invents verbs.
+- A call goes through the same code as the CLI: `AgentRequestBuilder` builds
+  and parses the request, the file lands in the bridge folder, the server waits
+  for the app's result and re-reads `agent-state.json`. The reply is one text
+  content item holding the CLI's JSON answer; anything but `applied` or
+  `no_change` (a rejection, a validation failure, no answer in time) sets
+  `isError`, so the agent sees it as a failed tool call and not a protocol
+  fault.
+- Boundaries: the server reads and writes only the bridge folder and the
+  paths the agent itself passes to `hop_convert_image` (relative ones resolve
+  against the server's working directory). No secrets, no Keychain, no network
+  calls, no child processes. The app-side trust model is unchanged: the same
+  attestation, lifetime ceiling and parser decide what runs.
+- Logic (`MCPServer`, the tool table, `FileAgentBridge`) lives in HopCore with
+  tests; the executable only moves lines between stdio and it.
+
 
 ### Planned 2.4 mixer discovery: landing, onboarding and release card
 
@@ -8886,3 +9086,13 @@ Reusing the reminder path was rejected — the timer is not a list operation.
 The streak heatmap renders twelve weeks of tracker activity as a weekday grid, colored by intensity quartiles of minutes logged, with two labeled lines beside it: current streak and longest streak, in days (a bare pair of numbers read as nothing, Anton, 2026-12-12).
 Sessions crossing midnight contribute to each day they touched, open intervals count to now.
 It lives in the tracker's settings section rather than the row list: it is an ambient stats surface, the list's lean silhouette is a feature of its own, and it appears only when history exists.
+
+## Type scale, doc markup, shared search and the command palette
+
+Text sizes are a decision, not a literal: `Theme.font(_ role:)` names the band — `.micro` (9, the floor for badges and fine print), `.caption` (10), `.callout` (11), `.body` (12), `.title` (13), `.display` (15) — and the weight still names the emphasis. `Theme.mono(_:)` remains for one-off display numerals (timers, big readouts); every textual call site picks a role. Long-form prose takes `Theme.prop(_:)`, the proportional system face with monospaced digits — mono is for data, and prose set in a fixed-width face reads measurably slower.
+
+`DocView` speaks two inline tokens on top of `{sym:}` icons: `**bold**` emphasizes a phrase and `` `code` `` sets a literal in the mono face. An unclosed marker shows as typed rather than eating the rest of the paragraph.
+
+Every search surface shares `SearchMatcher` (HopCore): a query is a bag of whitespace-separated tokens and every token must appear, case- and diacritic-insensitive, with title hits outranking body hits and a whole-query title hit outranking everything. The settings sidebar, the handbook filter, the clipboard list and picker, and the palette all rank through it — "shortcut panel" finds the same page wherever it is typed.
+
+The command palette (⌘K while any Hop window is key — local, never global, so it steals the chord from no other app) is the jump-to-anything surface: app actions first, then every settings page in the sidebar's own order, then handbook sections whose keywords are the section text itself. `--palette` and `--palette-query <text>` render it for review. Choosing a settings or handbook row opens the settings window on that page; choosing replay walks through setup again.

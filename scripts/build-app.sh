@@ -70,7 +70,8 @@ BINARY="$(/usr/bin/python3 -B scripts/build-budget.py swift build --scratch-path
 WORKER_BINARY="${BINARY%/Hop}/HopAudioWorker"
 HARDWARE_BINARY="${BINARY%/Hop}/HopHardwareHelper"
 PLUGIN_BINARY="${BINARY%/Hop}/HopPluginRuntime"
-for EXECUTABLE in "$BINARY" "$WORKER_BINARY" "$HARDWARE_BINARY" "$PLUGIN_BINARY"; do
+HOPCTL_BINARY="${BINARY%/Hop}/hopctl"
+for EXECUTABLE in "$BINARY" "$WORKER_BINARY" "$HARDWARE_BINARY" "$PLUGIN_BINARY" "$HOPCTL_BINARY"; do
     if [[ ! -f "$EXECUTABLE" ]]; then
         echo "❌ swift build did not produce $EXECUTABLE"
         exit 1
@@ -92,7 +93,7 @@ if [[ -n "$STALE" ]]; then
     exit 1
 fi
 if [[ $DEV != 1 ]]; then
-    for EXECUTABLE in "$BINARY" "$WORKER_BINARY" "$HARDWARE_BINARY" "$PLUGIN_BINARY"; do
+    for EXECUTABLE in "$BINARY" "$WORKER_BINARY" "$HARDWARE_BINARY" "$PLUGIN_BINARY" "$HOPCTL_BINARY"; do
         ARCHS="$(lipo -archs "$EXECUTABLE")"
         if [[ "$ARCHS" != *arm64* || "$ARCHS" != *x86_64* ]]; then
             echo "❌ $EXECUTABLE is not universal ($ARCHS)"
@@ -124,8 +125,17 @@ OUTPUT_DIRECTORY="${HOP_BUILD_OUTPUT:-dist}"
 APP="$HOP_BUILD_SCRATCH/$APP_NAME.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BINARY" "$APP/Contents/MacOS/Hop"
+# hopctl rides inside the bundle: the CLI and MCP client of the agent protocol
+# is useless if nobody can find it, so the automation settings page points at
+# this path and the binary is signed with the app it drives.
+cp "$HOPCTL_BINARY" "$APP/Contents/MacOS/hopctl"
 cp scripts/Info.plist "$APP/Contents/Info.plist"
 cp assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+# The locale JSONs are data, not code: the app reads its translations from
+# these files rather than from compiled-in tables, so a translation update
+# is a resource swap and the copy pipeline can validate them before they ship.
+mkdir -p "$APP/Contents/Resources/locales"
+cp Sources/Hop/locales/*.json "$APP/Contents/Resources/locales/"
 WORKER_APP="$APP/Contents/Helpers/HopAudioWorker.app"
 mkdir -p "$WORKER_APP/Contents/MacOS"
 cp "$WORKER_BINARY" "$WORKER_APP/Contents/MacOS/HopAudioWorker"
@@ -209,6 +219,11 @@ if [[ "$IDENTITY" != "-" ]]; then
 elif [[ $DEV == 0 ]]; then
     echo "❌ network filter: a release needs the Developer ID identity to embed it"
     exit 1
+fi
+if [[ "$TIMESTAMP" == "no-timestamp" ]]; then
+    codesign --force --options runtime --timestamp=none --sign "$IDENTITY" "$APP/Contents/MacOS/hopctl"
+else
+    codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP/Contents/MacOS/hopctl"
 fi
 hop_sign_app "$WORKER_APP" "$IDENTITY" "$TIMESTAMP" scripts/HopAudioWorker.entitlements
 hop_sign_app "$HARDWARE_APP" "$IDENTITY" "$TIMESTAMP" scripts/HopHardwareHelper.entitlements

@@ -27,11 +27,11 @@ struct SoundCallMixView: View {
                 if call.running || call.starting { call.stop() }
                 else { sound.stopCheck(); sound.discardRecording(); call.start(inputUID: sound.inputUID, apps: mixer.apps) }
             })
-            Text(L10n.t(.soundCallHint, lang)).font(Theme.mono(10)).foregroundStyle(Theme.textTertiary)
+            Text(L10n.t(.soundCallHint, lang)).font(Theme.font(.caption)).foregroundStyle(Theme.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
             if call.accessoryMuted {
                 Label(L10n.t(.soundMicrophone, lang) + " · " + L10n.t(.soundMuted, lang), systemImage: "mic.slash.fill")
-                    .font(Theme.mono(10)).foregroundStyle(Theme.textSecondary)
+                    .font(Theme.font(.caption)).foregroundStyle(Theme.textSecondary)
             }
             VStack(spacing: 8) {
                 SoundInputSourceRow(name: L10n.t(.soundSystemDefault, lang),
@@ -47,9 +47,9 @@ struct SoundCallMixView: View {
                         } label: {
                             HStack(spacing: 8) {
                                 Image(systemName: otherExpanded ? "chevron.down" : "chevron.right").font(.system(size: 9))
-                                Text(L10n.t(.soundOtherSources, lang)).font(Theme.mono(10)).lineLimit(1)
+                                Text(L10n.t(.soundOtherSources, lang)).font(Theme.font(.caption)).lineLimit(1)
                                 Spacer(minLength: 0)
-                                Text(String(list.other.count)).font(Theme.mono(10))
+                                Text(String(list.other.count)).font(Theme.font(.caption))
                             }
                                 .padding(.vertical, 6).contentShape(Rectangle())
                         }.buttonStyle(SoundTextActionStyle())
@@ -74,7 +74,7 @@ struct SoundCallMixView: View {
                 default: .soundCallFailed
                 }
                 Text(L10n.t(key, lang))
-                    .font(Theme.mono(10)).foregroundStyle(Theme.textSecondary).fixedSize(horizontal: false, vertical: true)
+                    .font(Theme.font(.caption)).foregroundStyle(Theme.textSecondary).fixedSize(horizontal: false, vertical: true)
             }
         }.help(L10n.t(.soundCallCloseHint, lang))
             .onChange(of: list.hidden.map(\.id)) { _, ids in if ids.isEmpty { restoring = false } }
@@ -102,17 +102,17 @@ struct SoundCallMixView: View {
     func hiddenSources(_ sources: [SoundInputListSource]) -> some View {
         SoundDeviceChoices {
             VStack(alignment: .leading, spacing: 10) {
-                Text(L10n.t(.soundHiddenSources, lang)).font(Theme.mono(11, weight: .semibold)).foregroundStyle(Theme.textPrimary)
+                Text(L10n.t(.soundHiddenSources, lang)).font(Theme.font(.callout, weight: .semibold)).foregroundStyle(Theme.textPrimary)
                 Divider()
                 ForEach(sources) { source in
                     HStack(spacing: 8) {
-                        Text(source.displayName(lang)).font(Theme.mono(11)).foregroundStyle(Theme.textPrimary)
+                        Text(source.displayName(lang)).font(Theme.font(.callout)).foregroundStyle(Theme.textPrimary)
                             .lineLimit(2).help(source.displayName(lang))
                         Spacer(minLength: 0)
                         SettingChip(active: false, action: {
                             _ = call.setSourceHidden(false, source: source.id, name: source.name)
                         }) {
-                            Label(L10n.t(.soundSourceRestore, lang), systemImage: "eye").font(Theme.mono(10))
+                            Label(L10n.t(.soundSourceRestore, lang), systemImage: "eye").font(Theme.font(.caption))
                         }.fixedSize()
                     }
                 }

@@ -136,10 +136,12 @@ extension AgentBridge {
             applications: model.soundMixer.agentApplicationInventory().map { ($0.id, $0.name, $0.sourceRunning) })
     }
 
-    func audioState(_ model: AppModel) -> [String: Any] {
+    func audioState(_ model: AppModel, passive: Bool = false,
+                    rescanned: (@MainActor () -> Void)? = nil) -> [String: Any] {
         let sound = model.sound, mixer = model.soundMixer, call = model.soundCallMix
         let inventory = sound.agentInventorySnapshot()
-        let applications = mixer.agentApplicationInventory()
+        let applications = mixer.agentApplicationInventory(maxAge: passive ? Self.passiveAudioInventoryAge : 2,
+                                                           rescanned: rescanned)
         var preset = SoundInputMixPreferences(); preset.system = call.microphone; preset.microphones = call.microphones
         let requested = preset.resolvedInputs(defaultUID: inventory.inputUID, availableUIDs: Set(inventory.inputs.map(\.uid)))
         let sourceList = SoundInputSourceList(call: call, devices: inventory.inputs,

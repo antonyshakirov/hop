@@ -12,6 +12,28 @@ Everything lives in
 
 (`com.antonshakirov.minimo.dev` for the development build).
 
+## Connecting an AI agent (MCP)
+
+The quickest way to let an agent drive Hop is the MCP server built into
+`hopctl`, the command-line tool inside the app. Open **Settings → Automation**,
+pick the program your agent runs in (Claude Code, Codex, Gemini CLI, Cursor,
+VS Code, Zed, Claude Desktop, LM Studio and others) and Hop shows the exact
+command to run or the config block to paste, with the path to `hopctl` filled
+in. For example, in Claude Code:
+
+```
+claude mcp add --scope user hop -- '/Applications/Hop.app/Contents/MacOS/hopctl' mcp
+```
+
+Hop connects to the program, not to a model: whichever model the program uses
+gets the same tools. The agent can then read what Hop is doing, start and pause
+timers, run the stopwatch, add, complete and delete tasks, start and stop time
+tracking, convert images, and reach every other protocol-2 verb through
+`hop_do`. Each call is a protocol-2 request (below), so it gets an explicit
+result and the agent re-reads the state to confirm it. The server talks over
+stdio only: no network listener, no account, nothing leaves the Mac. Hop has to
+be running.
+
 ## Confirmed requests with explicit results (protocol 2)
 
 Use this protocol for tasks, timers, stopwatch, time tracking and audio when the installed

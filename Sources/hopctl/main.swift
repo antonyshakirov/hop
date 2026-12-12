@@ -47,8 +47,7 @@ struct CLI {
 
     var dataDirectory: URL {
         if let override = directoryOverride { return URL(fileURLWithPath: (override as NSString).expandingTildeInPath) }
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return base.appendingPathComponent(dev ? "com.antonshakirov.minimo.dev" : "com.antonshakirov.minimo", isDirectory: true)
+        return FileAgentBridge.dataDirectory(dev: dev || hostIsDevBuild)
     }
 }
 
@@ -64,40 +63,6 @@ func fail(_ code: String, _ detail: String) -> Never {
     emit(["ok": false, "error": ["code": code, "detail": detail]], code: 1)
 }
 
-/// Writes the request atomically with the permissions the store's own safety
-/// rules demand: regular file, owner-only, single link. Anything looser and the
-/// app refuses to read it, by design.
-func writeRequest(_ data: Data, id: UUID, directory: URL) throws {
-    let requests = directory.appendingPathComponent("agent-requests", isDirectory: true)
-    try FileManager.default.createDirectory(at: requests, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-    let temp = requests.appendingPathComponent(".\(UUID().uuidString)")
-    FileManager.default.createFile(atPath: temp.path, contents: data)
-    try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: temp.path)
-    try FileManager.default.moveItem(at: temp, to: requests.appendingPathComponent("\(id.uuidString.lowercased()).json"))
-}
-
-/// Waits for the app's answer: the result file appears once the request is
-/// terminal. An absent answer after the timeout is reported as its own state —
-//  never silently as a rejection.
-func awaitResult(id: UUID, directory: URL, timeout: TimeInterval) -> [String: Any]? {
-    let resultURL = directory.appendingPathComponent("agent-results/\(id.uuidString.lowercased()).json")
-    let deadline = Date().addingTimeInterval(timeout)
-    while Date() < deadline {
-        if let data = try? Data(contentsOf: resultURL),
-           let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-            return object
-        }
-        Thread.sleep(forTimeInterval: 0.15)
-    }
-    return nil
-}
-
-func readState(_ directory: URL) -> [String: Any]? {
-    guard let data = try? Data(contentsOf: directory.appendingPathComponent("agent-state.json")),
-          let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
-    return object
-}
-
 let arguments = Array(CommandLine.arguments.dropFirst())
 let cli: CLI
 do { cli = try CLI.parse(arguments) }
@@ -107,6 +72,11 @@ catch { fail("invalid_invocation", "\(error)") }
 guard !cli.positional.isEmpty else { fail("invalid_invocation", HopctlCommand.ParseError.noVerb.description) }
 
 let directory = cli.dataDirectory
+
+if cli.positional.first == "mcp" {
+    guard cli.positional.count == 1 else { fail("invalid_invocation", "mcp takes no arguments besides --dev, --dir and --timeout") }
+    runMCPServer(bridge: FileAgentBridge(directory: directory, timeout: cli.timeout))
+}
 var positional = cli.positional
 var validateOnly = false
 if positional.first == "validate" {
@@ -123,7 +93,7 @@ if positional.first == "capabilities" {
 }
 
 if positional.first == "state" {
-    guard let state = readState(directory)
+    guard let state = FileAgentBridge.readJSON("agent-state.json", in: directory)
     else { fail("state_unavailable", "no agent-state.json in \(directory.path) — is Hop running with the agent bridge?") }
     emit(["ok": true, "state": state])
 }
@@ -147,7 +117,7 @@ if validateOnly {
     emit(["ok": true, "valid": true, "command": command, "note": "passes the same parse the app applies; nothing was written"])
 }
 
-do { try writeRequest(data, id: id, directory: directory) }
+do { try FileAgentBridge.writeRequest(data, id: id, directory: directory) }
 catch { fail("write_failed", "could not write the request into \(directory.path): \(error.localizedDescription)") }
 
 if !cli.wait {
@@ -155,7 +125,7 @@ if !cli.wait {
           "note": "not waiting: watch agent-results/\(id.uuidString.lowercased()).json for the outcome"])
 }
 
-guard let result = awaitResult(id: id, directory: directory, timeout: cli.timeout) else {
+guard let result = FileAgentBridge.awaitResult(id: id, directory: directory, timeout: cli.timeout) else {
     emit(["ok": false, "requestId": id.uuidString.lowercased(), "status": "unanswered",
           "error": ["code": "result_timeout", "detail": "no result after \(Int(cli.timeout))s — is Hop running? the request stays valid for its lifetime"]], code: 2)
 }
@@ -167,7 +137,7 @@ var output: [String: Any] = ["ok": (result["status"] as? String) == "applied" ||
 // speaks to comes back — the audio section alone is tens of kilobytes of
 // device inventory nobody confirming a timer needs, and the full file stays
 // one `hopctl state` away.
-if let state = readState(directory) {
+if let state = FileAgentBridge.readJSON("agent-state.json", in: directory) {
     let verb = command["do"] as? String ?? ""
     let keys: [String]
     switch verb {

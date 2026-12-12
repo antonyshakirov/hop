@@ -25,10 +25,10 @@ struct SoundInputSourceRow: View {
                                 if pinned { Image(systemName: "pin.fill").font(.system(size: 8)) }
                             }
                             if let detail {
-                                Text(detail).font(Theme.mono(9)).foregroundStyle(enabled && !included ? Theme.textTertiary : Theme.disabledForeground).lineLimit(1)
+                                Text(detail).font(Theme.font(.micro)).foregroundStyle(enabled && !included ? Theme.textTertiary : Theme.disabledForeground).lineLimit(1)
                             }
                         }.help([name, detail].compactMap { $0 }.joined(separator: " · "))
-                    }.toggleStyle(SoundSourceToggleStyle(previewHover: Snapshot.active && CommandLine.arguments.contains("--sound-hover-source") && name == "ZoomAudioDevice")).font(Theme.mono(11))
+                    }.toggleStyle(SoundSourceToggleStyle(previewHover: Snapshot.active && CommandLine.arguments.contains("--sound-hover-source") && name == "ZoomAudioDevice")).font(Theme.font(.callout))
                         .foregroundStyle(enabled && !included ? Theme.textPrimary : Theme.disabledForeground)
                         .frame(width: 175, alignment: .leading)
                     SoundVolumeControl(device: SoundDevice(uid: name, name: name + " · " + SoundCallMixController.deviceName,

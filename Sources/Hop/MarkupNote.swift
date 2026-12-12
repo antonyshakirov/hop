@@ -90,11 +90,11 @@ private struct MarkupNoteCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(text)
-                .font(Theme.mono(11))
+                .font(Theme.font(.callout))
                 .foregroundStyle(Theme.textPrimary)
             if let detail {
                 Text(detail)
-                    .font(Theme.mono(10))
+                    .font(Theme.font(.caption))
                     .foregroundStyle(Theme.textSecondary)
             }
         }

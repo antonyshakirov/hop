@@ -4,6 +4,14 @@
 
 # Hop
 
+**2.6.2**
+
+- Trình hướng dẫn lần đầu: nút “Bỏ qua” dẫn đến một màn hình tóm tắt mọi thứ đang bật, và bước phím tắt mới có công tắc chung nên có thể tắt phím mở bảng.
+- Cài đặt → Tự động hóa kết nối một tác tử AI (Claude Code, Codex, Cursor, VS Code và các chương trình khác): Hop hiện sẵn lệnh hoặc khối cấu hình, rồi tác tử có thể đặt hẹn giờ, thêm việc và bật trình theo dõi. Hoạt động qua hopctl mcp, một máy chủ MCP.
+- Trình theo dõi: xuất lịch sử ra CSV hoặc JSON.
+- Cài đặt và sổ tay có tìm kiếm, và có bảng lệnh.
+- Chỉnh nhỏ: tên trên kệ nằm vừa dưới biểu tượng, và cầu nối tác tử tốn ít CPU hơn.
+
 **2.6.1**
 
 - Chế độ gập nắp giữ Mac luôn thức, kể cả khi ứng dụng khác cho phép ngủ trở lại.

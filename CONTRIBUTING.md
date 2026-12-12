@@ -61,6 +61,21 @@ A number that needs explaining becomes a named constant.
 - No new dependencies, install scripts, network calls or binaries without a
   discussion in an issue first.
 
+## Outside contributions are screened
+
+Every change from outside the maintainer team is run through
+`node scripts/inbound-guard.mjs --base <ref> [--head <ref>]` before it is
+merged. The script reads the diff and lists what it touches: network access,
+process execution, personal data, dependencies and scripts, payment links, the
+privacy and free-forever wording, the update channel, obfuscated or invisible
+text and text addressed to automated reviewers. A finding is a prompt for a
+human to read that line, not a verdict.
+
+Changes to payment or donation links, the privacy and free promises, anything
+that uses the network, scripts, build files, entitlements and dependencies are
+not accepted from outside contributions without the maintainer's explicit
+review. Open an issue first.
+
 ## Commit messages
 
 - The subject says what changed for the person using the app, starting with
@@ -68,5 +83,6 @@ A number that needs explaining becomes a named constant.
 - The body is plain English prose that explains why.
 - A message ends with its last sentence. Trailers, tool signatures and
   generated footers are left out. CI rejects a commit with a `Co-authored-by`
-  line.
+  line, with one exception: when a pull request is carried over with changes,
+  its author is credited as `Co-authored-by: Name <id+login@users.noreply.github.com>`.
 - The author of a commit is the person who is responsible for it.

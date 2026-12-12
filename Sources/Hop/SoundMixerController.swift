@@ -82,12 +82,13 @@ final class SoundMixerController: ObservableObject {
     private var preferences: [String: SoundAppPreference]
     private var refreshTask: Task<Void, Never>?
     private var activityTimer: Timer?
+    private let now: () -> Date
 
     init(enabled: @escaping () -> Bool = { true }, defaults: UserDefaults = .standard,
          makeSession: ((@escaping (SoundFailure) -> Void) -> SoundMixingSession)? = nil,
          discover: (() -> [SoundMixerAppSnapshot])? = nil, outputs: (() -> [SoundDevice])? = nil,
-         scan: SoundMixerScanner? = nil) {
-        self.enabled = enabled; self.defaults = defaults
+         scan: SoundMixerScanner? = nil, now: @escaping () -> Date = Date.init) {
+        self.enabled = enabled; self.defaults = defaults; self.now = now
         requested = defaults.bool(forKey: Self.enabledKey)
         self.makeSession = makeSession ?? { failed in
             if #available(macOS 14.2, *) { return SoundRoutingSession(failed: failed) }
@@ -257,25 +258,30 @@ final class SoundMixerController: ObservableObject {
             if let observation = SoundHALObservation(id, kAudioProcessPropertyIsRunningOutput, changed: changed) { observations.append(observation) }
         }
     }
-    func agentApplicationInventory() -> [SoundMixerAppSnapshot] {
+    /// `rescanned` runs once a scan this call started has landed, so the caller
+    /// can republish instead of leaving the stale list it got back in place.
+    func agentApplicationInventory(maxAge: TimeInterval = 2,
+                                   rescanned: (@MainActor () -> Void)? = nil) -> [SoundMixerAppSnapshot] {
         guard enabled(), available else { return [] }
         guard let scanner else { return discover().filter { SoundMixerDiscovery.allowsApplication($0.id) } }
-        if inventoryDate.map({ Date().timeIntervalSince($0) > 2 }) ?? true, !inventoryScanning {
+        if inventoryDate.map({ now().timeIntervalSince($0) > maxAge }) ?? true, !inventoryScanning {
             inventoryScanning = true
             scanSequence += 1
             let sequence = scanSequence
             let scan = SoundMixerScanQueue.submit { scanner(false) }
             Task { [weak self] in
                 let result = await scan.value
-                self?.inventoryScanning = false
-                self?.record(result, sequence: sequence)
+                guard let self else { return }
+                self.inventoryScanning = false
+                self.record(result, sequence: sequence)
+                rescanned?()
             }
         }
         return inventory.filter { SoundMixerDiscovery.allowsApplication($0.id) }
     }
     private func record(_ result: SoundMixerScan, sequence: Int) {
         guard sequence > appliedInventory else { return }
-        appliedInventory = sequence; inventory = result.apps; inventoryDate = Date()
+        appliedInventory = sequence; inventory = result.apps; inventoryDate = now()
     }
     // SPEC: product-spec/results/screens/sound-input.md — only confirmed mutations prepare live sources.
     func refreshForAgent() {

@@ -30,6 +30,9 @@ let package = Package(
         .executableTarget(
             name: "Hop",
             dependencies: ["HopCore", "HopAudioDSP", "HopAudioEngine", "HopHardwareKit", "HopPluginAPI", "HopPluginProcess"],
+            // The locale JSONs are copied into the bundle by build-app.sh and read
+            // from the source folder in dev builds, so SwiftPM has nothing to do.
+            exclude: ["locales"],
             swiftSettings: [.unsafeFlags(["-Osize"], .when(configuration: .release))]
         ),
         // SPEC: docs/spec.md — "Network access". The content filter, shipped

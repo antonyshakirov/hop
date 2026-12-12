@@ -58,8 +58,13 @@ export function summarizeTestBatches(discovery, reports, minimum = 1675, classes
   return { passed: cases.length, skipped: 0, cases: cases.sort(), batches: batches.map(batch => batch.id) };
 }
 
+// A person whose pull request was carried over with changes is credited by their
+// GitHub noreply address; bots and every other trailer stay out.
+const personCredit = /^Co-authored-by: [^<>\n]+ <\d+\+[A-Za-z0-9-]+@users\.noreply\.github\.com>$/;
+
 export function validateMessages(messages) {
-  if (!messages.length || messages.some(message => /[\u0400-\u04ff]|^\s*co-authored-by:|generated with/im.test(message))) throw new Error('Incoming commits violate the English-only, no-trailer policy');
+  const badTrailer = message => message.split('\n').some(line => /^\s*co-authored-by:/i.test(line) && !personCredit.test(line.trim()));
+  if (!messages.length || messages.some(message => /[\u0400-\u04ff]|generated with/im.test(message) || badTrailer(message))) throw new Error('Incoming commits violate the English-only, no-trailer policy');
 }
 
 export function validateSarif(report) {

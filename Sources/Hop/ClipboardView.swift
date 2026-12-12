@@ -37,7 +37,8 @@ struct ClipboardView: View {
     private var filteredItems: [ClipboardController.Item] {
         let q = query.trimmingCharacters(in: .whitespaces)
         guard expanded, !q.isEmpty else { return clipboard.items }
-        return clipboard.items.filter { $0.text.localizedCaseInsensitiveContains(q) }
+        return SearchMatcher.rank(clipboard.items, query: q,
+                                  title: { $0.text }, text: { $0.text })
     }
 
     /// How many ROWS are visible without scrolling (list window height);
@@ -66,7 +67,7 @@ struct ClipboardView: View {
                     Image(systemName: "doc.on.clipboard")
                         .font(.system(size: 10))
                     Text(L10n.t(.tabClipboard, lang))
-                        .font(Theme.mono(10))
+                        .font(Theme.font(.caption))
                 }
                 .foregroundStyle(Theme.textTertiary)
                 .help(L10n.t(.tabClipboard, lang) + ": " + L10n.t(.purposeClipboard, lang))
@@ -103,7 +104,7 @@ struct ClipboardView: View {
                         clipboard.clear()
                     } label: {
                         Text(L10n.t(.clipboardClear, lang))
-                            .font(Theme.mono(9))
+                            .font(Theme.font(.micro))
                             .foregroundStyle(Theme.textTertiary)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 3)
@@ -142,7 +143,7 @@ struct ClipboardView: View {
             }
             if clipboard.items.isEmpty {
                 Text(L10n.t(.clipboardEmpty, lang))
-                    .font(Theme.mono(10))
+                    .font(Theme.font(.caption))
                     .foregroundStyle(Theme.textTertiary)
                     .frame(maxHeight: .infinity)
             } else if Snapshot.active {
@@ -227,7 +228,7 @@ struct ClipboardView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 3))
                     }
                     Text(oneLine(item))
-                        .font(Theme.mono(10))
+                        .font(Theme.font(.caption))
                         .lineLimit(1)
                         .truncationMode(.tail)
                 }
@@ -285,7 +286,7 @@ struct ClipboardView: View {
                 // on its own is the one confirmation that says no word.
                 HStack(spacing: 4) {
                     Text(L10n.t(.clipboardCopied, lang))
-                        .font(Theme.mono(9, weight: .semibold))
+                        .font(Theme.font(.micro, weight: .semibold))
                     Image(systemName: "checkmark")
                         .font(.system(size: 10, weight: .bold))
                 }

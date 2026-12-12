@@ -4,6 +4,14 @@
 
 # Hop
 
+**2.6.2**
+
+- Asistente de primer inicio: «Omitir» lleva a una pantalla de resumen con todo lo activado, y el nuevo paso de atajos tiene un interruptor general, así que la tecla del panel se puede desactivar.
+- Ajustes → Automatización conecta un agente de IA (Claude Code, Codex, Cursor, VS Code y otros programas): Hop muestra el comando o bloque de configuración listo, y el agente puede poner temporizadores, añadir tareas y activar el rastreador. Funciona con hopctl mcp, un servidor MCP.
+- Rastreador: exporta tu historial en CSV o JSON.
+- Los ajustes y el manual tienen búsqueda, y hay una paleta de comandos.
+- Detalles: los nombres de la bandeja caben bajo sus iconos y el puente de agentes consume menos CPU.
+
 **2.6.1**
 
 - El modo tapa mantiene el Mac despierto aunque otra app vuelva a permitir el reposo.

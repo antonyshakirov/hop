@@ -4,6 +4,14 @@
 
 # Hop
 
+**2.6.2**
+
+- Procedura di primo avvio: «Salta» porta a una schermata di riepilogo con tutto ciò che è attivo, e il nuovo passaggio delle scorciatoie ha un interruttore generale, così il tasto del pannello si può disattivare.
+- Impostazioni → Automazione collega un agente IA (Claude Code, Codex, Cursor, VS Code e altri programmi): Hop mostra il comando o il blocco di configurazione pronto, poi l'agente può impostare timer, aggiungere attività e attivare il tracker. Funziona con hopctl mcp, un server MCP.
+- Tracker: esporta la cronologia in CSV o JSON.
+- Impostazioni e guida hanno la ricerca, e c'è una tavolozza dei comandi.
+- Dettagli: i nomi sullo scaffale stanno sotto le icone e il ponte degli agenti usa meno CPU.
+
 **2.6.1**
 
 - La modalità coperchio tiene il Mac sveglio anche se un'altra app riattiva lo stop.
