@@ -113,6 +113,7 @@ struct OnboardingView: View {
         case .setup: setupStep
         case .privacy: privacyStep
         case .layout: layoutStep
+        case .hotkeys: OnboardingHotkeysStep(lang: lang)
         case .permissions: permissionsStep
         case .done: doneStep
         default:

@@ -12,13 +12,14 @@ enum OnboardStep: Equatable {
     case privacy
     case modules(Int)
     case layout
+    case hotkeys
     case permissions
     case done
 
     static var ordered: [OnboardStep] {
         [.welcome, .setup, .privacy]
             + (0..<ModuleGroup.all.count).map { OnboardStep.modules($0) }
-            + [.layout, .permissions, .done]
+            + [.layout, .hotkeys, .permissions, .done]
     }
 
     var groupIndex: Int? {
@@ -42,7 +43,8 @@ enum OnboardStep: Equatable {
     /// Version 0: before the sound screen (network followed Mac at index 8).
     /// Version 1: before the prompter screen (network followed sound at index 9).
     /// Version 2: before sound and the prompter shared one screen (prompter at 9, network at 10).
-    static let sequenceVersion = 3
+    /// Version 3: before the hotkeys screen (permissions followed layout at index 12).
+    static let sequenceVersion = 4
 
     static func migratedIndex(_ index: Int, from version: Int) -> Int {
         switch version {
@@ -54,7 +56,10 @@ enum OnboardStep: Equatable {
             return migratedIndex(index > 8 ? index + 1 : index, from: 2)
         case 2:
             guard (0..<15).contains(index) else { return 0 }
-            return index > 8 ? index - 1 : index
+            return migratedIndex(index > 8 ? index - 1 : index, from: 3)
+        case 3:
+            guard (0..<14).contains(index) else { return 0 }
+            return index > 11 ? index + 1 : index
         default:
             return ordered.indices.contains(index) ? index : 0
         }

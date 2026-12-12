@@ -72,6 +72,18 @@ final class OnboardingSoundTests: XCTestCase {
         XCTAssertEqual(defaults.integer(forKey: SettingsKey.onboardingStep), network)
     }
 
+    func testStepsOfVersionThreeMovePastTheHotkeysScreen() {
+        let order = OnboardStep.ordered
+        let layout = order.firstIndex(of: .layout)!
+        XCTAssertEqual(order[layout + 1], .hotkeys)
+        XCTAssertEqual(OnboardStep.migratedIndex(layout, from: 3), layout)
+        XCTAssertEqual(OnboardStep.migratedIndex(layout + 1, from: 3), order.firstIndex(of: .permissions))
+        XCTAssertEqual(OnboardStep.migratedIndex(layout + 2, from: 3), order.count - 1)
+        XCTAssertEqual(OnboardStep.migratedIndex(layout + 3, from: 3), 0)
+        XCTAssertEqual(OnboardStep.migratedIndex(-1, from: 3), 0)
+        XCTAssertEqual(OnboardStep.migratedIndex(3, from: 3), 3)
+    }
+
     func testSoundAndThePrompterShareOneScreen() {
         let groups = ModuleGroup.all
         let sound = groups.firstIndex { $0.modules == ["sound", "prompter"] }!

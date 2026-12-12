@@ -502,7 +502,18 @@ and the wizard comes back where it was.
 The order (`OnboardStep.ordered`): **hop** (language, theme, launch at login) →
 **nothing leaves this Mac** (the same pledge the permissions page carries, plus
 one card saying the app is free, has no paid tier and lives on donations) → the
-**module groups** → **layout** → **permissions** → **done**.
+**module groups** → **layout** → **hotkeys** → **permissions** → **done**.
+
+**The hotkeys screen** (Anton, 2026-12-12). Between layout and permissions. The
+master switch (`hotkeysMasterOn`, on by default) heads it, and everything under it
+dims and stops answering while it is off. Only modules that are on are listed,
+the panel key first; the eyedropper and recognition (hidden on a first run) are
+not. Each row is a combination and a switch: on restores the shipped combination,
+off stores an empty one. Window layout has one switch for all its combinations
+(`windowsHotkeysOn`). A note names the prompter and drawing keys, which have no
+switch because they are claimed only while open. `OnboardStep.sequenceVersion` is
+4: stored progress of version 3 moves past the new screen
+(`OnboardingSoundTests`).
 
 **The layout screen** (Anton, 2026-09-16). Right after the modules are chosen,
 one screen shows the panel's tabs as columns and lets them be arranged at once:
