@@ -95,7 +95,7 @@ struct AppShelfView: View {
                 // Says what the wobble means, below the grid rather than in the
                 // header, which is busy with the name while editing.
                 Text(t(.appsEditingHint))
-                    .font(Theme.mono(9))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
             }
         }
@@ -148,7 +148,7 @@ struct AppShelfView: View {
                         .foregroundStyle(Theme.textTertiary)
                     stepper(-1)
                     Text("\(columns)")
-                        .font(Theme.mono(9, weight: .semibold))
+                        .font(Theme.font(.micro, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                         .monospacedDigit()
                         .frame(minWidth: 9)
@@ -161,12 +161,12 @@ struct AppShelfView: View {
                 Button(t(.appsDone)) { stopEditing() }
                     .buttonStyle(.plain)
                     .help(t(.appsEditingHint))
-                    .font(Theme.mono(9, weight: .semibold))
+                    .font(Theme.font(.micro, weight: .semibold))
                     .foregroundStyle(Theme.textSecondary)
                     .hoverDim()
             } else {
                 Text(displayTitle)
-                    .font(Theme.mono(10, weight: .semibold))
+                    .font(Theme.font(.caption, weight: .semibold))
                     .foregroundStyle(Theme.textTertiary)
                     .lineLimit(1)
                 Spacer(minLength: 0)
@@ -196,7 +196,7 @@ struct AppShelfView: View {
 
     private var empty: some View {
         Text(t(.appsEmpty))
-            .font(Theme.mono(11))
+            .font(Theme.font(.callout))
             .foregroundStyle(Theme.textTertiary)
             .padding(.vertical, 6)
     }
@@ -265,7 +265,7 @@ struct AppShelfView: View {
                 .overlay(alignment: .topLeading) { deleteBadge(item) }
             if showsLabels {
                 Text(Substitutions.isolate(item.name))
-                    .font(Theme.mono(8))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
                     .lineLimit(1)
                     .truncationMode(.tail)

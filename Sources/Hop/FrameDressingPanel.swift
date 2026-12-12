@@ -54,7 +54,7 @@ struct FrameDressingPopover: View {
                     editor.refreshPreview()
                 }
                 .buttonStyle(.plain)
-                .font(Theme.mono(11))
+                .font(Theme.font(.callout))
                 .foregroundStyle(Theme.textSecondary)
             }
             .disabled(!editor.dressing.isOn)
@@ -64,7 +64,7 @@ struct FrameDressingPopover: View {
 
     private var backgrounds: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(L10n.t(.dressBackground, lang)).font(Theme.mono(10)).foregroundStyle(Theme.textTertiary)
+            Text(L10n.t(.dressBackground, lang)).font(Theme.font(.caption)).foregroundStyle(Theme.textTertiary)
             // Two rows, never a third: the twelve grounds plus the two of
             // one's own are seven and seven.
             HStack(spacing: 7) { swatches(0..<6); ownColourButton }
@@ -201,7 +201,7 @@ struct WatermarkPopover: View {
 
                 Button(L10n.t(.markImage, lang)) { pickImage() }
                     .buttonStyle(.plain)
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(Theme.textSecondary)
 
                 MarkupStepper(title: L10n.t(.markOpacity, lang), value: $editor.watermark.opacity,
@@ -232,7 +232,7 @@ struct WatermarkPopover: View {
 
     private var slants: some View {
         HStack(spacing: 6) {
-            Text(L10n.t(.markSlant, lang)).font(Theme.mono(10)).foregroundStyle(Theme.textTertiary)
+            Text(L10n.t(.markSlant, lang)).font(Theme.font(.caption)).foregroundStyle(Theme.textTertiary)
             Spacer(minLength: 6)
             ForEach([-45, 0, 45], id: \.self) { angle in
                 Button {
@@ -240,7 +240,7 @@ struct WatermarkPopover: View {
                     editor.refreshPreview()
                 } label: {
                     Text("Aa")
-                        .font(Theme.mono(9))
+                        .font(Theme.font(.micro))
                         .rotationEffect(.degrees(Double(angle)))
                         .frame(width: 34, height: 26)
                         .background(RoundedRectangle(cornerRadius: 6)
@@ -259,7 +259,7 @@ struct WatermarkPopover: View {
 
     private var spots: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(L10n.t(.markSpot, lang)).font(Theme.mono(10)).foregroundStyle(Theme.textTertiary)
+            Text(L10n.t(.markSpot, lang)).font(Theme.font(.caption)).foregroundStyle(Theme.textTertiary)
             HStack(spacing: 6) {
                 ForEach(Watermark.Spot.allCases, id: \.self) { spot in
                     Button {
@@ -267,7 +267,7 @@ struct WatermarkPopover: View {
                         editor.refreshPreview()
                     } label: {
                         Text(spotMark(spot))
-                            .font(Theme.mono(10))
+                            .font(Theme.font(.caption))
                             .frame(width: 30, height: 26)
                             .background(RoundedRectangle(cornerRadius: 6)
                                 .fill(editor.watermark.spot == spot ? Theme.chipBg : Theme.rowBg))
@@ -333,9 +333,9 @@ private struct MarkupStepper: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(title).font(Theme.mono(10)).foregroundStyle(Theme.textTertiary)
+                Text(title).font(Theme.font(.caption)).foregroundStyle(Theme.textTertiary)
                 Spacer()
-                Text("\(value)").font(Theme.mono(10)).foregroundStyle(Theme.textSecondary)
+                Text("\(value)").font(Theme.font(.caption)).foregroundStyle(Theme.textSecondary)
             }
             Slider(
                 value: Binding(

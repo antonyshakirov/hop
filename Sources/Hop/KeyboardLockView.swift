@@ -16,7 +16,7 @@ struct KeyboardLockView: View {
             ModuleMarkIcon(symbol: "keyboard",
                            color: lock.isLocked || lock.locking != nil ? Theme.editing : Theme.textSecondary)
             Text(L10n.t(.keylockLabel, lang))
-                .font(Theme.mono(11))
+                .font(Theme.font(.callout))
                 .foregroundStyle(Theme.textSecondary)
                 .lineLimit(1)
                 // long module names (ru, de) share the row with three chips —
@@ -26,7 +26,7 @@ struct KeyboardLockView: View {
             if lock.isLocked {
                 if let remaining = lock.remaining {
                     Text(timeText(remaining))
-                        .font(Theme.mono(11, weight: .semibold))
+                        .font(Theme.font(.callout, weight: .semibold))
                         .foregroundStyle(Theme.editing)
                         .monospacedDigit()
                 }
@@ -34,7 +34,7 @@ struct KeyboardLockView: View {
                     lock.unlock()
                 } label: {
                     Text(L10n.t(.keylockStop, lang))
-                        .font(Theme.mono(10, weight: .bold))
+                        .font(Theme.font(.caption, weight: .bold))
                         .foregroundStyle(Theme.playFg)
                         .lineLimit(1)
                         .padding(.horizontal, 12)

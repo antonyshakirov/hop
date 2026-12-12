@@ -121,7 +121,7 @@ struct TorrentAddSheet: View {
 
     private var errorState: some View {
         Text(t(.torrentReadFailed))
-            .font(Theme.mono(11))
+            .font(Theme.font(.callout))
             .foregroundStyle(Theme.accentRed)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 40)
@@ -129,7 +129,7 @@ struct TorrentAddSheet: View {
 
     private var header: some View {
         Text(headerTitle)
-            .font(Theme.mono(13, weight: .bold))
+            .font(Theme.font(.title, weight: .bold))
             .foregroundStyle(Theme.textPrimary)
             .lineLimit(2)
             .truncationMode(.middle)
@@ -144,7 +144,7 @@ struct TorrentAddSheet: View {
         // Pre-metadata (magnet): a plain centered label — no spinner, so no
         // repeatForever. Populates once fetchFiles resolves with the file list.
         Text(t(.torrentFetching))
-            .font(Theme.mono(11))
+            .font(Theme.font(.callout))
             .foregroundStyle(Theme.textTertiary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 40)
@@ -153,7 +153,7 @@ struct TorrentAddSheet: View {
     private func summaryRow(_ pending: TorrentController.PendingAdd) -> some View {
         HStack(spacing: 8) {
             Text(filesSummary(pending))
-                .font(Theme.mono(10, weight: .semibold))
+                .font(Theme.font(.caption, weight: .semibold))
                 .foregroundStyle(Theme.textSecondary)
                 .lineLimit(1)
             Spacer(minLength: 8)
@@ -193,13 +193,13 @@ struct TorrentAddSheet: View {
                 HStack(spacing: 8) {
                     Theme.MiniSwitch(isOn: binding(file.index))
                     Text(shortName(file.name))
-                        .font(Theme.mono(11))
+                        .font(Theme.font(.callout))
                         .foregroundStyle(Theme.listText)
                         .lineLimit(1)
                         .truncationMode(.middle)
                     Spacer(minLength: 8)
                     Text(SizeFormatting.sizeText(file.lengthBytes))
-                        .font(Theme.mono(10))
+                        .font(Theme.font(.caption))
                         .foregroundStyle(Theme.textTertiary)
                         .monospacedDigit()
                         .fixedSize()
@@ -214,7 +214,7 @@ struct TorrentAddSheet: View {
     private var destinationRow: some View {
         HStack(spacing: 8) {
             Text(t(.convDestLabel))
-                .font(Theme.mono(11))
+                .font(Theme.font(.callout))
                 .foregroundStyle(Theme.textSecondary)
             Spacer()
             SettingChip(t(.convDestDownloads), active: destPath == defaultDirPath) {
@@ -237,7 +237,7 @@ struct TorrentAddSheet: View {
         // HopCore's DiskSpace, unit-tested, so the math is shared with the model.
         HStack {
             Text(freeSpaceText)
-                .font(Theme.mono(10))
+                .font(Theme.font(.caption))
                 .foregroundStyle(fits ? Theme.textTertiary : Theme.accentRed)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -254,7 +254,7 @@ struct TorrentAddSheet: View {
         HStack(spacing: 10) {
             Button(action: onClose) {
                 Text(t(.quitCancel))
-                    .font(Theme.mono(11, weight: .semibold))
+                    .font(Theme.font(.callout, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
@@ -271,7 +271,7 @@ struct TorrentAddSheet: View {
             if pending != nil {
                 Button(action: download) {
                     Text(t(.torrentDownload))
-                        .font(Theme.mono(11, weight: .bold))
+                        .font(Theme.font(.callout, weight: .bold))
                         // Disabled (nothing selected / won't fit): a readable muted
                         // chip, not 0.4-opacity of the green CTA — that faded the
                         // dark label into the background. Stays legibly inactive.

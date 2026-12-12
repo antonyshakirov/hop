@@ -45,7 +45,7 @@ struct ModuleCatalogRows: View {
             ForEach(groups, id: \.id) { group in
                 VStack(alignment: .leading, spacing: 8) {
                     Text(group.title)
-                        .font(Theme.mono(10, weight: .semibold))
+                        .font(Theme.font(.caption, weight: .semibold))
                         .foregroundStyle(Theme.textTertiary)
                     VStack(spacing: 6) {
                         ForEach(group.modules, id: \.self) { key in
@@ -70,10 +70,10 @@ struct ModuleCatalogRows: View {
                     .background(RoundedRectangle(cornerRadius: 7).fill(Theme.chipBg))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title(key))
-                        .font(Theme.mono(12))
+                        .font(Theme.font(.body))
                         .foregroundStyle(Theme.textPrimary)
                     Text(blurb(key))
-                        .font(Theme.mono(9.5))
+                        .font(Theme.font(.micro))
                         .foregroundStyle(Theme.textTertiary)
                         .lineLimit(expanded.contains(key) ? nil : 1)
                         .fixedSize(horizontal: false, vertical: true)
@@ -155,32 +155,46 @@ struct ModuleCatalogRows: View {
         }
     }
 
-    /// The shortcut opt-in control: the claimed combo as a key cap when one
-    /// is claimed, a dim plus when the module could claim its default but
-    /// does not. Only exists for modules with an open action at all — zones
-    /// and keyless modules draw nothing. The full recorder stays on the
-    /// module's settings page; this is the opt-in switch, no more.
+    /// The shortcut opt-in control: the combination as text, always. A
+    /// claimed key is a solid key cap; an unclaimed one is the SAME text
+    /// dimmed — the combo the module would claim, visible before any click,
+    /// because a keyboard glyph that hides the keys behind a click per row
+    /// makes comparing twenty shortcuts impossible. Only exists for modules
+    /// with an open action at all — zones and keyless modules draw nothing.
+    /// The full recorder stays on the module's settings page; this is the
+    /// opt-in switch, no more.
     @ViewBuilder
     private func shortcutControl(_ key: String) -> some View {
         if ModuleCatalogMeta.hasShortcutOptIn(key) {
             Button { toggleHotkey(key) } label: {
                 if let combo = hotkeyText(key), hotkeyClaimed(key) {
                     Text(combo)
-                        .font(Theme.mono(9, weight: .semibold))
+                        .font(Theme.font(.micro, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 3)
                         .background(Theme.fieldBg, in: RoundedRectangle(cornerRadius: 4))
-                } else {
-                    Image(systemName: "keyboard")
-                        .font(.system(size: 10))
-                        .foregroundStyle(Theme.textTertiary.opacity(0.5))
-                        .frame(width: 20, height: 16)
+                } else if let combo = defaultComboText(key) {
+                    Text(combo)
+                        .font(Theme.font(.micro, weight: .semibold))
+                        .foregroundStyle(Theme.textTertiary.opacity(0.55))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(Theme.fieldBg.opacity(0.5), in: RoundedRectangle(cornerRadius: 4))
                 }
             }
             .buttonStyle(.plain)
             .help(t(.hotkeysLabel))
         }
+    }
+
+    /// The combination the module WOULD claim: its factory default, whether
+    /// or not anything is claimed right now. Modules without a default
+    /// answer nil and draw no dimmed cap — there is nothing to offer.
+    private func defaultComboText(_ key: String) -> String? {
+        guard let action = ModuleCatalog.open(key),
+              let fallback = action.defaultCombo else { return nil }
+        return HotkeyManager.Combo(fallback).display.replacingOccurrences(of: " ", with: "\u{00A0}")
     }
 
     @ViewBuilder

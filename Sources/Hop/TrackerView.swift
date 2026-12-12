@@ -278,7 +278,7 @@ struct TrackerView: View {
     private var subheader: some View {
         HStack(spacing: 6) {
             Text(t(.trackerLabel))
-                .font(Theme.mono(10, weight: .semibold))
+                .font(Theme.font(.caption, weight: .semibold))
                 .foregroundStyle(Theme.textTertiary)
             Spacer(minLength: 6)
             ForEach(TrackerPeriod.allCases, id: \.self) { option in
@@ -337,7 +337,7 @@ struct TrackerView: View {
                 // row taking the tap, the triangle's own click was being
                 // swallowed and folding a project started a rename instead.
                 Text(Substitutions.isolate(project.name))
-                    .font(Theme.mono(12, weight: .semibold))
+                    .font(Theme.font(.body, weight: .semibold))
                     .foregroundStyle(Theme.listText)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -359,7 +359,7 @@ struct TrackerView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "list.bullet").font(.system(size: 9))
                         Text("\(engine.tasks(in: project.id).count)")
-                            .font(Theme.mono(10)).monospacedDigit()
+                            .font(Theme.font(.caption)).monospacedDigit()
                     }
                     .foregroundStyle(Theme.textTertiary)
                     RowDeleteConfirm(lang: lang,
@@ -386,7 +386,7 @@ struct TrackerView: View {
                     HoverDeleteX { confirmingDeleteProject = project.id }
                 }
                 Text(shortTime(engine.amount(projectID: project.id, period: period)))
-                    .font(Theme.mono(11, weight: .semibold))
+                    .font(Theme.font(.callout, weight: .semibold))
                     .foregroundStyle(Theme.textSecondary)
                     .monospacedDigit()
                     .fixedSize()
@@ -570,11 +570,11 @@ struct TrackerView: View {
             // a smaller, quieter label.
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(t(.trackerHistory))
-                    .font(Theme.mono(9, weight: .semibold))
+                    .font(Theme.font(.micro, weight: .semibold))
                     .foregroundStyle(Theme.textTertiary)
                 Spacer(minLength: 6)
                 Text(shortTime(engine.total(taskID: task.id)))
-                    .font(Theme.mono(13, weight: .semibold))
+                    .font(Theme.font(.title, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                     .monospacedDigit()
             }
@@ -603,7 +603,7 @@ struct TrackerView: View {
                 Button { beginNewEntry(task) } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "plus").font(.system(size: 9, weight: .semibold))
-                        Text(t(.trackerHistoryAdd)).font(Theme.mono(10))
+                        Text(t(.trackerHistoryAdd)).font(Theme.font(.caption))
                         Spacer(minLength: 0)
                     }
                     .foregroundStyle(Theme.textTertiary)
@@ -636,7 +636,7 @@ struct TrackerView: View {
             let confirming = confirmingDeleteEntry == entry.id
             HStack(spacing: 6) {
                 Text(historyLabel(entry))
-                    .font(Theme.mono(10))
+                    .font(Theme.font(.caption))
                     .foregroundStyle(Theme.textTertiary)
                     .lineLimit(1)
                 Spacer(minLength: 6)
@@ -654,7 +654,7 @@ struct TrackerView: View {
                     HoverDeleteX(action: { confirmingDeleteEntry = entry.id }, size: 16)
                 }
                 Text(shortTime(abs(entry.seconds)))
-                    .font(Theme.mono(10))
+                    .font(Theme.font(.caption))
                     // primary ink for as long as the line belongs to the run in
                     // progress: these are the stretches the ✓ is about to file,
                     // and they settle into the list's own ink once it does
@@ -749,7 +749,7 @@ struct TrackerView: View {
                     }
                     momentChip(.hour, String(format: "%02d", entryHour))
                     Text(":")
-                        .font(Theme.mono(10))
+                        .font(Theme.font(.caption))
                         .foregroundStyle(Theme.textTertiary)
                     momentChip(.minute, String(format: "%02d", entryMinute))
                 }
@@ -784,7 +784,7 @@ struct TrackerView: View {
     private func momentChip(_ part: MomentPart, _ title: String) -> some View {
         Button { openPart = openPart == part ? nil : part } label: {
             Text(title)
-                .font(Theme.mono(10))
+                .font(Theme.font(.caption))
                 .foregroundStyle(Theme.textPrimary)
                 .lineLimit(1)
                 .padding(.horizontal, 5)
@@ -836,7 +836,7 @@ struct TrackerView: View {
         let isSelected = momentSelection(part) == value
         return Button { pickMoment(part, value) } label: {
             Text(momentTitle(part, value))
-                .font(Theme.mono(11))
+                .font(Theme.font(.callout))
                 .foregroundStyle(isSelected ? Theme.textPrimary : Theme.listText)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 6)
@@ -950,7 +950,7 @@ struct TrackerView: View {
         // name instead, the two read as two different tasks — the row said one
         // thing while the field said another.
         Text(Substitutions.isolate(displayName(task)))
-            .font(Theme.mono(12))
+            .font(Theme.font(.body))
             .foregroundStyle(Theme.listText)
             .lineLimit(1)
             .truncationMode(.tail)
@@ -1036,7 +1036,7 @@ struct TrackerView: View {
     private func longRunRow(_ taskID: UUID) -> some View {
         HStack(spacing: 6) {
             Text(t(.trackerLongRun))
-                .font(Theme.mono(11))
+                .font(Theme.font(.callout))
                 .foregroundStyle(Theme.accentYellow)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1066,7 +1066,7 @@ struct TrackerView: View {
         let figure = run ?? engine.amount(taskID: task.id, period: period)
         let value = scrubbingTask == task.id ? (scrubPending ?? figure) : figure
         let label = Text(shortTime(value))
-            .font(Theme.mono(11))
+            .font(Theme.font(.callout))
             .foregroundStyle(run != nil ? Theme.textPrimary : Theme.textSecondary)
             .monospacedDigit()
             .fixedSize()
@@ -1375,7 +1375,7 @@ struct TrackerView: View {
                 Button { beginNewProject() } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "plus").font(.system(size: 10, weight: .semibold))
-                        Text(t(.trackerNewProject)).font(Theme.mono(11))
+                        Text(t(.trackerNewProject)).font(Theme.font(.callout))
                     }
                     .foregroundStyle(Theme.textTertiary)
                     .padding(.vertical, 5)
@@ -1391,7 +1391,7 @@ struct TrackerView: View {
     private func addRowLabel(_ text: String, iconSize: CGFloat) -> some View {
         HStack(spacing: 6) {
             Image(systemName: "plus").font(.system(size: iconSize, weight: .semibold))
-            Text(text).font(Theme.mono(11))
+            Text(text).font(Theme.font(.callout))
             Spacer(minLength: 0)
         }
         .foregroundStyle(Theme.textTertiary)

@@ -97,6 +97,32 @@ public struct PanelTabsModel: Codable, Equatable {
         tabs[index].icon = icon
     }
 
+    /// Moves `module` into `toTab` at `index` (clamped into the tab's range),
+    /// removing it from wherever it currently lives. The positioned sibling
+    /// of `move(module:toTab:)`: column layouts drop ON a card, and the card
+    /// is a position, not just a destination.
+    public mutating func move(module: String, toTab: UUID, at index: Int) {
+        guard let toIndex = tabs.firstIndex(where: { $0.id == toTab }) else { return }
+        var keys = tabs.map(\.moduleKeys)
+        var inactiveCopy = inactive
+        var found = false
+        for tabIndex in keys.indices {
+            if let at = keys[tabIndex].firstIndex(of: module) {
+                keys[tabIndex].remove(at: at)
+                found = true
+            }
+        }
+        if !found {
+            guard let inactiveAt = inactiveCopy.firstIndex(of: module) else { return }
+            inactiveCopy.remove(at: inactiveAt)
+        }
+        let clamped = max(0, min(index, keys[toIndex].count))
+        keys[toIndex].insert(module, at: clamped)
+        for tabIndex in keys.indices { tabs[tabIndex].moduleKeys = keys[tabIndex] }
+        inactive = inactiveCopy
+        lastPlacement.removeValue(forKey: module)
+    }
+
     /// Moves `module` to the end of `toTab`'s module list, removing it from
     /// wherever it currently lives — another tab OR the inactive bucket (so
     /// this is also how a hidden module is reactivated). No-op if the module or

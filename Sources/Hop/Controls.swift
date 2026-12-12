@@ -167,7 +167,7 @@ struct ThresholdRow: View {
     var body: some View {
         HStack {
             Text(label)
-                .font(Theme.mono(12))
+                .font(Theme.font(.body))
                 .foregroundStyle(Theme.textPrimary)
             Spacer()
             NumericField(value: $yellow, range: 1...maxValue, color: Theme.accentYellow)
@@ -205,7 +205,7 @@ struct FooterLink: View {
     let url: String
     var label = "antonshakirov.com"
     // the footer's own link size; the donation CTA passes a bolder font.
-    var font: Font = Theme.mono(11)
+    var font: Font = Theme.font(.callout)
     @State private var hovering = false
 
     var body: some View {
@@ -303,7 +303,7 @@ struct MiniSlider: ThemeScoped {
     @ViewBuilder private var number: some View {
         if Snapshot.active {
             Text("\(value)")
-                .font(Theme.mono(10, weight: .semibold))
+                .font(Theme.font(.caption, weight: .semibold))
                 .foregroundStyle(Theme.textPrimary)
                 .frame(width: 26, alignment: .trailing)
         } else {
@@ -492,7 +492,7 @@ extension SettingChip where Content == Text {
     /// Text chip — the base case.
     init(_ label: String, active: Bool, enabled: Bool = true, action: @escaping () -> Void) {
         self.init(active: active, enabled: enabled, action: action) {
-            Text(label).font(Theme.mono(10))
+            Text(label).font(Theme.font(.caption))
         }
     }
 }
@@ -603,7 +603,7 @@ struct DocView: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             if isBullet {
                 Text("•")
-                    .font(Theme.mono(12, weight: .bold))
+                    .font(Theme.font(.body, weight: .bold))
                     .foregroundStyle(Theme.editing)
             }
             styledText(content)
@@ -620,13 +620,52 @@ struct DocView: View {
            visibleLength(String(content[..<range.lowerBound])) <= 30 {
             let term = String(content[..<range.lowerBound])
             let rest = String(content[range.upperBound...])
-            return rich(term, font: Theme.mono(12, weight: .bold), color: Theme.textPrimary)
+            return rich(term, font: Theme.prop(13, weight: .semibold), color: Theme.textPrimary)
                 + Text(" — ")
-                .font(Theme.mono(12))
+                .font(Theme.prop(13))
                 .foregroundColor(Theme.textTertiary)
-                + rich(rest, font: Theme.mono(12), color: Theme.docText)
+                + styled(rest, font: Theme.prop(13), color: Theme.docText)
         }
-        return rich(content, font: Theme.mono(12), color: Theme.docText)
+        return styled(content, font: Theme.prop(13), color: Theme.docText)
+    }
+
+    /// Inline markup on top of {sym:} icons: `**bold**` emphasizes a phrase
+    /// and `` `code` `` sets a literal — a path, a flag, a key — in the mono
+    /// face. An unclosed marker shows as typed rather than eating the rest
+    /// of the paragraph.
+    private func styled(_ string: String, font: Font, color: Color) -> Text {
+        var result = Text(verbatim: "")
+        var rest = Substring(string)
+        while !rest.isEmpty {
+            let boldAt = rest.range(of: "**")?.lowerBound
+            let codeAt = rest.range(of: "`")?.lowerBound
+            let marker: (at: Substring.Index, token: String)? = {
+                switch (boldAt, codeAt) {
+                case let (b?, c?): return b < c ? (b, "**") : (c, "`")
+                case let (b?, nil): return (b, "**")
+                case let (nil, c?): return (c, "`")
+                case (nil, nil): return nil
+                }
+            }()
+            guard let marker else {
+                result = result + rich(String(rest), font: font, color: color)
+                break
+            }
+            result = result + rich(String(rest[..<marker.at]), font: font, color: color)
+            let afterOpen = rest.index(marker.at, offsetBy: marker.token.count)
+            guard let close = rest[afterOpen...].range(of: marker.token)?.lowerBound else {
+                result = result + rich(String(rest[marker.at...]), font: font, color: color)
+                break
+            }
+            let inner = String(rest[afterOpen..<close])
+            if marker.token == "**" {
+                result = result + rich(inner, font: Theme.prop(13, weight: .semibold), color: Theme.textPrimary)
+            } else {
+                result = result + rich(inner, font: Theme.font(.callout), color: Theme.textPrimary)
+            }
+            rest = rest[rest.index(close, offsetBy: marker.token.count)...]
+        }
+        return result
     }
 
     /// String length as a human would see it: icon tokens = 1 character.
@@ -698,7 +737,7 @@ struct DefaultHandlerCard: View {
                 // carries the state — outline to offer, filled green once Hop
                 // holds the types.
                 Text(label)
-                    .font(Theme.mono(11, weight: .semibold))
+                    .font(Theme.font(.callout, weight: .semibold))
                     .foregroundStyle(held ? Theme.textSecondary : Theme.textPrimary)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -888,7 +927,7 @@ struct SectionChips: View {
             selection = item.raw
         } label: {
             Text(item.label)
-                .font(Theme.mono(11.5, weight: .semibold))
+                .font(Theme.font(.callout, weight: .semibold))
                 .foregroundStyle(active ? Theme.textPrimary : Theme.textSecondary)
                 .lineLimit(1)
                 .padding(.horizontal, natural ? 10 : 6)

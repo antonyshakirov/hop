@@ -52,7 +52,7 @@ struct CoolingView: View {
     }
     private func action(_ key: L10nKey, id: String, _ perform: @escaping () -> Void) -> some View {
         Group {
-            if Snapshot.active { Text(t(key)).font(Theme.mono(11)) }
+            if Snapshot.active { Text(t(key)).font(Theme.font(.callout)) }
             else { CoolingActionButton(title: t(key), id: id, lang: lang, action: perform).frame(height: 22) }
         }
         .fixedSize(horizontal: true, vertical: false)
@@ -65,21 +65,21 @@ struct CoolingView: View {
                 Text(t(.coolingTitle)).font(Theme.mono(16))
                 Spacer()
                 if let temperature = controller.snapshot.temperature {
-                    Text(String(format: "cpu %.0f °C", temperature)).font(Theme.mono(12))
+                    Text(String(format: "cpu %.0f °C", temperature)).font(Theme.font(.body))
                 }
             }
             if allowsFanControls, !offersFanControls {
                 if controller.hasReadings || controller.fanAvailability == .fanless {
                     Text(t(controller.fanAvailability == .fanless ? .coolingFanless
                            : controller.fanAvailability == .unsupported ? .hardwareUnsupported : .coolingReadFailed))
-                        .font(Theme.mono(11)).foregroundStyle(Theme.textSecondary)
+                        .font(Theme.font(.callout)).foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 } else { ProgressView().controlSize(.small) }
             }
             if allowsFanControls {
                 ForEach(controller.snapshot.fans) { fan in fanRow(fan) }
                 if !controller.snapshot.fans.isEmpty {
-                    Text(t(.coolingRPMHint)).font(Theme.mono(10)).foregroundStyle(Theme.textTertiary)
+                    Text(t(.coolingRPMHint)).font(Theme.font(.caption)).foregroundStyle(Theme.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -89,23 +89,23 @@ struct CoolingView: View {
                 }
                 if let pending = controller.pendingFanPolicy {
                     Text("\(t(.coolingApplying)) \(title(pending.mode))")
-                        .font(Theme.mono(10)).foregroundStyle(Theme.textSecondary)
+                        .font(Theme.font(.caption)).foregroundStyle(Theme.textSecondary)
                 }
                 if draft.mode == .automatic {
-                    Text(t(.coolingAutomaticHint)).font(Theme.mono(10)).foregroundStyle(Theme.textSecondary)
+                    Text(t(.coolingAutomaticHint)).font(Theme.font(.caption)).foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if draft.mode == .curve { curveFields }
             }
             if let reason = visibleReason {
-                Text(t(CoolingCopy.key(reason))).font(Theme.mono(11))
+                Text(t(CoolingCopy.key(reason))).font(Theme.font(.callout))
                     .foregroundStyle(controller.snapshot.restorationPending ? Theme.accentOrange : Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !controller.serviceEnabled, controller.fanAvailability != .fanless || !allowsFanControls {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(t(controller.approvalRequired ? .hardwareApprovalHint : .hardwareInstallHint))
-                        .font(Theme.mono(10)).foregroundStyle(Theme.textSecondary)
+                        .font(Theme.font(.caption)).foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if controller.approvalRequired {
                         action(.hardwareApprove, id: "hop.cooling.service.approve") { controller.settings() }
@@ -118,7 +118,7 @@ struct CoolingView: View {
             if controller.needsFanServiceUpdate {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(t(controller.blocksUpdates ? .hardwareUpdateWaiting : .hardwareUpdateNeeded))
-                        .font(Theme.mono(10)).foregroundStyle(Theme.textSecondary)
+                        .font(Theme.font(.caption)).foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     action(.hardwareUpdateService, id: "hop.cooling.service.update") {
                         Task { await controller.updateFanService() }
@@ -157,19 +157,19 @@ struct CoolingView: View {
                 Text("\(t(.coolingFan)) \(fan.id + 1)")
                 Spacer()
                 Text("\(t(.coolingCurrent)): \(rpm(fan.rpm))").monospacedDigit()
-            }.font(Theme.mono(12))
+            }.font(Theme.font(.body))
             HStack {
                 Text(verbatim: "\(t(.coolingRange)): \(Int(fan.minimum.rounded()))–\(rpm(fan.maximum))")
                 Spacer()
                 if fan.manual && !controller.snapshot.active { Text(t(.coolingExternal)) }
-            }.font(Theme.mono(10)).foregroundStyle(Theme.textSecondary)
+            }.font(Theme.font(.caption)).foregroundStyle(Theme.textSecondary)
             if offersFanControls && draft.mode == .fixed {
                 let target = draft.targets[fan.id] ?? max(fan.minimum, min(fan.maximum, fan.rpm))
                 HStack {
                     Text(t(.coolingTarget))
                     Spacer()
                     Text(rpm(target)).monospacedDigit()
-                }.font(Theme.mono(11))
+                }.font(Theme.font(.callout))
                 if Snapshot.active {
                     MiniSlider(value: .constant(Int(target.rounded())),
                         range: Int(fan.minimum)...max(Int(fan.minimum) + 1, Int(fan.maximum.rounded(.up))),
@@ -196,7 +196,7 @@ struct CoolingView: View {
                     if selected, let check = CoolingActionButton.check {
                         Image(nsImage: check).renderingMode(.template).frame(width: 12, height: 12)
                     }
-                    Text(title(mode)).font(Theme.mono(11))
+                    Text(title(mode)).font(Theme.font(.callout))
                 }.frame(maxWidth: .infinity, minHeight: 22)
             } else {
                 CoolingActionButton(title: title(mode), id: "hop.cooling.mode." + mode.rawValue,
@@ -212,21 +212,21 @@ struct CoolingView: View {
 
     private var curveFields: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(t(.coolingCurveHint)).font(Theme.mono(10)).foregroundStyle(Theme.textSecondary)
+            Text(t(.coolingCurveHint)).font(Theme.font(.caption)).foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(alignment: .top, spacing: 16) {
                 curveField(.coolingFrom, value: $draft.cool)
                 curveField(.coolingFullAt, value: $draft.hot)
             }
             if !curveValid {
-                Text(t(.coolingInvalidCurve)).font(Theme.mono(10)).foregroundStyle(Theme.accentOrange)
+                Text(t(.coolingInvalidCurve)).font(Theme.font(.caption)).foregroundStyle(Theme.accentOrange)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
     private func curveField(_ label: L10nKey, value: Binding<Double>) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(t(label)).font(Theme.mono(10)).foregroundStyle(Theme.textSecondary)
+            Text(t(label)).font(Theme.font(.caption)).foregroundStyle(Theme.textSecondary)
             HStack {
                 if Snapshot.active {
                     Text(value.wrappedValue.formatted(.number.precision(.fractionLength(0))))
@@ -239,7 +239,7 @@ struct CoolingView: View {
                     .textFieldStyle(.roundedBorder).frame(width: 75)
                 }
                 Text("°C")
-            }.font(Theme.mono(12))
+            }.font(Theme.font(.body))
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 }

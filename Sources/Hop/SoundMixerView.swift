@@ -46,7 +46,7 @@ struct SoundMixerHeader: View {
                 }
                 Text(title(state))
             }
-            .font(Theme.mono(11, weight: .semibold)).foregroundStyle(Theme.textPrimary).lineLimit(1)
+            .font(Theme.font(.callout, weight: .semibold)).foregroundStyle(Theme.textPrimary).lineLimit(1)
             .accessibilityElement(children: .ignore).accessibilityLabel(title(state))
             Spacer(minLength: 8)
             SettingChip(active: active, enabled: enabled, action: action) {
@@ -54,7 +54,7 @@ struct SoundMixerHeader: View {
                     Label(L10n.t(.soundMixerStart, lang), systemImage: "power").hidden()
                     Label(L10n.t(.soundMixerStop, lang), systemImage: "power").hidden()
                     Label(L10n.t(actionKey, lang), systemImage: "power")
-                }.font(Theme.mono(10))
+                }.font(Theme.font(.caption))
             }.fixedSize().help(L10n.t(actionKey, lang))
         }
     }
@@ -66,7 +66,7 @@ struct SoundMixerChannels: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if !mixer.available {
-                Text(L10n.t(.soundMixerRequirement, lang)).font(Theme.mono(10)).foregroundStyle(Theme.textTertiary)
+                Text(L10n.t(.soundMixerRequirement, lang)).font(Theme.font(.caption)).foregroundStyle(Theme.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 SoundMixerHeader(running: mixer.running, starting: mixer.starting, active: mixer.running || mixer.starting,
@@ -75,11 +75,11 @@ struct SoundMixerChannels: View {
                     .allowsHitTesting(!Snapshot.active)
                 HStack(spacing: 8) {
                     SettingChip(active: false, action: chooseApplication) {
-                        Label(L10n.t(.soundAddApplication, lang), systemImage: "plus").font(Theme.mono(10))
+                        Label(L10n.t(.soundAddApplication, lang), systemImage: "plus").font(Theme.font(.caption))
                     }
                     SettingChip(active: false, enabled: mixer.hasCustomApplicationAudio,
                                 action: mixer.resetApplicationAudio) {
-                        Label(L10n.t(.soundResetApplications, lang), systemImage: "arrow.counterclockwise").font(Theme.mono(10))
+                        Label(L10n.t(.soundResetApplications, lang), systemImage: "arrow.counterclockwise").font(Theme.font(.caption))
                     }
                 }.disabled(!mixer.running).allowsHitTesting(!Snapshot.active)
                 if !mixer.apps.isEmpty {
@@ -87,12 +87,12 @@ struct SoundMixerChannels: View {
                         SoundMixerChannelRow(channel: channel, mixer: mixer, lang: lang)
                     }
                 } else {
-                    Text(L10n.t(.soundMixerEmpty, lang)).font(Theme.mono(10)).foregroundStyle(Theme.textTertiary)
+                    Text(L10n.t(.soundMixerEmpty, lang)).font(Theme.font(.caption)).foregroundStyle(Theme.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let failure = mixer.failure {
                     Text(L10n.t(failure == .permission ? .soundMixerPermission : .soundFailed, lang))
-                        .font(Theme.mono(10)).foregroundStyle(Theme.textSecondary).fixedSize(horizontal: false, vertical: true)
+                        .font(Theme.font(.caption)).foregroundStyle(Theme.textSecondary).fixedSize(horizontal: false, vertical: true)
                     Button(L10n.t(.soundMixerStart, lang)) { mixer.start() }.buttonStyle(SoundTextActionStyle())
                 }
             }

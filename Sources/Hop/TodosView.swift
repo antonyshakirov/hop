@@ -170,7 +170,7 @@ struct TodosView: View {
     /// tracker lists are distinguishable at a glance when stacked on one space.
     private var subheader: some View {
         Text(t(.todosLabel))
-            .font(Theme.mono(10, weight: .semibold))
+            .font(Theme.font(.caption, weight: .semibold))
             .foregroundStyle(Theme.textTertiary)
     }
 
@@ -231,7 +231,7 @@ struct TodosView: View {
             .help(t(.todoDoneLabel))
             .hoverDim()
             Text(Substitutions.isolate(item.text))
-                .font(Theme.mono(12))
+                .font(Theme.font(.body))
                 .foregroundStyle(item.done ? Theme.textTertiary : Theme.listText)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -350,7 +350,7 @@ struct TodosView: View {
             Button { beginAdd() } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "plus").font(.system(size: 10, weight: .semibold))
-                    Text(t(.todosNew)).font(Theme.mono(11))
+                    Text(t(.todosNew)).font(Theme.font(.callout))
                     Spacer(minLength: 0)
                 }
                 .foregroundStyle(Theme.textTertiary)

@@ -9,7 +9,7 @@ struct PluginLibraryLinks: View {
             HStack(spacing: 16) { links }
             VStack(alignment: .leading, spacing: 8) { links }
         }
-        .font(Theme.mono(11))
+        .font(Theme.font(.callout))
         .tint(Theme.accentBlue)
     }
 

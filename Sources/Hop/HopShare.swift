@@ -60,12 +60,12 @@ struct ShareHopCard: View {
                         .font(.system(size: 11))
                         .foregroundStyle(Theme.textSecondary)
                     Text(L10n.t(.shareTitle, lang))
-                        .font(Theme.mono(13, weight: .semibold))
+                        .font(Theme.font(.title, weight: .semibold))
                         .tracking(-0.5)
                         .foregroundStyle(Theme.textPrimary)
                 }
                 Text(L10n.t(.shareBody, lang))
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -100,7 +100,7 @@ struct ShareHopCard: View {
                 Image(systemName: symbol)
                     .font(.system(size: 10))
                 Text(label)
-                    .font(Theme.mono(10))
+                    .font(Theme.font(.caption))
                     .fixedSize()
             }
             .foregroundStyle(Theme.textPrimary)

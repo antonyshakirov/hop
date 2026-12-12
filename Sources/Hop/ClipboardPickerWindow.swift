@@ -156,19 +156,19 @@ struct ClipboardPickerView: View {
                 Image(systemName: "magnifyingglass").foregroundStyle(Theme.textTertiary)
                 if preview {
                     Text(model.query.isEmpty ? L10n.t(.searchLabel, lang) : model.query)
-                        .font(Theme.mono(12)).foregroundStyle(Theme.textSecondary)
+                        .font(Theme.font(.body)).foregroundStyle(Theme.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
                     SteadyField(text: $model.query, placeholder: L10n.t(.searchLabel, lang),
                         size: 12, focus: $searchFocused)
                 }
-                Text("esc").font(Theme.mono(10)).foregroundStyle(Theme.textTertiary)
+                Text("esc").font(Theme.font(.caption)).foregroundStyle(Theme.textTertiary)
             }
             .padding(10)
             .background(Theme.fieldBg, in: RoundedRectangle(cornerRadius: 8))
             if model.results.isEmpty {
                 Text(L10n.t(model.items.isEmpty ? .clipboardEmpty : .clipboardNoResults, lang))
-                    .font(Theme.mono(11)).foregroundStyle(Theme.textSecondary)
+                    .font(Theme.font(.callout)).foregroundStyle(Theme.textSecondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if preview {
                 VStack(spacing: 3) {
@@ -211,10 +211,10 @@ struct ClipboardPickerView: View {
                     Image(systemName: item.filePaths == nil ? "text.alignleft" : "doc")
                         .foregroundStyle(Theme.textTertiary).frame(width: 24)
                 }
-                Text(ClipboardRules.previewLine(item.text)).font(Theme.mono(11))
+                Text(ClipboardRules.previewLine(item.text)).font(Theme.font(.callout))
                     .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                 if index < 9 {
-                    Text("⌘ \(index + 1)").font(Theme.mono(10)).foregroundStyle(Theme.textSecondary)
+                    Text("⌘ \(index + 1)").font(Theme.font(.caption)).foregroundStyle(Theme.textSecondary)
                 }
             }
             .foregroundStyle(Theme.textPrimary).padding(.horizontal, 10).frame(height: 39)

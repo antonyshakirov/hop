@@ -39,7 +39,7 @@ struct MenuBarSettingsView: View {
         VStack(alignment: .leading, spacing: 14) {
             SettingsCard {
                 HStack {
-                    Text(t(.menuBarIconOnly)).font(Theme.mono(12))
+                    Text(t(.menuBarIconOnly)).font(Theme.font(.body))
                     Spacer()
                     Theme.MiniSwitch(isOn: $iconOnly)
                 }
@@ -50,15 +50,12 @@ struct MenuBarSettingsView: View {
                 }
                 .disabled(iconOnly)
                 HStack {
-                    Text(t(.barDetailed)).font(Theme.mono(12))
+                    Text(t(.barDetailed)).font(Theme.font(.body))
                     Spacer()
                     Theme.MiniSwitch(isOn: Binding(get: { settings.detailed }, set: { value in update { $0.detailed = value } }))
                 }
                 .disabled(iconOnly)
-                Text(t(.barHint))
-                    .font(Theme.mono(10))
-                    .foregroundStyle(Theme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                SettingsNote(text: t(.barHint))
                 preview
             }
             SettingsCard(spacing: 8) {
@@ -74,11 +71,11 @@ struct MenuBarSettingsView: View {
                                     .foregroundStyle(selection(metric).wrappedValue ? Theme.accentGreen : Theme.textSecondary)
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(MenuBarReading.title(metric, lang: lang))
-                                        .font(Theme.mono(12))
+                                        .font(Theme.font(.body))
                                         .fixedSize(horizontal: false, vertical: true)
                                     if metric == .outputMix || metric == .inputMix {
                                         Text(MenuBarReading.mixerLegend(lang: lang))
-                                            .font(Theme.mono(9))
+                                            .font(Theme.font(.micro))
                                             .foregroundStyle(Theme.textSecondary)
                                             .fixedSize(horizontal: false, vertical: true)
                                     }
@@ -90,7 +87,7 @@ struct MenuBarSettingsView: View {
                         .accessibilityIdentifier("menubar.reading.\(metric.rawValue)")
                         Spacer(minLength: 4)
                         Text(reading.value)
-                            .font(Theme.mono(11))
+                            .font(Theme.font(.callout))
                             .foregroundStyle(Theme.textSecondary)
                             .lineLimit(1)
                             .fixedSize()
@@ -131,7 +128,7 @@ struct MenuBarSettingsView: View {
     private func layoutButton(_ layout: MenuBarReadings.Layout, title: String) -> some View {
         Button { update { $0.layout = layout } } label: {
             Text(title)
-                .font(Theme.mono(12))
+                .font(Theme.font(.body))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
                 .background(settings.layout == layout ? Theme.chipBg : Theme.rowBg)
@@ -153,7 +150,7 @@ struct MenuBarSettingsView: View {
         let text = iconOnly ? "" : (MenuBarReading.shouldRotate(readings, settings: settings) ? readings.first ?? "" : readings.joined(separator: "  "))
         return HStack(spacing: 8) {
             Image(nsImage: MenuBarIcon.plainDialTemplate)
-            Text(text).font(Theme.mono(12))
+            Text(text).font(Theme.font(.body))
                 .lineLimit(1)
                 .truncationMode(.tail)
             Spacer(minLength: 0)

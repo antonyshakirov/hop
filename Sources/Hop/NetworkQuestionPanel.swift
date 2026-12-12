@@ -70,12 +70,12 @@ struct NetworkQuestionCard: View {
                     .frame(width: 28, height: 28)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(NetworkProgramLook.name(question.app, question.path))
-                        .font(Theme.mono(12, weight: .semibold))
+                        .font(Theme.font(.body, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
                     Text(question.host.map { "→ \($0) · \(question.address):\(question.port)" }
                          ?? "→ \(question.address):\(question.port)")
-                        .font(Theme.mono(11))
+                        .font(Theme.font(.callout))
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -87,7 +87,7 @@ struct NetworkQuestionCard: View {
                         .font(.system(size: 12))
                         .foregroundStyle(wholeProgram ? Theme.textPrimary : Theme.textTertiary)
                     Text(t(.networkAskWholeProgram))
-                        .font(Theme.mono(10.5))
+                        .font(Theme.font(.caption))
                         .foregroundStyle(Theme.textSecondary)
                 }
                 .contentShape(Rectangle())
@@ -96,7 +96,7 @@ struct NetworkQuestionCard: View {
             HStack(spacing: 8) {
                 if network.questions.count > 1 {
                     Text(t(.networkAskMore).replacingOccurrences(of: "%d", with: "\(network.questions.count - 1)"))
-                        .font(Theme.mono(10))
+                        .font(Theme.font(.caption))
                         .foregroundStyle(Theme.textTertiary)
                 }
                 Spacer(minLength: 8)
@@ -123,7 +123,7 @@ struct NetworkQuestionCard: View {
     private func choice(_ title: String, tint: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(Theme.mono(11, weight: .semibold))
+                .font(Theme.font(.callout, weight: .semibold))
                 .foregroundStyle(tint)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)

@@ -88,10 +88,10 @@ struct OnboardingHotkeysStep: View {
                 .padding(.top, 1)
             VStack(alignment: .leading, spacing: 8) {
                 Text(title)
-                    .font(Theme.mono(13, weight: .bold))
+                    .font(Theme.font(.title, weight: .bold))
                     .foregroundStyle(Theme.textPrimary)
                 Text(body)
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(Theme.textSecondary)
                     .lineSpacing(1)
                     .fixedSize(horizontal: false, vertical: true)
@@ -108,7 +108,7 @@ struct OnboardingHotkeysStep: View {
             ForEach(rows, id: \.action.storageKey) { row in
                 HStack(spacing: 10) {
                     Text(row.label)
-                        .font(Theme.mono(12))
+                        .font(Theme.font(.body))
                         .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
@@ -141,14 +141,14 @@ struct OnboardingHotkeysStep: View {
     private var screenNote: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(t(.onbHotkeysScreenTitle))
-                .font(Theme.mono(13, weight: .bold))
+                .font(Theme.font(.title, weight: .bold))
                 .foregroundStyle(Theme.textPrimary)
             Text(L10n.fill(.onbHotkeysScreenBody, lang, [
                 names([ModuleCatalog.prompterPlayAction, ModuleCatalog.prompterFasterAction,
                        ModuleCatalog.prompterSlowerAction]),
                 names([ModuleCatalog.annotatePassAction]),
             ]))
-            .font(Theme.mono(11))
+            .font(Theme.font(.callout))
             .foregroundStyle(Theme.textSecondary)
             .lineSpacing(1)
             .fixedSize(horizontal: false, vertical: true)
@@ -171,7 +171,7 @@ struct OnboardingHotkeysStep: View {
 
     private func chip(_ action: ModuleAction) -> some View {
         Text(shown(action)?.display ?? "—")
-            .font(Theme.mono(11, weight: .semibold))
+            .font(Theme.font(.callout, weight: .semibold))
             .foregroundStyle(Theme.textPrimary)
             .lineLimit(1)
             .frame(width: Self.chipWidth)

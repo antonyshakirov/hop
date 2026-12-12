@@ -515,6 +515,15 @@ switch because they are claimed only while open. `OnboardStep.sequenceVersion` i
 4: stored progress of version 3 moves past the new screen
 (`OnboardingSoundTests`).
 
+**The wizard is replayable from settings** (2026-12-06). General settings
+carry a replay button that zeroes the step counter and opens the wizard from
+its first screen (the first-run wizard described above, unchanged). Nothing
+else is reset: the wizard's switches write through the live arrangement, so a replay reviews and re-tunes what is there rather
+than wiping it — which is also what makes it the manual-QA harness for any
+onboarding change. The permissions flow needs no replay button because it
+already lives in settings permanently; the what's-new card needs none because
+it shows itself on every update.
+
 **The layout screen** (Anton, 2026-09-16). Right after the modules are chosen,
 one screen shows the panel's tabs as columns and lets them be arranged at once:
 a module dragged onto another tab, a column dragged to move the tab itself. It is the table of settings → modules and
@@ -1010,6 +1019,13 @@ agent can drive the module (`ModuleCatalogMeta.agentControllable`). Every
 input arrives as a closure, so the component owns no state policy and
 neither host's shape leaks into the other. The adaptive permissions rule
 is the union over enabled modules only — what is off never asks.
+
+**The shortcut control always names its keys** (2026-12-06): a claimed
+combination is a solid key cap, an unclaimed one is the SAME combination as
+dimmed text — the combo the module would claim, visible before any click. The
+earlier glyph hid the keys behind a click per row, which made comparing twenty
+modules' shortcuts impossible; a module with no factory default draws nothing,
+because there is nothing to offer.
 
 **A module that leaves every space keeps its memory** (`lastPlacement` in the
 stored arrangement): the space and the index it last sat at are captured as it
@@ -6198,6 +6214,15 @@ The shape below is what an entry looks like when one is earned.
 
 ## Agent bridge (files and hop:// links)
 
+**The automation settings page** (2026-12-06). The bridge, hopctl and the MCP
+server shipped without a surface anywhere in the app — undiscoverable unless
+one read the repository — so settings carry an automation page: what each
+piece is, where the bridge files live (with a reveal button), hopctl's path
+inside the bundle, the PATH-linking command, and the exact MCP config block,
+each copyable in one click. hopctl ships inside the app bundle at
+Contents/MacOS/hopctl, signed with the app it drives: a CLI that has to be
+built from source is a CLI nobody uses.
+
 Hop can be READ and DRIVEN from outside — by the user's own AI agent, a script,
 or a Shortcut — through two plain JSON files in the app's Application Support
 folder, plus a URL scheme. Files rather than a socket or a CLI because that is
@@ -6714,14 +6739,42 @@ converter (Anton, 2026-07-28).
   the middle of space one has its page in the middle of the list, and a new one
   slots in where it belongs rather than at the end (Anton, 2026-09-06). A module
   the arrangement does not mention keeps its registry position at the tail.
+- **A setting's explanation is its own block, and it stops short of the
+  control.** `SettingsSwitchRow` (SettingsWindowView.swift) is the house shape
+  for a switch that needs a sentence: the title and the switch share the first
+  line, the note sits under the title with `SettingsNoteLayout.noteGap` (6pt)
+  above it, and the note's column ends `SettingsNoteLayout.controlReserve`
+  (42pt) before the row's trailing edge, so the text never runs underneath the
+  switch. The note is `SettingsNote` — mono 10 in the tertiary ink, one step
+  under the 12pt title. A note drawn at 8 or 9pt, or run the full width of the
+  row,   is the cramped block this replaces (2026-12-06). Test:
+  `SettingsNoteLayoutTests`.
+- **The window searches itself.** The sidebar carries a search field
+  (`settings.search`) above the pages; what it holds filters the pages
+  themselves, and a group whose pages are all filtered away does not appear,
+  since its caption would label nothing. A query matches a page's title and
+  the words the page answers to (its subtitle, and what it holds), compared
+  without regard to case or diacritics — the window is translated
+  and a search that demands exact accents is a search that fails.
+  An empty query keeps every page; a query that matches nothing shows
+  `settingsSearchEmpty` in place of the list. Matching lives in
+  `SettingsSearchIndex` (Sources/Hop/SettingsSearchIndex.swift). Test:
+  `SettingsSearchIndexTests`.
 
 ## Localization
 
-- One table per language (`enTable` … `srTable`), each with its type written
-  out, looked up through `table(_:)` (audit, 2026-10-01). As one nested literal
-  the file took close to four minutes to type-check and grew with every key;
-  split, it takes about a quarter of that, and a launch builds the current
-  language and English rather than all of them.
+- Strings live in one JSON file per language, `Sources/Hop/locales/<lang>.json`
+  (key → text, keys are the `L10nKey` raw values), loaded the first time a
+  language is asked for and cached; `table(_:)` merges the entries that code
+  computes (`L10nOverlays.swift`: hanging-word gluing, the news patchers, the
+  plugin and prompter copy) over the file. A key missing from a language falls
+  back to English, an unknown key in a file is ignored rather than fatal.
+  A dev build and `swift test` read the files beside the sources; an
+  installed app reads them from its bundle (`scripts/build-app.sh` copies the
+  folder into the resources). Every string is translated by hand, in the file
+  of its language, in the same change that adds the key.
+  Earlier the tables were compiled Swift literals; as one nested literal the
+  file took close to four minutes to type-check (audit, 2026-10-01).
 
 - Languages: en ru de es pt fr it zh ja nl ko th vi hi id tr pl sr ar he fa ur —
   in the order `AppLanguage` declares, which is the order the app offers them
@@ -8098,6 +8151,8 @@ Hop" marks on screenshots, recognised text or converted files (Anton,
 
 ## The handbook page (settings window)
 
+The handbook is searchable (2026-12-06): a field at the top filters whole sections — general, one per module, apps — by title and body, case- and diacritic-insensitively, with a count-driven empty state. Sections rather than lines, because a section either answers the query whole or steps out of the way.
+
 - Sixth in the sidebar, between updates and about: `docGeneral` (what Hop is,
   the panel, the spaces, the menu bar) followed by every module's own text in
   catalog order, each under its name, then the grids of apps, then the link to
@@ -8921,3 +8976,13 @@ Reusing the reminder path was rejected — the timer is not a list operation.
 The streak heatmap renders twelve weeks of tracker activity as a weekday grid, colored by intensity quartiles of minutes logged, with two labeled lines beside it: current streak and longest streak, in days (a bare pair of numbers read as nothing, Anton, 2026-12-12).
 Sessions crossing midnight contribute to each day they touched, open intervals count to now.
 It lives in the tracker's settings section rather than the row list: it is an ambient stats surface, the list's lean silhouette is a feature of its own, and it appears only when history exists.
+
+## Type scale, doc markup, shared search and the command palette
+
+Text sizes are a decision, not a literal: `Theme.font(_ role:)` names the band — `.micro` (9, the floor for badges and fine print), `.caption` (10), `.callout` (11), `.body` (12), `.title` (13), `.display` (15) — and the weight still names the emphasis. `Theme.mono(_:)` remains for one-off display numerals (timers, big readouts); every textual call site picks a role. Long-form prose takes `Theme.prop(_:)`, the proportional system face with monospaced digits — mono is for data, and prose set in a fixed-width face reads measurably slower.
+
+`DocView` speaks two inline tokens on top of `{sym:}` icons: `**bold**` emphasizes a phrase and `` `code` `` sets a literal in the mono face. An unclosed marker shows as typed rather than eating the rest of the paragraph.
+
+Every search surface shares `SearchMatcher` (HopCore): a query is a bag of whitespace-separated tokens and every token must appear, case- and diacritic-insensitive, with title hits outranking body hits and a whole-query title hit outranking everything. The settings sidebar, the handbook filter, the clipboard list and picker, and the palette all rank through it — "shortcut panel" finds the same page wherever it is typed.
+
+The command palette (⌘K while any Hop window is key — local, never global, so it steals the chord from no other app) is the jump-to-anything surface: app actions first, then every settings page in the sidebar's own order, then handbook sections whose keywords are the section text itself. `--palette` and `--palette-query <text>` render it for review. Choosing a settings or handbook row opens the settings window on that page; choosing replay walks through setup again.

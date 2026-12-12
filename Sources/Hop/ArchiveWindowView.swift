@@ -52,7 +52,7 @@ struct ArchiveWindowView: View {
                     if model.archive.plannedKind == .pack {
                         HStack(spacing: 6) {
                             Text(t(.convFormatLabel))
-                                .font(Theme.mono(10))
+                                .font(Theme.font(.caption))
                                 .foregroundStyle(Theme.textSecondary)
                             Spacer(minLength: 8)
                             ForEach(PackFormat.allCases) { option in
@@ -118,7 +118,7 @@ struct ArchiveWindowView: View {
                         .foregroundStyle(Theme.textTertiary)
                         .frame(width: 16)
                     Text(Substitutions.isolate(url.lastPathComponent))
-                        .font(Theme.mono(10.5))
+                        .font(Theme.font(.caption))
                         .foregroundStyle(Theme.listText)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -148,7 +148,7 @@ struct ArchiveWindowView: View {
     private var destinationRow: some View {
         HStack(spacing: 6) {
             Text(t(.convDestLabel))
-                .font(Theme.mono(10))
+                .font(Theme.font(.caption))
                 .foregroundStyle(Theme.textSecondary)
             Spacer(minLength: 8)
             SettingChip(t(.archiveDestDesktop), active: destination == .desktop) {
@@ -164,7 +164,7 @@ struct ArchiveWindowView: View {
                      ? Substitutions.isolate(URL(fileURLWithPath: customPath).lastPathComponent,
                                              or: "…")
                      : "…")
-                    .font(Theme.mono(10))
+                    .font(Theme.font(.caption))
                     .foregroundStyle(destination == .custom ? Theme.textPrimary : Theme.textTertiary)
                     .lineLimit(1)
                     .padding(.horizontal, 8)
@@ -199,7 +199,7 @@ struct ArchiveWindowView: View {
                 model.archive.start()
             } label: {
                 Text(t(model.archive.plannedKind == .extract ? .archiveRunExtract : .archiveRunPack))
-                    .font(Theme.mono(10, weight: .bold))
+                    .font(Theme.font(.caption, weight: .bold))
                     .foregroundStyle(Theme.playFg)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
@@ -224,21 +224,21 @@ struct ArchiveWindowView: View {
                     .font(.system(size: 22, weight: .light))
                     .foregroundStyle(targeted ? Theme.editing : Theme.textTertiary)
                 Text(t(.archiveDrop))
-                    .font(Theme.mono(11))
+                    .font(Theme.font(.callout))
                     .foregroundStyle(targeted ? Theme.editing : Theme.textSecondary)
                     .multilineTextAlignment(.center)
                 Text(t(.archiveDropHint))
-                    .font(Theme.mono(9.5))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
                     .multilineTextAlignment(.center)
                 Text(t(.archivePasteHint))
-                    .font(Theme.mono(9))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
                     .multilineTextAlignment(.center)
                     .padding(.top, 2)
                 // the formats live here, where there is room for all of them
                 Text(ArchiveView.formats)
-                    .font(Theme.mono(8.5))
+                    .font(Theme.font(.micro))
                     .foregroundStyle(Theme.textTertiary)
                     .multilineTextAlignment(.center)
                     .padding(.top, 6)
@@ -277,13 +277,13 @@ struct ArchiveJobRow: View {
                 .foregroundStyle(Theme.textTertiary)
                 .frame(width: 16)
             Text(Substitutions.isolate(job.name))
-                .font(Theme.mono(10.5))
+                .font(Theme.font(.caption))
                 .foregroundStyle(Theme.listText)
                 .lineLimit(1)
                 .truncationMode(.middle)
             Spacer(minLength: 8)
             Text(stateText)
-                .font(Theme.mono(9.5))
+                .font(Theme.font(.micro))
                 .foregroundStyle(stateColor)
                 .lineLimit(1)
             if case .done(let path) = job.state {
