@@ -32,6 +32,13 @@ final class PrompterControllerTests: XCTestCase {
                            holdKeys: { [unowned self] in heldKeys.append($0) })
     }
 
+    func testPanelShowButtonIsLowercaseInEveryLanguage() {
+        for language in AppLanguage.allCases {
+            let label = PrompterCopy.text(.show, language)
+            XCTAssertEqual(label, label.lowercased(), "\(language)")
+        }
+    }
+
     func testTextSizeStepsByTwoWithinItsRange() {
         let prompter = make()
         prompter.updateAppearance { $0.size = 46 }

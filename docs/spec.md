@@ -4798,7 +4798,8 @@ card" below). It is not in `hiddenOnFirstRun`.
   `PrompterPanelClickTests`).
 - The prompter's row in the Hop panel is named after the module, in the panel language,
   never after the open script: the sample script's title read
-  as the module's own name. Script titles live in the scripts list.
+  as the module's own name. Script titles live in the scripts list. Its "show"
+  button is lowercase like every other label inside the panel.
 - **Click through.** A button in the controls lets the mouse through the open
   panel to whatever is under it (`ignoresMouseEvents`); the text keeps running
   and the controls stop appearing. While the panel is open in full, the
