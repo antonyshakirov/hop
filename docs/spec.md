@@ -5072,7 +5072,9 @@ card" below). It is not in `hiddenOnFirstRun`.
   `.hop-unpack-<UUID>` form), preserving current-launch jobs so concurrent
   extracts cannot delete each other. Similar names, regular files and symlinks
   are never touched. Desktop and the configured custom destination are swept
-  at launch; arbitrary alongside/Finder destinations are swept when the next
+  at launch on a dedicated queue: listing Desktop can wait on the macOS
+  consent prompt, and that wait must not hold Swift's shared threads.
+  Arbitrary alongside/Finder destinations are swept when the next
   extraction reaches them. Success, tool failure, empty output, permission
   failure and thrown errors all clean their own staging directory before the
   job finishes.

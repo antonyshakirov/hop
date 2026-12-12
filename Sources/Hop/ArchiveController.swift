@@ -74,12 +74,20 @@ final class ArchiveController: ObservableObject {
         if !customPath.isEmpty {
             folders.append(URL(fileURLWithPath: customPath))
         }
-        Task.detached(priority: .utility) {
-            for folder in Set(folders) {
-                try? ArchiveStaging.removeOrphans(
-                    in: folder,
-                    preserving: sessionID)
+        Self.sweepOrphans(in: Set(folders), preserving: sessionID)
+    }
+
+    // WORKAROUND: listing Desktop can block in open() until macOS consent
+    // is answered; a plain queue keeps that wait off Swift's cooperative pool.
+    nonisolated static let sweepQueue = DispatchQueue(label: "hop.archive.sweep", qos: .utility)
+
+    nonisolated static func sweepOrphans(in folders: Set<URL>, preserving sessionID: UUID,
+                                         done: (@Sendable () -> Void)? = nil) {
+        sweepQueue.async {
+            for folder in folders {
+                try? ArchiveStaging.removeOrphans(in: folder, preserving: sessionID)
             }
+            done?()
         }
     }
 
