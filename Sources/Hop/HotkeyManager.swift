@@ -82,6 +82,10 @@ final class HotkeyManager: ObservableObject {
     /// The window-manager's zones, on by default (a missing key reads as ON).
     static let snapHotkeysKey = "windowsHotkeysOn"
 
+    /// One switch over every hotkey, on by default. Off, nothing is claimed and
+    /// the per-module choices stay as they were.
+    static let masterKey = "hotkeysMasterOn"
+
     /// Whether the drawing layer is on screen. Its mode key is registered only
     /// while it is: SPEC: docs/spec.md — "Which combination may be claimed".
     private var drawingLayerUp = false
@@ -97,12 +101,8 @@ final class HotkeyManager: ObservableObject {
 
     /// The combination an action answers to; nil while it has none.
     func combo(for action: ModuleAction) -> Combo? {
-        if let raw = UserDefaults.standard.string(forKey: action.storageKey) {
-            if raw.isEmpty { return nil }
-            if let combo = Combo(storage: raw) { return combo }
-        }
-        guard let fallback = action.defaultCombo else { return nil }
-        return Combo(fallback)
+        HotkeyActivation.combo(stored: UserDefaults.standard.string(forKey: action.storageKey), for: action)
+            .map(Combo.init)
     }
 
     @discardableResult
@@ -156,6 +156,7 @@ final class HotkeyManager: ObservableObject {
 
     private func registrableActions() -> Set<ModuleAction> {
         Set(HotkeyActivation.registrable(
+            masterOn: UserDefaults.standard.object(forKey: Self.masterKey) as? Bool ?? true,
             windowZones: UserDefaults.standard.object(forKey: Self.snapHotkeysKey) as? Bool ?? true,
             inactiveModules: ModuleActivation.inactiveModules(),
             drawingLayerUp: drawingLayerUp,

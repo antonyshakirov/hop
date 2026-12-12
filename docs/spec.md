@@ -7585,9 +7585,10 @@ its own database of known apps may do better on real software than it did here.
   combinations hang on them; the three window actions ship with no combination,
   because claiming global shortcuts on somebody's behalf is rude.
 - **Which combination may be claimed** — `HopCore.HotkeyActivation.registrable`:
-  every action of every module that is ON, plus the panel's own, which is never
-  withheld — it is how somebody who switched off everything gets back to the
-  settings. A module that is switched off claims nothing, and its combination is
+  every action of every module that is ON, plus the panel's own. The panel's key
+  can be switched off like any other (it stores an empty combination); the menu
+  bar icon is how somebody who did so gets back to the settings. A module that is
+  switched off claims nothing, and its combination is
   free for another module to take (Anton, 2026-09-05; this reverses the
   2026-09-02 rule under which a hidden module kept its key). The zones carry the
   extra `windowsHotkeysOn` question on top of their module's, silencing all
@@ -7599,6 +7600,12 @@ its own database of known apps may do better on real software than it did here.
   key and does nothing is worse than no shortcut. The hotkeys page lists only
   what a key can reach: a switched-off module's row is not drawn, and the whole
   zones group goes with the windows module.
+  **The master switch** (2026-12-12, `hotkeysMasterOn`, on by default): off,
+  `registrable(masterOn:)` returns nothing — not the panel, the zones, the
+  prompter's or the drawing layer's keys — and the saved per-module choices and
+  combinations are not touched, so switching it back on brings back exactly the
+  earlier set. It stands at the top of the hotkeys page in the settings, with
+  the rows below dimmed and inert while it is off.
   **An update keeps the user's combinations** (2026-12-12, `HotkeyDefaultSeed`):
   an install that started before this behaviour is frozen the combination every
   action effectively had, so a later change of a factory default never moves a

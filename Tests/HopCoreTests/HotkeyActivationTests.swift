@@ -70,4 +70,22 @@ final class HotkeyActivationTests: XCTestCase {
         XCTAssertFalse(moduleOff.contains { $0.isWindowZone })
         XCTAssertTrue(moduleOff.contains { $0.storageKey == "hotkey_timer" })
     }
+
+    func testTheMasterSwitchClaimsNothingAndLeavesTheChoicesAlone() {
+        XCTAssertTrue(HotkeyActivation.registrable(masterOn: false, drawingLayerUp: true, prompterExpanded: true).isEmpty)
+
+        let chosen = HotkeyActivation.registrable(inactiveModules: ["timer"])
+        XCTAssertFalse(chosen.contains { $0.storageKey == "hotkey_timer" })
+        XCTAssertEqual(HotkeyActivation.registrable(masterOn: true, inactiveModules: ["timer"]), chosen,
+                       "switching on again brings back exactly the earlier choice")
+    }
+
+    func testThePanelKeyCanBeSwitchedOff() {
+        let panel = ModuleCatalog.panelAction
+        XCTAssertEqual(HotkeyActivation.combo(stored: nil, for: panel), panel.defaultCombo)
+        XCTAssertNil(HotkeyActivation.combo(stored: "", for: panel))
+        let custom = ModuleCombo(keyCode: 5, modifiers: ModuleCombo.control)
+        XCTAssertEqual(HotkeyActivation.combo(stored: "\(custom.modifiers):\(custom.keyCode)", for: panel), custom)
+        XCTAssertEqual(HotkeyActivation.combo(stored: "garbage", for: panel), panel.defaultCombo)
+    }
 }

@@ -76,6 +76,7 @@ struct PanelView: View {
     @AppStorage(SettingsKey.monitorCoolingVisible) private var monitorCoolingVisible = true
     @AppStorage("monitorWindowMin") private var monitorWindowMin = 5
     @AppStorage(HotkeyManager.snapHotkeysKey) private var windowsHotkeysOn = true
+    @AppStorage(HotkeyManager.masterKey) private var hotkeysMasterOn = true
     @AppStorage(SettingsKey.menuBarRedAlert) private var menuBarRedAlert = false
     @AppStorage(SettingsKey.menuBarRedAlertBattery) private var menuBarRedAlertBattery = false
     @AppStorage(SettingsKey.menuBarIconOnly) private var menuBarIconOnly = false
@@ -5461,6 +5462,24 @@ struct PanelView: View {
     private var hotkeysSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             SettingsCard {
+                switchSetting(t(.hotkeysMasterLabel), isOn: $hotkeysMasterOn)
+            }
+            .onChange(of: hotkeysMasterOn) { _, _ in
+                HotkeyManager.shared.refreshModuleHotkeys()
+            }
+            Text(t(.hotkeysMasterBody))
+                .font(Theme.mono(10))
+                .foregroundStyle(Theme.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+            hotkeysRows
+                .opacity(hotkeysMasterOn ? 1 : 0.4)
+                .allowsHitTesting(hotkeysMasterOn)
+        }
+    }
+
+    private var hotkeysRows: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SettingsCard {
                 hotkeyRow(ModuleCatalog.panelAction, label: t(.hkPanel))
                 SettingsRule()
                 ForEach(hotkeyModules, id: \.self) { key in
@@ -5675,7 +5694,7 @@ struct PanelView: View {
 
     @ViewBuilder
     private func hotkeyDisable(_ action: ModuleAction) -> some View {
-        if action.storageKey == "hotkey_clipboard" {
+        if action.storageKey == "hotkey_clipboard" || action == ModuleCatalog.panelAction {
             HotkeyClearButton(label: t(.hkDisable), id: action.storageKey) {
                 if recordingHotkey == action {
                     if let monitor = hotkeyMonitor { NSEvent.removeMonitor(monitor); hotkeyMonitor = nil }
