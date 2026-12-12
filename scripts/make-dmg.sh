@@ -75,6 +75,7 @@ with DSStore.open(f"{mount}/.DS_Store", "r") as store:
 print("layout in image: positions + window + picture in .background (alias, no bookmark)")
 CHECK
 STATUS=$?
+codesign --verify --deep --strict "$MOUNT/$(basename "$APP")" || STATUS=1
 hdiutil detach "$MOUNT" >/dev/null 2>&1 || true
-[[ $STATUS == 0 ]] || { echo "⛔ layout was not written"; exit 1 }
+[[ $STATUS == 0 ]] || { echo "⛔ layout was not written or the app in the image is damaged"; exit 1 }
 echo "done: $OUT"
