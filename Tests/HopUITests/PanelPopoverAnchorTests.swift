@@ -116,8 +116,19 @@ final class PanelPopoverAnchorTests: XCTestCase {
                                width: 4, height: top)
             let bitmap = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: strip))
             view.cacheDisplay(in: strip, to: bitmap)
-            let pixel = try XCTUnwrap(bitmap.colorAt(x: bitmap.pixelsWide / 2, y: bitmap.pixelsHigh / 2)?
-                .usingColorSpace(.sRGB))
+            // Average the strip: a single pixel can land on a grain speck,
+            // and the grain tile is random on every launch.
+            var sum = (red: 0.0, green: 0.0, blue: 0.0, alpha: 0.0)
+            for x in 0..<bitmap.pixelsWide {
+                for y in 0..<bitmap.pixelsHigh {
+                    let color = try XCTUnwrap(bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB))
+                    sum = (sum.red + color.redComponent, sum.green + color.greenComponent,
+                           sum.blue + color.blueComponent, sum.alpha + color.alphaComponent)
+                }
+            }
+            let count = CGFloat(bitmap.pixelsWide * bitmap.pixelsHigh)
+            let pixel = NSColor(srgbRed: sum.red / count, green: sum.green / count,
+                                blue: sum.blue / count, alpha: sum.alpha / count)
             let background = try XCTUnwrap(NSColor(Theme.background).usingColorSpace(.sRGB))
             XCTAssertEqual(pixel.alphaComponent, 1, accuracy: 0.01, theme)
             let tolerance = theme == "light" ? 0.02 : 0.035
