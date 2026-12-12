@@ -5,7 +5,11 @@ import os.path
 app = defines.get("app", "dist/Hop.app")  # noqa: F821
 
 format = defines.get("format", "UDZO")  # noqa: F821
-size = "60M"
+# Sized from the bundle: a fixed size silently truncated the copy once Hop outgrew it.
+app_bytes = sum(os.path.getsize(os.path.join(root, name))
+                for root, _, names in os.walk(app) for name in names
+                if not os.path.islink(os.path.join(root, name)))
+size = f"{app_bytes * 13 // 10 // 1_000_000 + 20}M"
 files = [app]
 symlinks = {"Applications": "/Applications"}
 

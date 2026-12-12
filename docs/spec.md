@@ -7831,7 +7831,10 @@ its own database of known apps may do better on real software than it did here.
   against freshly built images. With a picture in place Finder also switches
   both icon labels to dark text whatever the system appearance is, so the
   backdrop carries light pads under "Hop" and "Applications". make-dmg.sh
-  asserts the whole layout after building.
+  asserts the whole layout after building and verifies the app's signature
+  inside the image. The image is sized from the bundle (1.3× plus 20 MB): a
+  fixed 60 MB let dmgbuild truncate the copy once Hop outgrew it, and Apple
+  rejected the DMG as an invalid signature.
 - After installing an update the app relaunches itself: a detached shell
   helper waits for the old process to exit and opens the new bundle
   (a plain `open` before terminate only activates the still-running old
