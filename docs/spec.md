@@ -8891,6 +8891,44 @@ confirms the effect instead of trusting the status word. `--dev` addresses the
 dev bundle's data directory, `--dir` an arbitrary one, `--no-wait` and
 `--timeout` shape the wait.
 
+**hopctl mcp (2026-12-13)**: `hopctl mcp` serves the same protocol to any MCP
+client (Claude Code, Codex, Gemini CLI, Cursor and the rest) over stdio:
+JSON-RPC 2.0, one JSON message per line, protocol output on stdout only and
+logs on stderr. The client owns the process; EOF on stdin ends it. `--dev`,
+`--dir` and `--timeout` work as for the other verbs.
+
+- Methods: `initialize` (echoes the client's `protocolVersion` when it is
+  2025-06-18, 2025-03-26 or 2024-11-05, otherwise answers 2025-06-18;
+  `serverInfo` is `hop` plus the app version; capabilities declare `tools`),
+  `notifications/initialized` and any other notification (no reply), `ping`,
+  `tools/list`, `tools/call`. Unknown method: -32601. Unparseable line:
+  -32700. Not a JSON-RPC request object: -32600. Unknown tool or arguments
+  that fail the tool's schema (wrong type, missing, extra key): -32602.
+- Tools, one per hopctl verb, each with a JSON Schema and a description the
+  agent reads to choose: `hop_state`, `hop_capabilities`, `hop_timer_start`
+  (minutes and/or seconds), `hop_timer_pause`, `hop_timer_reset`,
+  `hop_stopwatch_start`, `hop_stopwatch_stop`, `hop_todo_add` (text, note,
+  important), `hop_todo_complete`, `hop_todo_delete` (id),
+  `hop_tracker_start` (task), `hop_tracker_stop`, `hop_convert_image` (paths,
+  format, scale, quality, out), `hop_do` (any protocol verb plus its fields,
+  which is how audio and the prompter are reached) and `hop_validate` (the
+  dry run of `hop_do`). There is no keep-awake tool: protocol 2 has no such
+  verb, and the server never invents verbs.
+- A call goes through the same code as the CLI: `AgentRequestBuilder` builds
+  and parses the request, the file lands in the bridge folder, the server waits
+  for the app's result and re-reads `agent-state.json`. The reply is one text
+  content item holding the CLI's JSON answer; anything but `applied` or
+  `no_change` (a rejection, a validation failure, no answer in time) sets
+  `isError`, so the agent sees it as a failed tool call and not a protocol
+  fault.
+- Boundaries: the server reads and writes only the bridge folder and the
+  paths the agent itself passes to `hop_convert_image` (relative ones resolve
+  against the server's working directory). No secrets, no Keychain, no network
+  calls, no child processes. The app-side trust model is unchanged: the same
+  attestation, lifetime ceiling and parser decide what runs.
+- Logic (`MCPServer`, the tool table, `FileAgentBridge`) lives in HopCore with
+  tests; the executable only moves lines between stdio and it.
+
 
 ### Planned 2.4 mixer discovery: landing, onboarding and release card
 
