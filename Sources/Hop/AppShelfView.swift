@@ -264,8 +264,9 @@ struct AppShelfView: View {
                 .frame(width: iconSize, height: iconSize)
                 .overlay(alignment: .topLeading) { deleteBadge(item) }
             if showsLabels {
+                // Below the scale floor on purpose: at 9 pt "Preview" no longer fits under its icon.
                 Text(Substitutions.isolate(item.name))
-                    .font(Theme.font(.micro))
+                    .font(Theme.mono(8))
                     .foregroundStyle(Theme.textTertiary)
                     .lineLimit(1)
                     .truncationMode(.tail)
