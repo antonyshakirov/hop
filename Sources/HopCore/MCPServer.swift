@@ -4,13 +4,16 @@ import Foundation
 /// message per line. Pure apart from the injected bridge, so every reply is
 /// testable; the executable only moves lines between stdio and `handle`.
 public final class MCPServer {
-    public static let serverVersion = "2.6.1"
     public static let fallbackProtocolVersion = "2025-06-18"
     public static let supportedProtocolVersions = ["2025-06-18", "2025-03-26", "2024-11-05"]
 
     private let bridge: AgentBridgeClient
+    private let serverVersion: String
 
-    public init(bridge: AgentBridgeClient) { self.bridge = bridge }
+    public init(bridge: AgentBridgeClient, serverVersion: String = "dev") {
+        self.bridge = bridge
+        self.serverVersion = serverVersion
+    }
 
     /// Reply line for one input line, or nil when the message needs no reply
     /// (a notification).
@@ -38,7 +41,7 @@ public final class MCPServer {
             return Self.encode(Self.result(id: id, [
                 "protocolVersion": version,
                 "capabilities": ["tools": ["listChanged": false]],
-                "serverInfo": ["name": "hop", "version": Self.serverVersion],
+                "serverInfo": ["name": "hop", "version": serverVersion],
             ]))
         case "ping":
             return Self.encode(Self.result(id: id, [:]))

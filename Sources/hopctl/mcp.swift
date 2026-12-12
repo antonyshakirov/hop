@@ -5,7 +5,8 @@ import HopCore
 // stdout carries protocol lines and nothing else.
 
 func runMCPServer(bridge: FileAgentBridge) -> Never {
-    let server = MCPServer(bridge: bridge)
+    let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+    let server = MCPServer(bridge: bridge, serverVersion: version ?? "dev")
     FileHandle.standardError.write(Data("hop mcp: serving \(bridge.directory.path)\n".utf8))
     while let line = readLine(strippingNewline: true) {
         guard let reply = server.handle(line: line) else { continue }
