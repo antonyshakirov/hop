@@ -1154,8 +1154,11 @@ vertical `Theme.editing` insertion line marking the landing slot while dragging
 (read from the same `columnID(at:)` target the move commits to). Column-drag
 and chip-drag never fight: the header and the chips are separate grab zones.
 The page beside the 220pt sidebar is 720pt wide, so the space columns and the
-"+" tile read comfortably across one row; chips truncate with `lineLimit(1)` in
-every column. Under the table sits an airy tertiary caption
+"+" tile read comfortably across one row; a chip name that does not fit wraps
+to a second line at a word boundary instead of truncating, and a name whose
+longest word does not fit one line steps its font down (11 → 10 → 9 pt) rather
+than breaking that word, so every module stays readable in every column and
+language (Anton, 2026-12-12). Under the table sits an airy tertiary caption
 (`modulesTableHint`, ×10) stating what the power button does — the module keeps
 its place, stops running and leaves the panel — and that both columns (to reorder tabs) and the
 chips inside them (between/within columns) are draggable. Below the caption sit
@@ -8878,6 +8881,6 @@ The timer has no separate minute strip or slider: the time is set by dragging th
 The expiry banner carries a +5 min action: the notification posts in the timer category, the delegate routes the tap through a notification-center hop, and the model starts a fresh five-minute countdown — unless a countdown is already running or paused, because a banner tapped late must not wipe a timer the user restarted by hand. The button label is localized like the rest of the banner.
 Reusing the reminder path was rejected — the timer is not a list operation.
 
-The streak heatmap renders twelve weeks of tracker activity as a weekday grid, colored by intensity quartiles of minutes logged, with current and longest streak beside it.
+The streak heatmap renders twelve weeks of tracker activity as a weekday grid, colored by intensity quartiles of minutes logged, with two labeled lines beside it: current streak and longest streak, in days (a bare pair of numbers read as nothing, Anton, 2026-12-12).
 Sessions crossing midnight contribute to each day they touched, open intervals count to now.
 It lives in the tracker's settings section rather than the row list: it is an ambient stats surface, the list's lean silhouette is a feature of its own, and it appears only when history exists.

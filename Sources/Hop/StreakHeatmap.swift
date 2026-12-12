@@ -102,12 +102,24 @@ struct StreakHeatmap: View {
                 }
             }
             if current > 0 || longest > 0 {
-                Text("\(current) · \(longest)")
-                    .font(Theme.mono(10))
-                    .foregroundStyle(Theme.textTertiary)
-                    .monospacedDigit()
-                    .help(L10n.t(.streakHint, lang))
+                VStack(alignment: .leading, spacing: 4) {
+                    streakLine(.streakNow, current)
+                    streakLine(.streakBest, longest)
+                }
+                .help(L10n.t(.streakHint, lang))
             }
         }
+    }
+
+    private func streakLine(_ key: L10nKey, _ days: Int) -> some View {
+        HStack(spacing: 6) {
+            Text(L10n.t(key, lang))
+                .foregroundStyle(Theme.textTertiary)
+            Text("\(days)")
+                .foregroundStyle(Theme.textPrimary)
+                .monospacedDigit()
+        }
+        .font(Theme.mono(11))
+        .lineLimit(1)
     }
 }

@@ -2145,16 +2145,36 @@ struct PanelView: View {
         .background(chipAreaReader(columnID))
     }
 
+    /// SPEC: docs/spec.md — a chip name wraps at word boundaries. Each size is
+    /// tried only if its longest word fits a line, so a long German compound
+    /// shrinks a step instead of breaking mid-word.
+    private func chipTitle(_ title: String) -> some View {
+        let longestWord = title.components(separatedBy: " ").max(by: { $0.count < $1.count }) ?? title
+        return ViewThatFits(in: .horizontal) {
+            chipTitleCandidate(title, longestWord: longestWord, size: 11)
+            chipTitleCandidate(title, longestWord: longestWord, size: 10)
+            chipTitleCandidate(title, longestWord: longestWord, size: 9)
+        }
+    }
+
+    private func chipTitleCandidate(_ title: String, longestWord: String, size: CGFloat) -> some View {
+        ZStack(alignment: .leading) {
+            Text(longestWord).font(Theme.mono(size)).fixedSize().hidden()
+            Text(title)
+                .font(Theme.mono(size))
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
     private func moduleChip(_ key: String) -> some View {
         let dragging = dragChip == key
         let shelf = AppShelves.shelfID(fromModuleKey: key)
         let hidden = tabsModel.isHidden(key)
         return HStack(spacing: 4) {
-            Text(moduleTitle(key))
-                .font(Theme.mono(11))
+            chipTitle(moduleTitle(key))
                 .foregroundStyle(hidden ? Theme.textTertiary : Theme.textPrimary)
-                .lineLimit(1)
-                .truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
             // Grids of apps are the only modules that can cease to exist — every
             // other one can be hidden but never deleted — so they are the only

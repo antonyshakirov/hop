@@ -191,7 +191,7 @@ enum L10nKey: String, CaseIterable {
     case trackerHistory, trackerHistoryAdd, trackerAdjustment, trackerYesterday
     case trackerOverrunBanner, trackerOverrunDismiss
     case settingsTabLayout
-    case tabDeleteConfirm, modulesTableHint, catalogAgentNote, catalogTrayTitle, streakHint
+    case tabDeleteConfirm, modulesTableHint, catalogAgentNote, catalogTrayTitle, streakHint, streakNow, streakBest
     case todosLabel, todosNew
     case vpnLabel, vpnEmpty, vpnOpenApp
     case appsLabel, appsEmpty, appsEditingHint, appsDone, appsAddShelf
@@ -1901,6 +1901,8 @@ enum L10n {
             .catalogAgentNote: "an agent can drive this module through the CLI",
             .catalogTrayTitle: "more modules — tap one to add it back",
             .streakHint: "current streak · longest streak, in days",
+            .streakNow: "current streak",
+            .streakBest: "longest streak",
             .news20Lighter: "hop runs more efficiently and goes easier on the machine",
             .news20Adds: "the converter now takes html files and page addresses too, and the tracker can count the time of several tasks at once",
             .news20Ahead: "2.0 is a\u{00A0}big step, and there is more coming: two new modules are already in the works",
@@ -2842,6 +2844,8 @@ enum L10n {
             .catalogAgentNote: "агент может управлять этим модулем через CLI",
             .catalogTrayTitle: "ещё модули — нажмите, чтобы вернуть",
             .streakHint: "серия сейчас · самая длинная серия, в\u{00A0}днях",
+            .streakNow: "серия сейчас",
+            .streakBest: "самая длинная серия",
             .news20Lighter: "приложение стало работать эффективнее и\u{00A0}бережнее к\u{00A0}ресурсам",
             .news20Adds: "конвертер теперь обрабатывает ещё html-файлы и\u{00A0}адреса страниц, а\u{00A0}в\u{00A0}трекере можно считать время нескольких задач одновременно",
             .news20Ahead: "2.0 — большой шаг, и\u{00A0}дальше больше: два новых модуля уже в\u{00A0}работе",
@@ -3783,6 +3787,8 @@ enum L10n {
             .catalogAgentNote: "ein agent kann dieses modul über die CLI steuern",
             .catalogTrayTitle: "weitere module — tippe eines an, um es zurückzuholen",
             .streakHint: "aktuelle serie · längste serie, in tagen",
+            .streakNow: "aktuelle serie",
+            .streakBest: "längste serie",
             .news20Lighter: "hop arbeitet effizienter und geht schonender mit dem mac um",
             .news20Adds: "der konverter nimmt jetzt auch html-dateien und seitenadressen, und der tracker kann die zeit mehrerer aufgaben gleichzeitig zählen",
             .news20Ahead: "2.0 ist ein großer schritt, und es kommt mehr: zwei neue module sind schon in arbeit",
@@ -4724,6 +4730,8 @@ enum L10n {
             .catalogAgentNote: "un agente puede controlar este módulo desde la CLI",
             .catalogTrayTitle: "más módulos: toca uno para volver a\u{00A0}añadirlo",
             .streakHint: "racha actual · racha más larga, en días",
+            .streakNow: "racha actual",
+            .streakBest: "racha más larga",
             .news20Lighter: "hop funciona de forma más eficiente y\u{00A0}trata mejor los recursos del mac",
             .news20Adds: "el conversor ahora también acepta archivos html y\u{00A0}direcciones de páginas, y\u{00A0}el registro puede contar el tiempo de varias tareas a\u{00A0}la vez",
             .news20Ahead: "2.0 es un paso grande, y\u{00A0}viene más: dos módulos nuevos ya están en marcha",
@@ -5665,6 +5673,8 @@ enum L10n {
             .catalogAgentNote: "um agente pode controlar este módulo pela CLI",
             .catalogTrayTitle: "mais módulos: toque em um para trazê-lo de volta",
             .streakHint: "sequência atual · maior sequência, em dias",
+            .streakNow: "sequência atual",
+            .streakBest: "maior sequência",
             .news20Lighter: "o\u{00A0}hop funciona de forma mais eficiente e\u{00A0}poupa mais os recursos do mac",
             .news20Adds: "o\u{00A0}conversor passa a\u{00A0}aceitar também ficheiros html e\u{00A0}endereços de páginas, e\u{00A0}o\u{00A0}registo pode contar o\u{00A0}tempo de várias tarefas ao mesmo tempo",
             .news20Ahead: "2.0 é um passo grande, e\u{00A0}vem mais: dois módulos novos já estão a\u{00A0}caminho",
@@ -6606,6 +6616,8 @@ enum L10n {
             .catalogAgentNote: "un agent peut piloter ce module via la CLI",
             .catalogTrayTitle: "autres modules : touchez-en un pour le remettre",
             .streakHint: "série en cours · plus longue série, en jours",
+            .streakNow: "série en cours",
+            .streakBest: "plus longue série",
             .news20Lighter: "hop travaille plus efficacement et ménage davantage la machine",
             .news20Adds: "le convertisseur prend maintenant aussi les fichiers html et les adresses de pages, et le suivi peut compter le temps de plusieurs tâches à\u{00A0}la fois",
             .news20Ahead: "2.0 est un grand pas, et la suite arrive : deux nouveaux modules sont déjà en chantier",
@@ -7547,6 +7559,8 @@ enum L10n {
             .catalogAgentNote: "un agente può controllare questo modulo tramite la CLI",
             .catalogTrayTitle: "altri moduli: toccane uno per riaggiungerlo",
             .streakHint: "serie attuale · serie più lunga, in giorni",
+            .streakNow: "serie attuale",
+            .streakBest: "serie più lunga",
             .news20Lighter: "hop lavora in modo più efficiente e\u{00A0}tratta meglio le risorse del mac",
             .news20Adds: "il convertitore ora prende anche file html e\u{00A0}indirizzi di pagine, e\u{00A0}il tracciamento può contare il tempo di più attività insieme",
             .news20Ahead: "2.0 è\u{00A0}un passo grosso, e\u{00A0}arriva altro: due moduli nuovi sono già in lavorazione",
@@ -8479,6 +8493,8 @@ enum L10n {
             .catalogAgentNote: "智能体可以通过 CLI 控制此模块",
             .catalogTrayTitle: "更多模块：点按一个即可加回",
             .streakHint: "当前连续天数 · 最长连续天数",
+            .streakNow: "当前连续天数",
+            .streakBest: "最长连续天数",
             .news20Lighter: "hop 运行更高效，对机器也更省",
             .news20Adds: "转换器现在还能处理 html 文件和网页地址，跟踪器可以同时计算多个任务的时间",
             .news20Ahead: "2.0 是一大步，后面还有：两个新模块已在开发中",
@@ -9417,6 +9433,8 @@ enum L10n {
             .catalogAgentNote: "エージェントは CLI からこのモジュールを操作できます",
             .catalogTrayTitle: "その他のモジュール：タップすると戻せます",
             .streakHint: "現在の連続日数 · 最長の連続日数",
+            .streakNow: "現在の連続日数",
+            .streakBest: "最長の連続日数",
             .news20Lighter: "hop の動きが効率よくなり、マシンへの負担も軽くなった",
             .news20Adds: "変換は html ファイルとページのアドレスも扱えるようになり、トラッカーは複数のタスクの時間を同時に数えられる",
             .news20Ahead: "2.0 は大きな一歩で、この先もある。新しいモジュールが二つ進行中",
@@ -10374,6 +10392,8 @@ enum L10n {
             .catalogAgentNote: "een agent kan deze module via de CLI bedienen",
             .catalogTrayTitle: "meer modules: tik er een aan om hem terug te zetten",
             .streakHint: "huidige reeks · langste reeks, in dagen",
+            .streakNow: "huidige reeks",
+            .streakBest: "langste reeks",
             .news20Lighter: "hop werkt efficiënter en gaat zuiniger om met de mac",
             .news20Adds: "de converter neemt nu ook html-bestanden en pagina-adressen, en de tijdregistratie kan de tijd van meerdere taken tegelijk bijhouden",
             .news20Ahead: "2.0 is een grote stap, en er komt meer: twee nieuwe modules zijn al in de maak",
@@ -11308,6 +11328,8 @@ enum L10n {
             .catalogAgentNote: "에이전트가 CLI로 이 모듈을 제어할 수 있습니다",
             .catalogTrayTitle: "더 많은 모듈: 탭하면 다시 추가됩니다",
             .streakHint: "현재 연속 일수 · 최장 연속 일수",
+            .streakNow: "현재 연속 일수",
+            .streakBest: "최장 연속 일수",
             .convCanPages: "웹 페이지",
             .convCanLink: "링크",
             .convPageRenderNote: "페이지를 실제로 배치하므로 페이지가 가리키는 이미지, 글꼴, 스타일을 함께 받아온다",
@@ -12265,6 +12287,8 @@ enum L10n {
             .catalogAgentNote: "เอเจนต์ควบคุมโมดูลนี้ผ่าน CLI ได้",
             .catalogTrayTitle: "โมดูลอื่น: แตะเพื่อเพิ่มกลับ",
             .streakHint: "ต่อเนื่องตอนนี้ · ต่อเนื่องนานที่สุด (วัน)",
+            .streakNow: "ต่อเนื่องตอนนี้",
+            .streakBest: "ต่อเนื่องนานที่สุด",
             .convCanPages: "หน้าเว็บ",
             .convCanLink: "ลิงก์",
             .convPageRenderNote: "หน้าถูกจัดวางจริง จึงดึงรูป ฟอนต์ และสไตล์ที่หน้านั้นอ้างถึงมาด้วย",
@@ -13222,6 +13246,8 @@ enum L10n {
             .catalogAgentNote: "tác tử có thể điều khiển mô-đun này qua CLI",
             .catalogTrayTitle: "thêm mô-đun: chạm vào một mô-đun để thêm lại",
             .streakHint: "chuỗi hiện tại · chuỗi dài nhất, tính theo ngày",
+            .streakNow: "chuỗi hiện tại",
+            .streakBest: "chuỗi dài nhất",
             .convCanPages: "trang web",
             .convCanLink: "liên kết",
             .convPageRenderNote: "trang được dựng thật, nên nó tải về ảnh, phông chữ và kiểu mà trang trỏ tới",
@@ -14179,6 +14205,8 @@ enum L10n {
             .catalogAgentNote: "एजेंट CLI से इस मॉड्यूल को चला सकता है",
             .catalogTrayTitle: "और मॉड्यूल: वापस जोड़ने के लिए किसी पर टैप करें",
             .streakHint: "मौजूदा सिलसिला · सबसे लंबा सिलसिला, दिनों में",
+            .streakNow: "मौजूदा सिलसिला",
+            .streakBest: "सबसे लंबा सिलसिला",
             .convCanPages: "वेब पेज",
             .convCanLink: "लिंक",
             .convPageRenderNote: "पेज सचमुच बनाया जाता है, इसलिए वह अपनी तस्वीरें, फ़ॉन्ट और स्टाइल भी ले आता है",
@@ -15136,6 +15164,8 @@ enum L10n {
             .catalogAgentNote: "agen dapat mengendalikan modul ini lewat CLI",
             .catalogTrayTitle: "modul lainnya: ketuk salah satu untuk menambahkannya kembali",
             .streakHint: "rentetan saat ini · rentetan terpanjang, dalam hari",
+            .streakNow: "rentetan saat ini",
+            .streakBest: "rentetan terpanjang",
             .convCanPages: "halaman web",
             .convCanLink: "tautan",
             .convPageRenderNote: "halaman benar-benar dirender, jadi gambar, fon, dan gaya yang dirujuknya ikut diambil",
@@ -16093,6 +16123,8 @@ enum L10n {
             .catalogAgentNote: "bir ajan bu modülü CLI üzerinden yönetebilir",
             .catalogTrayTitle: "diğer modüller: geri eklemek için birine dokunun",
             .streakHint: "mevcut seri · en uzun seri, gün olarak",
+            .streakNow: "mevcut seri",
+            .streakBest: "en uzun seri",
             .news20Lighter: "hop daha verimli çalışıyor ve makineyi daha az yoruyor",
             .news20Adds: "dönüştürücü artık html dosyalarını ve sayfa adreslerini de alıyor, takip ise birkaç işin süresini aynı anda sayabiliyor",
             .news20Ahead: "2.0 büyük bir adım, dahası da geliyor: iki yeni modül şimdiden yapımda",
@@ -17050,6 +17082,8 @@ enum L10n {
             .catalogAgentNote: "agent może sterować tym modułem przez CLI",
             .catalogTrayTitle: "więcej modułów: stuknij jeden, aby go przywrócić",
             .streakHint: "obecna seria · najdłuższa seria, w\u{00A0}dniach",
+            .streakNow: "obecna seria",
+            .streakBest: "najdłuższa seria",
             .news20Lighter: "hop działa wydajniej i\u{00A0}mniej obciąża maca",
             .news20Adds: "konwerter przyjmuje teraz także pliki html i\u{00A0}adresy stron, a\u{00A0}licznik czasu potrafi liczyć czas kilku zadań naraz",
             .news20Ahead: "2.0 to duży krok, a\u{00A0}będzie więcej: dwa nowe moduły są już w\u{00A0}robocie",
@@ -18076,6 +18110,8 @@ enum L10n {
             .catalogAgentNote: "يمكن للوكيل التحكم في هذه الوحدة عبر CLI",
             .catalogTrayTitle: "وحدات أخرى: انقر على إحداها لإعادتها",
             .streakHint: "السلسلة الحالية · أطول سلسلة، بالأيام",
+            .streakNow: "السلسلة الحالية",
+            .streakBest: "أطول سلسلة",
             ]
 
     private static let heTable: [L10nKey: String] = [
@@ -19092,6 +19128,8 @@ enum L10n {
             .catalogAgentNote: "סוכן יכול להפעיל את המודול הזה דרך CLI",
             .catalogTrayTitle: "מודולים נוספים: הקישו על אחד כדי להחזיר אותו",
             .streakHint: "רצף נוכחי · הרצף הארוך ביותר, בימים",
+            .streakNow: "רצף נוכחי",
+            .streakBest: "הרצף הארוך ביותר",
             ]
 
     private static let faTable: [L10nKey: String] = [
@@ -20108,6 +20146,8 @@ enum L10n {
             .catalogAgentNote: "یک دستیار می‌تواند این ماژول را از راه CLI کنترل کند",
             .catalogTrayTitle: "ماژول‌های بیشتر: روی یکی بزنید تا برگردد",
             .streakHint: "زنجیرهٔ فعلی · طولانی‌ترین زنجیره، به روز",
+            .streakNow: "زنجیرهٔ فعلی",
+            .streakBest: "طولانی‌ترین زنجیره",
             ]
 
     private static let urTable: [L10nKey: String] = [
@@ -21124,6 +21164,8 @@ enum L10n {
             .catalogAgentNote: "ایجنٹ CLI کے ذریعے اس ماڈیول کو چلا سکتا ہے",
             .catalogTrayTitle: "مزید ماڈیولز: واپس شامل کرنے کے لیے کسی پر ٹیپ کریں",
             .streakHint: "موجودہ سلسلہ · سب سے لمبا سلسلہ، دنوں میں",
+            .streakNow: "موجودہ سلسلہ",
+            .streakBest: "سب سے لمبا سلسلہ",
             ]
 
     private static let srTable: [L10nKey: String] = [
@@ -21551,6 +21593,8 @@ enum L10n {
             .catalogAgentNote: "агент може да\u{00A0}управља овим модулом преко CLI",
             .catalogTrayTitle: "још модула: додирните један да\u{00A0}бисте га вратили",
             .streakHint: "тренутни низ · најдужи низ, у\u{00A0}данима",
+            .streakNow: "тренутни низ",
+            .streakBest: "најдужи низ",
             .todosLabel: "задаци",
             .todosNew: "нови задатак",
             .vpnLabel: "vpn",
