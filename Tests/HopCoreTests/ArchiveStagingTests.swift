@@ -48,6 +48,28 @@ final class ArchiveStagingTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: currentSession.path))
     }
 
+    func testCleanupSkipsFolderAnotherSweepRemoved() throws {
+        let root = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let first = root.appendingPathComponent(
+            ArchiveStaging.directoryName(sessionID: UUID(), operationID: UUID()))
+        let second = root.appendingPathComponent(
+            ArchiveStaging.directoryName(sessionID: UUID(), operationID: UUID()))
+        for url in [first, second] {
+            try FileManager.default.createDirectory(
+                at: url,
+                withIntermediateDirectories: false)
+        }
+
+        try ArchiveStaging.removeOrphans(
+            in: root,
+            preserving: UUID(),
+            fileManager: RacingFileManager())
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: first.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: second.path))
+    }
+
     func testCleanupIgnoresSimilarNamesFilesAndSymlinks() throws {
         let root = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -123,5 +145,14 @@ final class ArchiveStagingTests: XCTestCase {
             at: url,
             withIntermediateDirectories: false)
         return url
+    }
+}
+
+/// Removes the folder and then reports it missing, as when a concurrent sweep
+/// got there between listing and removal.
+private final class RacingFileManager: FileManager, @unchecked Sendable {
+    override func removeItem(at url: URL) throws {
+        try super.removeItem(at: url)
+        throw CocoaError(.fileNoSuchFile)
     }
 }

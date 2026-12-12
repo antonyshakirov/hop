@@ -5075,7 +5075,8 @@ card" below). It is not in `hiddenOnFirstRun`.
   at launch on a dedicated queue: listing Desktop can wait on the macOS
   consent prompt, and that wait must not hold Swift's shared threads.
   Arbitrary alongside/Finder destinations are swept when the next
-  extraction reaches them. Success, tool failure, empty output, permission
+  extraction reaches them. A directory another sweep removed first is
+  skipped, so the launch sweep never fails an extraction. Success, tool failure, empty output, permission
   failure and thrown errors all clean their own staging directory before the
   job finishes.
 - Tools: zip via `ditto -x -k` (keeps macOS metadata a plain unzip drops),
