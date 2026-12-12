@@ -25,7 +25,7 @@ public final class MCPServer {
             return Self.encode(Self.error(id: Self.requestID(parsed), code: -32600, message: "Invalid Request"))
         }
         guard let id = message["id"], !(id is NSNull) else { return nil }
-        guard id is String || id is NSNumber else {
+        guard Self.isRequestID(id) else {
             return Self.encode(Self.error(id: NSNull(), code: -32600, message: "Invalid Request"))
         }
         let params = message["params"]
@@ -89,8 +89,14 @@ public final class MCPServer {
         ["jsonrpc": "2.0", "id": id, "error": ["code": code, "message": message]]
     }
 
+    /// JSON-RPC ids are strings or numbers; JSONSerialization hands `true`
+    /// back as an NSNumber, so booleans are ruled out by type.
+    private static func isRequestID(_ value: Any) -> Bool {
+        value is String || (value is NSNumber && !MCPTool.isBoolean(value))
+    }
+
     private static func requestID(_ value: Any) -> Any {
-        if let object = value as? [String: Any], let id = object["id"], id is String || id is NSNumber { return id }
+        if let object = value as? [String: Any], let id = object["id"], isRequestID(id) { return id }
         return NSNull()
     }
 
@@ -145,7 +151,7 @@ struct MCPTool {
         return string
     }
 
-    private static func isBoolean(_ value: Any) -> Bool {
+    static func isBoolean(_ value: Any) -> Bool {
         guard let number = value as? NSNumber else { return false }
         return CFGetTypeID(number) == CFBooleanGetTypeID()
     }

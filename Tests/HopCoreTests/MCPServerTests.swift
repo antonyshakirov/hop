@@ -44,6 +44,12 @@ final class MCPServerTests: XCTestCase {
         XCTAssertEqual(reply["id"] as? String, "a")
     }
 
+    func testABooleanIDIsAnInvalidRequest() throws {
+        let reply = try send(#"{"jsonrpc":"2.0","id":true,"method":"ping"}"#)
+        XCTAssertEqual(errorCode(reply), -32600)
+        XCTAssertTrue(reply["id"] is NSNull)
+    }
+
     func testNotificationsGetNoReply() {
         XCTAssertNil(server.handle(line: #"{"jsonrpc":"2.0","method":"notifications/initialized"}"#))
         XCTAssertNil(server.handle(line: #"{"jsonrpc":"2.0","method":"nothing/known"}"#))

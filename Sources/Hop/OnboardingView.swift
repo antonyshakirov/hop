@@ -42,6 +42,10 @@ struct OnboardingView: View {
     /// Kept in defaults: the wizard is restarted by the permissions step, and the
     /// seeding must not undo what the person switched off before the restart.
     @AppStorage("onboardingSeededAllOn") private var seededAllOn = false
+    /// Opened again from settings or the palette after the wizard was finished
+    /// (or skipped by an update). A replay walks the same steps but must not
+    /// undo what the person already set: no seeding, no new donation date.
+    @State private var isReplay = UserDefaults.standard.bool(forKey: "onboardingDone")
     /// Controllers of its own, with staged data: the pictures are the real
     /// modules, and must not touch what the person already has.
     @StateObject private var previewModel = AppModel(preview: true)
@@ -69,7 +73,9 @@ struct OnboardingView: View {
     /// something off than by finding what was never offered. SPEC: docs/spec.md
     /// — "Onboarding".
     private func seedEverythingOn() {
-        guard !seededAllOn else { return }
+        guard !seededAllOn,
+              FirstRun.wizardEffects(isReplay: isReplay, wantsApps: false, hasAppsGrid: false).seedsEveryModule
+        else { return }
         seededAllOn = true
         for module in ModuleCatalog.modules {
             PanelView.activateStoredModule(module.id)
@@ -713,11 +719,15 @@ struct OnboardingView: View {
             UserDefaults.standard.set("row", forKey: "windowsLayout")
         }
         UserDefaults.standard.set(true, forKey: "onboardingDone")
-        UserDefaults.standard.set(DonationBanner.dueDateAfterWizard(now: Date()), forKey: DonationBanner.dueAtKey)
+        let effects = FirstRun.wizardEffects(isReplay: isReplay, wantsApps: wantsApps,
+                                             hasAppsGrid: !shelves.shelves.shelves.isEmpty)
+        if effects.stampsDonationDate {
+            UserDefaults.standard.set(DonationBanner.dueDateAfterWizard(now: Date()), forKey: DonationBanner.dueAtKey)
+        }
         UserDefaults.standard.removeObject(forKey: SettingsKey.onboardingStep)
         // Apps is the one choice that has nothing to switch on: the module only
         // exists once a grid does, so saying yes here makes the first one.
-        if wantsApps {
+        if effects.addsAppsGrid {
             PanelView.activateStoredModule(shelves.addShelf())
         }
         // Switching the monitor / tracker / to-dos off can empty their canonical

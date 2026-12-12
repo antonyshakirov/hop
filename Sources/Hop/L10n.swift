@@ -504,22 +504,20 @@ enum L10n {
         table(lang)[key] ?? table(.en)[key] ?? key.rawValue
     }
 
-    /// One language's table: the JSON the extraction wrote (the literal
-    /// majority of every locale, loaded once per language asked for) with the
-    /// computed overlay merged over it. The two never overlap — extraction
-    /// split every entry exactly once — so the merge order is only a tiebreak
-    /// that never fires.
+    /// Locked: `t()` also runs on background queues (notification callbacks).
     private static func table(_ lang: AppLanguage) -> [L10nKey: String] {
-        jsonTable(lang).merging(overlay(lang)) { _, overlay in overlay }
+        tableLock.lock(); defer { tableLock.unlock() }
+        if let cached = tables[lang] { return cached }
+        let merged = jsonTable(lang).merging(overlay(lang)) { _, overlay in overlay }
+        tables[lang] = merged
+        return merged
     }
 
-    private static var jsonCache: [AppLanguage: [L10nKey: String]] = [:]
+    private static let tableLock = NSRecursiveLock()
+    private static var tables: [AppLanguage: [L10nKey: String]] = [:]
 
-    /// The literal entries of one locale, decoded once and keyed back into
-    /// the type. Unknown keys in a JSON are dropped rather than fatal: a stale
-    /// resource in an old bundle must not take the app down.
-    static func jsonTable(_ lang: AppLanguage) -> [L10nKey: String] {
-        if let cached = jsonCache[lang] { return cached }
+    /// Unknown keys are dropped: a stale resource in an old bundle must not take the app down.
+    private static func jsonTable(_ lang: AppLanguage) -> [L10nKey: String] {
         var table: [L10nKey: String] = [:]
         if let url = localeURL(lang),
            let data = try? Data(contentsOf: url),
@@ -528,7 +526,6 @@ enum L10n {
                 if let key = L10nKey(rawValue: name) { table[key] = value }
             }
         }
-        jsonCache[lang] = table
         return table
     }
 

@@ -520,7 +520,10 @@ carry a replay button that zeroes the step counter and opens the wizard from
 its first screen (the first-run wizard described above, unchanged). Nothing
 else is reset: the wizard's switches write through the live arrangement, so a replay reviews and re-tunes what is there rather
 than wiping it — which is also what makes it the manual-QA harness for any
-onboarding change. The permissions flow needs no replay button because it
+onboarding change. A replay (the wizard opened while `onboardingDone` is set,
+from settings or the palette) does not switch every module back on, does not
+move the donation banner's date, and finishing it adds an apps grid only when
+none exists (`FirstRun.wizardEffects`, `FirstRunTests`). The permissions flow needs no replay button because it
 already lives in settings permanently; the what's-new card needs none because
 it shows itself on every update.
 
