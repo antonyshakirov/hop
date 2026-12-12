@@ -7599,6 +7599,15 @@ its own database of known apps may do better on real software than it did here.
   key and does nothing is worse than no shortcut. The hotkeys page lists only
   what a key can reach: a switched-off module's row is not drawn, and the whole
   zones group goes with the windows module.
+  **An update keeps the user's combinations** (2026-12-12, `HotkeyDefaultSeed`):
+  an install that started before this behaviour is frozen the combination every
+  action effectively had, so a later change of a factory default never moves a
+  key somebody was counting on; keys the user already set or cleared are never
+  rewritten. A fresh install is left alone — everything is on, and the wizard's
+  hotkeys screen is where the person chooses. The install's class is captured
+  once (`hotkeyDefaultsMigrated`: the wizard question is askable on the first
+  launch alone) and the freezing runs on every launch for keys still absent, so a
+  module added by a later update inherits the class.
 - Full cycle after EVERY change: `swift build` (0 warnings) →
   `swift test` → `--l10n-check` → `./scripts/build-app.sh --install`,
   check in both themes.

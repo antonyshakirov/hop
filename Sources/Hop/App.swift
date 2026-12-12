@@ -611,6 +611,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             defaults.set("grid", forKey: "windowsLayout")
         }
 
+        // An update keeps the combinations it already had; a fresh install is
+        // left alone and chooses on the wizard's hotkeys screen. SPEC:
+        // docs/spec.md — "Which combination may be claimed".
+        if HotkeyDefaultSeed.run(defaults: defaults, freshInstall: wizardPending,
+                                 actions: ModuleCatalog.allActions) > 0 {
+            HotkeyManager.shared.refreshModuleHotkeys()
+        }
+
         // SPEC: docs/spec.md — "The donation banner": an updater's is due at once;
         // a fresh install's date is written when its wizard finishes.
         DonationBanner.stampForUpdater(defaults, onboardingDone: defaults.bool(forKey: "onboardingDone"), now: Date())
