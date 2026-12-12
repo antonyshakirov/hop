@@ -3738,11 +3738,6 @@ struct PanelView: View {
                     transport
                 }
             }
-            // The drum is for setting, so it shows only when there is
-            // nothing to interrupt: an idle countdown in countdown mode.
-            if !model.engine.isStopwatch, model.engine.state == .idle {
-                TimerDrumControl(engine: model.engine, lang: lang)
-            }
             if !model.engine.isStopwatch, showPresetsRow || showCyclesRow {
                 VStack(spacing: 3) {
                     if showPresetsRow {

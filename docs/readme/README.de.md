@@ -8,8 +8,8 @@
 
 - Der Deckelmodus hält den Mac wach, auch wenn eine andere App den Ruhezustand wieder erlaubt.
 - Der Monitor zeigt, wie viele CPU-Kerne ausgelastet sind, zum Beispiel 8/10.
-- Timer: Zeit durch Ziehen des Streifens einstellen und nach Ablauf in der Mitteilung 5 Minuten hinzufügen. Der Tracker zeigt deine Serie aktiver Tage.
-- Shift-Klick öffnet einen Zwischenablage-Eintrag, das Regal nimmt Dateien und Ordner auf. Ausgeblendete Module kehren an ihren alten Platz zurück. In Screenshots bleibt die Einstellungsleiste für die Unschärfe immer auf dem Bildschirm.
+- Timer: Nach Ablauf lassen sich in der Mitteilung 5 Minuten hinzufügen. Der Tracker zeigt deine Serie aktiver Tage.
+- Shift-Klick öffnet einen Zwischenablage-Eintrag, das Regal nimmt Dateien und Ordner auf. Ausgeblendete Module kehren an ihren alten Platz zurück. Screenshots: Unschärfe-Leiste bleibt immer sichtbar.
 
 **2.6.0**
 
