@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import HopCore
 import os
+import SystemConfiguration
 
 /// The VPN module: every configuration macOS knows about, with a switch and a
 /// light, and — on request — the vendor's own window.
@@ -113,7 +114,7 @@ final class VPNController: ObservableObject {
     /// `runner` is a test seam: when given, no system observation starts.
     init(demo: Bool = false, runner: Runner? = nil) {
         self.demo = demo
-        self.runner = runner ?? { Self.runChecked($0) }
+        self.runner = runner ?? { Self.execute($0) }
         configurations = (Snapshot.active || demo) ? Self.staged : []
         if Snapshot.active || runner != nil { return }
         if demo {
@@ -495,6 +496,18 @@ final class VPNController: ObservableObject {
 
     private nonisolated static func run(_ arguments: [String]) -> String {
         runChecked(arguments).output
+    }
+
+    // WORKAROUND: `scutil --nc start` leaves an L2TP/IPSec session without its shared secret ("The IPSec Shared Secret is missing"); the same start through SystemConfiguration reads it from the keychain.
+    nonisolated static func execute(_ arguments: [String], start: (String) -> Bool = startConnection,
+                                    run: ([String]) -> (output: String, ok: Bool) = runChecked) -> (output: String, ok: Bool) {
+        if arguments.count == 4, Array(arguments.prefix(3)) == [scutil, "--nc", "start"] { return ("", start(arguments[3])) }
+        return run(arguments)
+    }
+
+    private nonisolated static func startConnection(_ serviceID: String) -> Bool {
+        guard let connection = SCNetworkConnectionCreateWithServiceID(nil, serviceID as CFString, nil, nil) else { return false }
+        return SCNetworkConnectionStart(connection, nil, true)
     }
 
     private nonisolated static func runChecked(_ arguments: [String]) -> (output: String, ok: Bool) {

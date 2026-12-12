@@ -2849,7 +2849,9 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
   `scutil --nc` (list / start / stop), the same door the system's own menu-bar
   switch uses. NOT `NEVPNManager`: it only sees configurations the calling app
   created itself, and reaching another app's tunnel needs an entitlement that
-  comes with a paid developer account.
+  comes with a paid developer account. Start alone goes through
+  `SCNetworkConnectionStart`: `scutil --nc start` brings L2TP/IPSec up without
+  its shared secret. Test: `VPNSwitchIntentTests`.
 - **Nothing is added by hand.** The list IS the system's list: install a client
   and its configuration appears, remove it and the row goes. There is no "add"
   button in Hop and there should never be one. A second server shows up as a
