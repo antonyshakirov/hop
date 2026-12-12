@@ -17,6 +17,8 @@ test('test coverage requires every discovered case exactly once and successful',
 });
 test('incoming messages retain English and trailer restrictions', () => {
   assert.doesNotThrow(() => validateMessages(['Checks: run the complete local gate\n\nKeep the report tied to the source.']));
+  assert.doesNotThrow(() => validateMessages(['Hotkeys: keep combinations\n\nCarried over.\n\nCo-authored-by: Quino Terrasa <26749475+espetro@users.noreply.github.com>']));
+  assert.throws(() => validateMessages(['Agents: convert\n\nCo-Authored-By: Devin <158243242+devin-ai-integration[bot]@users.noreply.github.com>']));
   for (const bad of ['\u041f\u0440\u043e\u0432\u0435\u0440\u043a\u0438: \u0433\u043e\u0442\u043e\u0432\u043e', 'Checks: pass\nCo-Authored-By: Name <synthetic@example.invalid>', 'Checks: generated with a tool']) assert.throws(() => validateMessages([bad]));
 });
 test('SARIF requires actual successful CodeQL analysis with rules', () => {

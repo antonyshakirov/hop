@@ -68,5 +68,6 @@ A number that needs explaining becomes a named constant.
 - The body is plain English prose that explains why.
 - A message ends with its last sentence. Trailers, tool signatures and
   generated footers are left out. CI rejects a commit with a `Co-authored-by`
-  line.
+  line, with one exception: when a pull request is carried over with changes,
+  its author is credited as `Co-authored-by: Name <id+login@users.noreply.github.com>`.
 - The author of a commit is the person who is responsible for it.
