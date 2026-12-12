@@ -6,6 +6,7 @@
 - The monitor shows how many CPU cores are busy, for example 8/10.
 - Timer: when it ends, add 5 minutes from its notification. The tracker shows your streak of active days.
 - Shift-click opens a clipboard entry, the shelf takes files and folders, and hidden modules come back to their old place. In screenshots, the blur settings bar always stays on screen.
+- VPN: L2TP/IPSec configurations now connect from the switch instead of failing on a missing shared secret (thanks, @wfinken).
 
 ## 2.6.0 - 2026-12-03
 
