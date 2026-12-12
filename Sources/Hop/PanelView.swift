@@ -3,6 +3,7 @@ import AppKit
 import CoreServices
 import ServiceManagement
 import SwiftUI
+import UniformTypeIdentifiers
 import HopCore
 import HopPluginAPI
 
@@ -4848,6 +4849,46 @@ struct PanelView: View {
                 StreakHeatmap(intervals: model.tracker.engine.data.intervals, lang: lang)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            trackerExportRow
+        }
+    }
+
+    /// SPEC: docs/spec.md, "Tracker" — the history leaves as a file from here.
+    private var trackerExportRow: some View {
+        HStack {
+            Text(t(.trackerExportLabel))
+                .font(Theme.font(.body))
+                .foregroundStyle(Theme.textPrimary)
+            Spacer()
+            CoolingSettingsLink(title: t(.trackerExportButton), action: exportTrackerHistory,
+                                glyph: #"<path d="M7 2v9M3.5 7.5 7 11l3.5-3.5"/>"#,
+                                identifier: "hop.tracker.export")
+                .fixedSize()
+                .disabled(model.tracker.engine.data.intervals.isEmpty && model.tracker.engine.data.corrections.isEmpty)
+        }
+    }
+
+    private func exportTrackerHistory() {
+        let engine = model.tracker.engine
+        let day = DateFormatter()
+        day.calendar = engine.calendar
+        day.locale = Locale(identifier: "en_US_POSIX")
+        day.dateFormat = "yyyy-MM-dd"
+        let now = Date()
+        guard let picked = FilePicker.save(baseName: "hop-tracker-" + day.string(from: now),
+                                           formats: [("CSV", .commaSeparatedText), ("JSON", .json)],
+                                           formatLabel: t(.trackerExportFormat).capitalizedFirst)
+        else { return }
+        do {
+            let bytes: Data
+            if picked.format == 0 {
+                bytes = Data(TrackerExport.csv(engine.data, now: now, calendar: engine.calendar).utf8)
+            } else {
+                bytes = try TrackerExport.json(engine.data, now: now, calendar: engine.calendar)
+            }
+            try bytes.write(to: picked.url, options: .atomic)
+        } catch {
+            NSAlert(error: error).runModal()
         }
     }
 

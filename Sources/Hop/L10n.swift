@@ -189,6 +189,7 @@ enum L10nKey: String, CaseIterable {
     case trackerLabel, trackerNewTask, trackerDelete, trackerEditHint, trackerBarTime, trackerLongRun
     case trackerNewProject, trackerPeriodToday, trackerPeriodWeek, trackerPeriodTotal
     case trackerHistory, trackerHistoryAdd, trackerAdjustment, trackerYesterday
+    case trackerExportLabel, trackerExportButton, trackerExportFormat
     case trackerOverrunBanner, trackerOverrunDismiss
     case settingsTabLayout
     case tabDeleteConfirm, modulesTableHint, catalogAgentNote, catalogTrayTitle, streakHint, streakNow, streakBest

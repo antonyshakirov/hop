@@ -2595,6 +2595,21 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
   running), three to-dos (one done) — localized per screenshot locale in
   `Snapshot.demoTasks` (a sanctioned per-locale string site covering all fifteen
   locales — English via the `default` case).
+- **Export of the history** (Anton, 2026-12-13). The settings page of the tracker
+  ends with an "export history" row: the label at the left, a text link "export ↓"
+  at the right in the style of the monitor's "cooling ↗" link. With no intervals
+  and no corrections the link is grey and inactive. A click opens the system save
+  panel (`FilePicker.save(baseName:formats:formatLabel:)`) named
+  `hop-tracker-YYYY-MM-DD.csv` (today, on the tracker's calendar), with a "Format:
+  CSV / JSON" menu under the name field; choosing a format changes the extension
+  of the name, a name the user typed is kept. The file is written by
+  `TrackerExport.csv` / `TrackerExport.json` with `TrackerEngine.calendar`, the
+  calendar that dates the tracker's corrections, so a day's rows add up to the
+  tracker's own figure. CSV: UTF-8 with BOM, columns
+  `date, project, task, start, end, duration_min, type`; JSON: the same rows as
+  an array of objects, empty `start`/`end` as null. A running task is exported up
+  to the moment of the click with an empty `end`. A write failure shows the
+  system alert. Tests: `TrackerExportTests`.
 
 ### To-dos
 
