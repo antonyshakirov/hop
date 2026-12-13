@@ -78,6 +78,36 @@ pull_script() {
     done
 }
 
+# Keeps the released version and the one before it for a rollback; every older
+# zip lives on in its GitHub release. A prune that fails only costs disk space.
+prune_script() {
+    local dir="$1" current="$2"
+    print -r -- "set -eu"
+    print -r -- "cd $(quote "$dir")"
+    print -r -- "current=$(quote "$current")"
+    cat <<'SH'
+[ -f "Hop-$current.zip" ] || { echo "Hop-$current.zip is missing, nothing pruned" >&2; exit 1; }
+previous=$(ls | sed -n 's/^Hop-\([0-9]*\.[0-9]*\.[0-9]*\)\.zip$/\1/p' \
+    | sort -t. -k1,1n -k2,2n -k3,3n | awk -v c="$current" '$0 == c { print p; exit } { p = $0 }')
+removed=0
+for file in Hop-[0-9]*; do
+    version=$(echo "$file" | sed -n 's/^Hop-\([0-9]*\.[0-9]*\.[0-9]*\)\(-intel\)\{0,1\}\.zip\(\.sig\)\{0,1\}$/\1/p')
+    [ -n "$version" ] && [ "$version" != "$current" ] && [ "$version" != "$previous" ] || continue
+    rm -f -- "$file"
+    removed=$((removed + 1))
+done
+echo "kept $current${previous:+ and $previous}, removed $removed old files"
+SH
+}
+
+prune() {
+    local target="$1" current="$2"
+    local host="${target%%:*}" dir="${target#*:}"
+    local script="$WORK/prune.sh"
+    prune_script "$dir" "$current" > "$script"
+    bounded 60 "$script" ssh -o ConnectTimeout=15 "$host" 'sh -s'
+}
+
 pull() {
     local target="$1"
     local host="${target%%:*}" dir="${target#*:}"
@@ -101,3 +131,11 @@ for target in "$PRIMARY" $MIRRORS; do
     push "$target" "$MANIFEST" || { echo "upload of ${MANIFEST:t} to $target failed"; exit 1 }
     echo "${MANIFEST:t} uploaded to $target"
 done
+VERSION="$(sed -nE 's/.*"version"[[:space:]]*:[[:space:]]*"([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' "$MANIFEST" | head -1)"
+if [[ -z "$VERSION" ]]; then
+    echo "warning: no version in ${MANIFEST:t}, old builds were not pruned"
+else
+    for target in "$PRIMARY" $MIRRORS; do
+        prune "$target" "$VERSION" || echo "warning: old builds on $target were not pruned"
+    done
+fi

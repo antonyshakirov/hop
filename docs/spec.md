@@ -8376,6 +8376,13 @@ is written the way its newest one is.
     rsync leaves only its hidden temp file, never a half-written build. If no
     route works, the release stops before any host gets the new manifest
     (`scripts/own-ci/upload-release.test.mjs`).
+  - Once every host has the new manifest, each host keeps only the released
+    version and the one before it (for a rollback) and deletes older
+    `Hop-X.Y.Z[-intel].zip[.sig]`; `engine/`, `remuxer/`, `tools/` and the
+    DMGs stay. Every older build is still attached to its GitHub release.
+    By 2026-12-13 the old builds had grown to 950 MB per host and filled the
+    German server's disk. A host that cannot be pruned only gets a warning,
+    because the release is already live.
 - Nothing is announced before the files serve: verify-release.sh downloads
   the LIVE latest.json, the exact zip it points to, checks the 64-byte
   signature file and the bundle version inside the zip, and the landing
