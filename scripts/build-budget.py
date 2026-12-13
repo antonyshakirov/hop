@@ -14,6 +14,11 @@ import time
 
 
 LOCK_PATH = '/private/tmp/hop-build-budget-{}.lock'.format(os.getuid())
+# SwiftPM test bundles share one defaults domain. CFFIXED_USER_HOME does not
+# redirect cfprefsd, so an interrupted run leaves Hop settings for the next one.
+TEST_DEFAULTS_DOMAIN = 'com.apple.dt.xctest.tool'
+DEFAULTS = '/usr/bin/defaults'
+PGREP = '/usr/bin/pgrep'
 
 
 def limited_arguments(argv):
@@ -33,6 +38,24 @@ def limited_arguments(argv):
             result.append(arg)
             index += 1
     return result + ['--jobs', '2']
+
+
+def runs_tests(argv):
+    if os.path.basename(argv[0]) == 'swift':
+        return len(argv) > 1 and argv[1] == 'test'
+    return any(os.path.basename(arg) == 'hop-step.mjs' and argv[index + 1:index + 2] == ['tests']
+               for index, arg in enumerate(argv))
+
+
+def reset_test_defaults():
+    # The build lock already excludes other Hop runs; leave a foreign xctest alone.
+    # pgrep exits 1 only when nothing matched; any other code means unknown.
+    try:
+        if subprocess.run([PGREP, '-x', 'xctest'], stdout=subprocess.DEVNULL).returncode != 1:
+            return
+        subprocess.run([DEFAULTS, 'delete', TEST_DEFAULTS_DOMAIN], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        pass
 
 
 def stop_group(pid, sig):
@@ -93,6 +116,7 @@ def main(argv):
 
     for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         signal.signal(sig, cancel)
+    resets_defaults = runs_tests(argv)
     fd = os.open(LOCK_PATH, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
     try:
         metadata = os.fstat(fd)
@@ -105,6 +129,8 @@ def main(argv):
             fcntl.flock(fd, fcntl.LOCK_EX)
         # Leave interactive applications ahead of background verification work.
         os.nice(5)
+        if resets_defaults:
+            reset_test_defaults()
         signals = {signal.SIGTERM, signal.SIGINT, signal.SIGHUP}
         previous = signal.pthread_sigmask(signal.SIG_BLOCK, signals)
         try:
@@ -144,6 +170,8 @@ def main(argv):
                 code = child.wait()
                 child = None
         finally:
+            if resets_defaults:
+                reset_test_defaults()
             os.close(fd)
             signal.pthread_sigmask(signal.SIG_SETMASK, previous)
     return 128 + cancelled if cancelled else (128 - code if code < 0 else code)

@@ -47,6 +47,13 @@ require confirmation that those groups have exited before deleting the workspace
 start a concurrent build while that command is still alive.
 Workers that deliberately create their own session are outside group cleanup.
 
+Test runs (`swift test` and the `tests` check step) delete the shared
+`com.apple.dt.xctest.tool` defaults domain before and after the run, unless
+another `xctest` process is alive. SwiftPM test bundles all write there, and
+`CFFIXED_USER_HOME` does not redirect `cfprefsd`, so settings left by an
+interrupted run would otherwise reach the next one. Raw `swift test` outside
+the launcher skips this reset.
+
 For manual builds and preflight recipes, use
 `python3 -B scripts/build-budget.py swift build` or replace `build` with `test`.
 This launcher caps explicit job requests too. Raw toolchain invocations and old

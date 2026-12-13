@@ -33,12 +33,32 @@ class BuildBudgetTests(unittest.TestCase):
                     child.kill()
                     child.wait()
 
-    def launch(self, code, script=SCRIPT, default_lock=False, command=None):
+    def fake_tools(self, xctest_running=False, pgrep_code=None, swift_code=0):
+        log = self.root / 'calls.log'
+        tools = {}
+        for name, body in (('defaults', 'echo "defaults $*" >> "$LOG"'),
+                           ('pgrep', 'exit %d' % (pgrep_code if pgrep_code is not None else 0 if xctest_running else 1)),
+                           ('swift', 'echo "swift $1" >> "$LOG"; exit %d' % swift_code)):
+            path = self.root / name
+            path.write_text('#!/bin/sh\n' + body + '\n')
+            path.chmod(0o700)
+            tools[name] = str(path)
+        return log, tools
+
+    def run_fake(self, tools, log, *args, expected_code=0):
+        env = {'FAKE_DEFAULTS': tools['defaults'], 'FAKE_PGREP': tools['pgrep'], 'LOG': str(log)}
+        child = self.launch('', command=[tools['swift'], *args], extra_env=env)
+        self.assertEqual(child.wait(timeout=PROCESS_TIMEOUT), expected_code)
+        return log.read_text().splitlines() if log.exists() else []
+
+    def launch(self, code, script=SCRIPT, default_lock=False, command=None, extra_env=None):
         # Only tests substitute the lock path; the shipped CLI has one per-user lock.
         bootstrap = ('import importlib.util,sys;'
                      's=importlib.util.spec_from_file_location("budget",sys.argv[1]);'
                      'm=importlib.util.module_from_spec(s);s.loader.exec_module(m);'
-                     'm.LOCK_PATH=sys.argv[2];sys.exit(m.main(sys.argv[3:]))')
+                     'm.LOCK_PATH=sys.argv[2];'
+                     'import os;m.DEFAULTS=os.environ.get("FAKE_DEFAULTS",m.DEFAULTS);m.PGREP=os.environ.get("FAKE_PGREP",m.PGREP);'
+                     'sys.exit(m.main(sys.argv[3:]))')
         home = self.root / ('home-' + str(len(self.children)))
         home.mkdir()
         actual = command or [sys.executable, '-c', code]
@@ -46,7 +66,7 @@ class BuildBudgetTests(unittest.TestCase):
                 [sys.executable, '-B', '-c', bootstrap, str(script), str(self.lock), *actual])
         child = subprocess.Popen(argv,
                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                                 env={**os.environ, 'HOME': str(home), 'TMPDIR': str(home)})
+                                 env={**os.environ, 'HOME': str(home), 'TMPDIR': str(home), **(extra_env or {})})
         self.children.append(child)
         self.addCleanup(child.stdout.close)
         self.addCleanup(child.stderr.close)
@@ -207,6 +227,36 @@ class BuildBudgetTests(unittest.TestCase):
         self.assertEqual(b.wait(timeout=PROCESS_TIMEOUT), 128 + signal.SIGTERM)
         self.assertIsNone(a.poll())
         self.assertFalse(forbidden.exists())
+
+    def test_test_runs_clear_the_shared_xctest_defaults_before_and_after(self):
+        log, tools = self.fake_tools()
+        clear = 'defaults delete com.apple.dt.xctest.tool'
+        self.assertEqual(self.run_fake(tools, log, 'test', '--filter', 'X'), [clear, 'swift test', clear])
+
+    def test_builds_and_foreign_xctest_runs_keep_the_defaults(self):
+        log, tools = self.fake_tools()
+        self.assertEqual(self.run_fake(tools, log, 'build'), ['swift build'])
+        log.unlink()
+        log, tools = self.fake_tools(xctest_running=True)
+        self.assertEqual(self.run_fake(tools, log, 'test'), ['swift test'])
+
+    def test_unknown_pgrep_result_keeps_the_defaults(self):
+        log, tools = self.fake_tools(pgrep_code=3)
+        self.assertEqual(self.run_fake(tools, log, 'test'), ['swift test'])
+
+    def test_failed_test_run_still_clears_and_keeps_its_exit_code(self):
+        log, tools = self.fake_tools(swift_code=7)
+        clear = 'defaults delete com.apple.dt.xctest.tool'
+        self.assertEqual(self.run_fake(tools, log, 'test', expected_code=7), [clear, 'swift test', clear])
+
+    def test_gate_test_step_counts_as_a_test_run(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('budget', SCRIPT)
+        budget = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(budget)
+        self.assertTrue(budget.runs_tests(['/bin/node', '/r/scripts/own-ci/hop-step.mjs', 'tests', '--classes=A']))
+        self.assertFalse(budget.runs_tests(['/bin/node', '/r/scripts/own-ci/hop-step.mjs', 'build']))
+        self.assertTrue(budget.runs_tests(['/toolchain/swift', 'test', 'list']))
 
 
 if __name__ == '__main__':
