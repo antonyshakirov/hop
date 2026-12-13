@@ -205,3 +205,44 @@ test('a failed push to the primary stops the release before the mirror is touche
     await rm(f.root, { recursive: true, force: true });
   }
 });
+
+test('after the manifest, every host keeps only the released version and the one before it', async () => {
+  const f = await fixture();
+  const old = ['2.5.8', '2.5.9', '2.5.10'].flatMap(version => [
+    `Hop-${version}.zip`, `Hop-${version}.zip.sig`, `Hop-${version}-intel.zip`, `Hop-${version}-intel.zip.sig`,
+  ]);
+  try {
+    for (const dir of [f.primary, f.mirror]) {
+      for (const file of old) await writeFile(join(dir, file), 'old\n');
+      await mkdir(join(dir, 'engine'));
+      await writeFile(join(dir, 'engine', 'rqbit-8.1.1'), 'engine\n');
+    }
+    const result = await upload(f);
+    assert.equal(result.code, 0, result.output);
+    for (const dir of [f.primary, f.mirror]) {
+      await assertReleased(dir);
+      assert.deepEqual((await readdir(dir)).sort(), [
+        'Hop-2.5.10-intel.zip', 'Hop-2.5.10-intel.zip.sig', 'Hop-2.5.10.zip', 'Hop-2.5.10.zip.sig',
+        ...builds, 'engine', 'latest.json',
+      ].sort());
+      assert.equal(await readFile(join(dir, 'engine', 'rqbit-8.1.1'), 'utf8'), 'engine\n');
+    }
+    assert.match(result.output, /kept 2\.6\.0 and 2\.5\.10, removed 8 old files/);
+  } finally {
+    await rm(f.root, { recursive: true, force: true });
+  }
+});
+
+test('a host that cannot be pruned only warns: the release is already live', async () => {
+  const f = await fixture({ ssh: { fail: true } });
+  try {
+    await writeFile(join(f.mirror, 'Hop-2.5.8.zip'), 'old\n');
+    const result = await upload(f);
+    assert.equal(result.code, 0, result.output);
+    assert.match(result.output, /warning: old builds on mirror:.* were not pruned/);
+    await assertReleased(f.mirror);
+    assert.ok((await readdir(f.mirror)).includes('Hop-2.5.8.zip'));
+  } finally {
+    await rm(f.root, { recursive: true, force: true });
+  }
+});
