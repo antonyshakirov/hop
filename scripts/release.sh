@@ -14,7 +14,7 @@ CRITICAL=false
 SITE_DIR="${HOP_SITE_DIR:-$HOME/Development Projects/Products Platform/projects/products/hop-website}"
 [[ -d "$SITE_DIR/src" ]] || { echo "site repo not found: $SITE_DIR"; exit 1 }
 # Outside the static site's root: the site deploy syncs with --delete.
-SITE_SSH="${HOP_SITE_SSH:-atelier-nl}"
+SITE_SSH="${HOP_SITE_SSH:-de}"
 SITE_DOWNLOADS="${HOP_SITE_DOWNLOADS:-/var/www/hop-website/downloads/hop}"
 # Every host a client may download from, primary first. The app carries the same
 # list in Sources/HopCore/DownloadMirrors.swift and the two must agree.
