@@ -139,3 +139,4 @@ test('an incomplete detached build receipt blocks workspace deletion', async t =
   assert.equal(proof.cleanup.payloadRemoved, undefined);
   assert.match(proof.errors.join(' '), /Incomplete build group receipt/);
 });
+test('steps do not see an rm wrapper put first in PATH',async t=>{const root=await fixture();t.after(()=>rm(root,{recursive:true,force:true}));const state=await realpath(await mkdtemp(join(tmpdir(),'own-ci-proof-')));t.after(()=>rm(state,{recursive:true,force:true}));const original=process.env.PATH;t.after(()=>{process.env.PATH=original;});process.env.PATH='/Users/someone/.tools/rm-guard/0123abcd:/Users/someone/.tools/rm-guard/:'+original;const check='const dirs=process.env.PATH.split(":");if(dirs.some(d=>d.includes("/.tools/rm-guard"))||!dirs.includes("/usr/bin"))process.exit(9)';const proof=await runGate({root,state,plan:{...plan,steps:[{...plan.steps[0],args:['-e',check]}]}});assert.equal(proof.status,'passed');});

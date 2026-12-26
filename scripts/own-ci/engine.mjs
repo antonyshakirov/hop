@@ -13,6 +13,8 @@ const hash = value => createHash('sha256').update(value).digest('hex');
 const json = value => JSON.stringify(value);
 const age = 6 * 60 * 60 * 1000;
 const gitEnv = { PATH: process.env.PATH, LANG: 'C', TZ: 'UTC', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_COUNT: '0', GIT_TERMINAL_PROMPT: '0' };
+// A terminal may put its own rm wrapper first in PATH; the sandbox cannot run it, so CodeQL fails on cleanup.
+const stepPath = path => path.split(':').filter(directory => !/\/rm-guard(\/|$)/.test(directory)).join(':');
 const git = (root, args) => execFileSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', ...args], { cwd: root, env: gitEnv, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim();
 const safeRelative = value => typeof value === 'string' && !isAbsolute(value) && !value.split(/[\\/]/).includes('..') && !value.includes('\0');
 const same = (a, b) => json(a) === json(b);
@@ -163,7 +165,7 @@ function commands(plan, variables) {
   return { steps: plan.steps.map(expandStep), cleanup: (plan.cleanup ?? []).map(expandStep) };
 }
 function environment(plan, variables, state) {
-  const env = { PATH: process.env.PATH, HOME: join(variables.run, 'home'), TMPDIR: join(variables.run, 'tmp'), LANG: 'en_US.UTF-8', TZ: 'UTC', CI: '1', NEXT_TELEMETRY_DISABLED: '1', DO_NOT_TRACK: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', npm_config_userconfig: join(variables.run, 'npmrc'), npm_config_globalconfig: '/dev/null', npm_config_cache: join(state, 'npm-cache'), npm_config_registry: 'https://registry.npmjs.org/', XDG_CACHE_HOME: join(state, 'cache'), XDG_CONFIG_HOME: join(variables.run, 'config'), HOP_BUILD_GROUP_DIRECTORY: join(variables.run, 'build-groups') };
+  const env = { PATH: stepPath(process.env.PATH), HOME: join(variables.run, 'home'), TMPDIR: join(variables.run, 'tmp'), LANG: 'en_US.UTF-8', TZ: 'UTC', CI: '1', NEXT_TELEMETRY_DISABLED: '1', DO_NOT_TRACK: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', npm_config_userconfig: join(variables.run, 'npmrc'), npm_config_globalconfig: '/dev/null', npm_config_cache: join(state, 'npm-cache'), npm_config_registry: 'https://registry.npmjs.org/', XDG_CACHE_HOME: join(state, 'cache'), XDG_CONFIG_HOME: join(variables.run, 'config'), HOP_BUILD_GROUP_DIRECTORY: join(variables.run, 'build-groups') };
   for (const [key, value] of Object.entries(plan.env ?? {})) {
     if (['PATH', 'HOME', 'TMPDIR', 'NODE_OPTIONS', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_NOSYSTEM', 'npm_config_userconfig', 'npm_config_registry', 'HOP_BUILD_GROUP_DIRECTORY'].includes(key)) throw new Error('Protected environment override: ' + key);
     env[key] = expand(value, variables);
