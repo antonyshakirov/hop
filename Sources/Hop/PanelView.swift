@@ -73,6 +73,7 @@ struct PanelView: View {
     @AppStorage("displayStyle") private var displayStyle = "dots" // dots | text | units
     @AppStorage("digitsSize") private var digitsSize = "large" // large | small
     @AppStorage("tempUnit") private var tempUnitRaw = "auto"
+    @AppStorage(StatsFormatting.diskDisplayKey) private var diskDisplay = StatsFormatting.DiskDisplay.used
     @AppStorage("monitorDetailed") private var monitorDetailed = false
     @AppStorage(SettingsKey.monitorCoolingVisible) private var monitorCoolingVisible = true
     @AppStorage("monitorWindowMin") private var monitorWindowMin = 5
@@ -6140,6 +6141,14 @@ struct PanelView: View {
                 unitChip("auto", label: t(.languageAuto))
                 unitChip("c", label: "°C")
                 unitChip("f", label: "°F")
+            }
+            HStack {
+                Text(t(.diskSpaceLabel))
+                    .font(Theme.font(.body))
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer()
+                SettingChip(t(.legendMemShare), active: diskDisplay == .used) { diskDisplay = .used }
+                SettingChip(t(.statFree), active: diskDisplay == .free) { diskDisplay = .free }
             }
 
             // free input, digits only; red is always stricter than yellow

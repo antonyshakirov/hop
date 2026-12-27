@@ -1578,6 +1578,10 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
 - Rows: cpu (load+temperature), gpu, memory (like Activity Monitor),
   network ↓↑, disk, battery (charge/temperature), health (health/cycles),
   power (watts), uptime. Colored SF Symbols icons.
+- **Disk space** (agreed with Anton, 2026-12-27, issue #86). "disk space:
+  used / free" in the monitor settings, used by default. Used reads
+  "410/494 GB · 83%", free reads "84.0 GB free". Both take their color from the
+  same used-share thresholds.
 - **Busy cores** (agreed with Anton, 2026-12-12). The cpu row reads
   "39% · 8/10 · 54°": between load and temperature, how many cores are busy out
   of all of them, so a 40 % total with every core pegged is visible at a glance.

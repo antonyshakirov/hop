@@ -665,6 +665,10 @@ enum StatsFormatting {
         return gb >= 100 ? "\(Int(gb.rounded()))" : String(format: "%.1f", gb)
     }
 
+    /// What the disk row's figure says; "used" is the stored default.
+    enum DiskDisplay: String { case used, free }
+    static let diskDisplayKey = "diskSpaceDisplay"
+
     static func speed(_ bytesPerSec: Double?) -> String {
         guard let v = bytesPerSec else { return "—" }
         if v >= 1_048_576 { return String(format: "%.1f MB/s", v / 1_048_576) }

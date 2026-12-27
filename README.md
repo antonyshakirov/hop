@@ -257,7 +257,7 @@ Show them side by side or in turn; keep the existing icon-only mode when preferr
 
 CPU and GPU load and temperature, memory and swap, network, disk, battery
 health and power draw – live values with sparkline charts, color thresholds
-you set yourself, °C/°F, and an uptime line. Readings come straight from macOS
+you set yourself, °C/°F, used or free disk space, and an uptime line. Readings come straight from macOS
 and update only while the tab is open. The memory row also speaks up when a
 lot of memory has gone to disk, and not only when macOS itself reports being
 short.

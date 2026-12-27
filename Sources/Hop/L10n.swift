@@ -171,7 +171,7 @@ enum L10nKey: String, CaseIterable {
     case resetThresholds
     case aboutTabGeneral, aboutTabTimer, aboutTabMore
     case presetsLabel, updatesLabel, autoUpdateLabel, checkUpdates, upToDate, updDownloading, updInstalling, updFailed, updDeferred, versionLabel
-    case statMemory, statNetwork, statDisk, statBattery, statHealth, statPower, statReboot, statFree, agoFormat, statCycles, statCharging, statAdapter, statCharge, statDraw, unitGB, unitMBs, unitKBs, unitBs, unitW, unitDay, unitHour, unitMin, tempUnitLabel
+    case statMemory, statNetwork, statDisk, statBattery, statHealth, statPower, statReboot, statFree, diskSpaceLabel, agoFormat, statCycles, statCharging, statAdapter, statCharge, statDraw, unitGB, unitMBs, unitKBs, unitBs, unitW, unitDay, unitHour, unitMin, tempUnitLabel
     case aboutTabNews, docNews, newsAllReleases
     case torrentLabel, torrentEnable, torrentGetting, torrentVerifying
     case torrentDrop, torrentPaste

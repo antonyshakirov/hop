@@ -13,6 +13,7 @@ struct StatsView: View {
     var openCooling: (() -> Void)?
 
     @AppStorage("tempUnit") private var tempUnitRaw = "auto"
+    @AppStorage(StatsFormatting.diskDisplayKey) private var diskDisplay = StatsFormatting.DiskDisplay.used
     @AppStorage("monitorDetailed") private var detailedSetting = false
     @AppStorage(SettingsKey.monitorCoolingVisible) private var coolingVisible = true
 
@@ -304,11 +305,17 @@ struct StatsView: View {
         let diskColor: Color = usedShare * 100 >= Double(diskRed)
             ? Theme.accentRed
             : usedShare * 100 >= Double(diskYellow) ? Theme.accentYellow : Theme.textSecondary
-        // used/total — the convention in system monitors; decimal GB like Finder
-        var result = Text("\(StatsFormatting.diskGb(total - free))/\(StatsFormatting.diskGb(total)) \(t(.unitGB))")
-            .foregroundColor(Theme.textSecondary)
-            + dot
-            + Text("\(usedPercent)%").foregroundColor(diskColor)
+        var result: Text
+        switch diskDisplay {
+        case .used:
+            // used/total — the convention in system monitors; decimal GB like Finder
+            result = Text("\(StatsFormatting.diskGb(total - free))/\(StatsFormatting.diskGb(total)) \(t(.unitGB))")
+                .foregroundColor(Theme.textSecondary)
+                + dot
+                + Text("\(usedPercent)%").foregroundColor(diskColor)
+        case .free:
+            result = Text("\(StatsFormatting.diskGb(free)) \(t(.unitGB)) \(t(.statFree))").foregroundColor(diskColor)
+        }
         if let t = s.ssdTemp {
             result = result + dot
                 + Text(tempText(t)).foregroundColor(tempColor(t))
