@@ -47,7 +47,7 @@ struct ClipboardView: View {
     private var visibleCount: Int {
         // collapsed shows the user-chosen number of rows (1...10, default 3);
         // the rest is always reachable by scrolling inside the fixed height
-        expanded ? min(filteredItems.count, 20) : min(filteredItems.count, max(1, min(visibleRows, 10)))
+        expanded ? min(filteredItems.count, 20) : min(filteredItems.count, collapsedRows)
     }
     private var expandedCeiling: CGFloat {
         PanelHeightLimit.clipboardCeiling(
@@ -58,7 +58,10 @@ struct ClipboardView: View {
         let content = CGFloat(max(visibleCount, 1)) * 36 + 28 + searchRow
         return expanded ? min(expandedCeiling, content) : content
     }
-    private var canExpand: Bool { clipboard.items.count > visibleCount }
+    private var collapsedRows: Int { max(1, min(visibleRows, 10)) }
+    /// Measured against the collapsed height, never the current one: an expanded
+    /// list that already shows everything still needs its way back.
+    private var canExpand: Bool { clipboard.items.count > collapsedRows }
 
     var body: some View {
         VStack(spacing: 8) {
@@ -71,7 +74,7 @@ struct ClipboardView: View {
                 }
                 .foregroundStyle(Theme.textTertiary)
                 .help(L10n.t(.tabClipboard, lang) + ": " + L10n.t(.purposeClipboard, lang))
-                if canExpand {
+                if canExpand || expanded {
                     // expand — on the left, next to the title; clear — on the opposite edge
                     Button {
                         let next = !expanded
@@ -168,7 +171,7 @@ struct ClipboardView: View {
         }
         .frame(height: height, alignment: .top)
         .onChange(of: clipboard.items.count) { _, count in
-            if count <= visibleCount { expanded = false }
+            if count <= collapsedRows { expanded = false }
         }
         .onChange(of: expanded) { _, isExpanded in
             onExpandedChanged?(isExpanded)

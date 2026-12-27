@@ -73,6 +73,45 @@ final class PanelContentLayoutTests: XCTestCase {
         }
     }
 
+    func testAnExpandedClipboardThatShowsEverythingCanBeCollapsed() throws {
+        let clipboard = ClipboardController(demo: true)
+        clipboard.clear()
+        for index in 1...10 { clipboard.rememberForSelfTest("Entry \(index)") }
+        UserDefaults.standard.set(5, forKey: ClipboardController.visibleRowsKey)
+        var expanded = false
+        let host = NSHostingView(rootView: ClipboardView(clipboard: clipboard, lang: .en,
+                                                         onExpandedChanged: { expanded = $0 })
+            .frame(width: 340).frame(maxHeight: .infinity, alignment: .top))
+        let window = NSWindow(contentRect: NSRect(x: 600, y: 200, width: 340, height: 520),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.makeKeyAndOrderFront(nil)
+        defer { window.orderOut(nil) }
+        Self.retainedFixtures.append(contentsOf: [clipboard as AnyObject, host, window])
+        pump()
+
+        let button = try XCTUnwrap(stride(from: CGFloat(20), to: 200, by: 6).first { x in
+            click(window, x: x)
+            return expanded
+        }, "The expand button must be in the header")
+        clipboard.rememberForSelfTest("Entry 11")
+        pump()
+        XCTAssertTrue(expanded, "A new entry must not collapse the list")
+        click(window, x: button)
+        XCTAssertFalse(expanded, "The same button must collapse the list")
+    }
+
+    private func click(_ window: NSWindow, x: CGFloat) {
+        let point = NSPoint(x: x, y: window.contentView!.bounds.height - 9)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            window.sendEvent(NSEvent.mouseEvent(
+                with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!)
+        }
+        pump()
+    }
+
     func testPanelResizesWhenTheClipboardRowPreferenceChanges() {
         let tab = PanelTab(icon: "house", moduleKeys: ModuleCatalog.allIDs)
         UserDefaults.standard.set(PanelTabsModel(tabs: [tab], hidden: Set(ModuleCatalog.allIDs).subtracting(["clipboard"])).encoded(), forKey: SettingsKey.panelTabs)

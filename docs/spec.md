@@ -1784,7 +1784,9 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
 - Collapsed — a user-chosen number of rows (settings, 1...10, default 3),
   expanded — up to 20, but that is only the HEIGHT of
   the list window: the full history is reachable via internal scrolling in
-  both views. The list is built as it scrolls (`LazyVStack`, measured
+  both views. The expand button compares the history with the COLLAPSED row
+  count and stays while the list is expanded, so a short history can always be
+  collapsed again (issue #89). The list is built as it scrolls (`LazyVStack`, measured
   2026-09-29): a plain stack built and measured every entry each time the
   space came up, and switching back to the space took a visible beat. The
   height ceiling is DYNAMIC:
