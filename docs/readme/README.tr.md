@@ -4,6 +4,12 @@
 
 # Hop
 
+**2.6.3**
+
+- Pano: genişletilen liste her zaman yeniden daraltılabilir.
+- Monitör: Apple Silicon'da işlemci sıcaklığı, soğutma penceresindeki gibi çekirdek sensörlerinden gelir; grafik biriminin kendi değeri var.
+- Monitör: disk satırı kullanılan alan yerine boş alanı gösterebilir.
+
 **2.6.2**
 
 - İlk açılış sihirbazı: “Atla”, açık olan her şeyi gösteren tek bir özet ekranına götürür; yeni kısayol adımında genel bir anahtar var, böylece panel tuşu kapatılabilir.

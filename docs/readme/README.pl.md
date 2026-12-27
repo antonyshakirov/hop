@@ -4,6 +4,12 @@
 
 # Hop
 
+**2.6.3**
+
+- Schowek: rozwiniętą listę zawsze można z powrotem zwinąć.
+- Monitor: na Apple Silicon temperatura procesora pochodzi z czujników rdzeni, tak jak w oknie chłodzenia, a grafika ma własny odczyt.
+- Monitor: wiersz dysku może pokazywać wolne miejsce zamiast zajętego.
+
 **2.6.2**
 
 - Kreator pierwszego uruchomienia: „Pomiń” prowadzi do jednego ekranu podsumowania ze wszystkim, co jest włączone, a nowy krok skrótów ma ogólny przełącznik, więc klawisz panelu można wyłączyć.

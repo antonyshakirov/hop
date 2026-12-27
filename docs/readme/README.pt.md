@@ -4,6 +4,12 @@
 
 # Hop
 
+**2.6.3**
+
+- Área de transferência: uma lista expandida sempre pode ser recolhida de novo.
+- Monitor: no Apple Silicon a temperatura do processador vem dos sensores dos núcleos, como na janela de resfriamento, e os gráficos têm leitura própria.
+- Monitor: a linha do disco pode mostrar o espaço livre em vez do usado.
+
 **2.6.2**
 
 - Assistente de primeira execução: «Pular» leva a uma tela de resumo com tudo que está ativado, e o novo passo de atalhos tem um interruptor geral, então a tecla do painel pode ser desligada.

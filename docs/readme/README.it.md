@@ -4,6 +4,12 @@
 
 # Hop
 
+**2.6.3**
+
+- Appunti: un elenco espanso si può sempre comprimere di nuovo.
+- Monitor: su Apple Silicon la temperatura del processore arriva dai sensori dei core, come nella finestra di raffreddamento, e la grafica ha una lettura propria.
+- Monitor: la riga del disco può mostrare lo spazio libero invece di quello usato.
+
 **2.6.2**
 
 - Procedura di primo avvio: «Salta» porta a una schermata di riepilogo con tutto ciò che è attivo, e il nuovo passaggio delle scorciatoie ha un interruttore generale, così il tasto del pannello si può disattivare.

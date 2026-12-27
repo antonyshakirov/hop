@@ -615,6 +615,35 @@ enum L10n {
         return patchNewsText(text, lang: lang)
     }
 
+    static func patch263Text(_ lang: AppLanguage) -> [String] {
+        let text: [String]
+        switch lang {
+        case .en: text = ["Clipboard: an expanded list can always be collapsed again.", "Monitor: on Apple Silicon the processor temperature comes from the core sensors, the same as in the cooling window, and graphics have their own reading.", "Monitor: the disk row can show free space instead of used."]
+        case .ru: text = ["Буфер обмена: развёрнутый список всегда можно свернуть обратно.", "Монитор: на Apple Silicon температура процессора берётся с датчиков ядер, как в окне охлаждения, а у графики теперь своя цифра.", "Монитор: в строке диска можно показывать свободное место вместо занятого."]
+        case .de: text = ["Zwischenablage: Eine ausgeklappte Liste lässt sich jederzeit wieder einklappen.", "Monitor: Auf Apple Silicon stammt die Prozessortemperatur von den Kernsensoren, genau wie im Kühlungsfenster. Die Grafik hat einen eigenen Messwert.", "Monitor: Die Zeile „Disk“ kann freien statt belegten Speicherplatz anzeigen."]
+        case .es: text = ["Portapapeles: una lista desplegada siempre se puede volver a contraer.", "Monitor: en Apple Silicon la temperatura del procesador viene de los sensores de los núcleos, igual que en la ventana de refrigeración, y los gráficos tienen su propia lectura.", "Monitor: la fila del disco puede mostrar el espacio libre en vez del usado."]
+        case .pt: text = ["Área de transferência: uma lista expandida sempre pode ser recolhida de novo.", "Monitor: no Apple Silicon a temperatura do processador vem dos sensores dos núcleos, como na janela de resfriamento, e os gráficos têm leitura própria.", "Monitor: a linha do disco pode mostrar o espaço livre em vez do usado."]
+        case .fr: text = ["Presse-papiers : une liste dépliée peut toujours être repliée.", "Moniteur : sur Apple Silicon, la température du processeur provient des capteurs des cœurs, comme dans la fenêtre de refroidissement, et la puce graphique a sa propre mesure.", "Moniteur : la ligne du disque peut afficher l'espace libre au lieu de l'espace utilisé."]
+        case .it: text = ["Appunti: un elenco espanso si può sempre comprimere di nuovo.", "Monitor: su Apple Silicon la temperatura del processore arriva dai sensori dei core, come nella finestra di raffreddamento, e la grafica ha una lettura propria.", "Monitor: la riga del disco può mostrare lo spazio libero invece di quello usato."]
+        case .zh: text = ["剪贴板：展开的列表随时可以重新收起。", "监视器：在 Apple Silicon 上，处理器温度取自核心传感器，与散热窗口一致；图形处理器有单独的读数。", "监视器：磁盘一行可以显示可用空间，而不是已用空间。"]
+        case .ja: text = ["クリップボード: 展開したリストをいつでも折りたためます。", "モニター: Apple Silicon では、プロセッサの温度を冷却ウインドウと同じくコアのセンサーから取得し、グラフィックスの温度は別に表示します。", "モニター: ディスクの行に、使用量の代わりに空き容量を表示できます。"]
+        case .nl: text = ["Klembord: een uitgeklapte lijst kan altijd weer worden ingeklapt.", "Monitor: op Apple Silicon komt de processortemperatuur van de kernsensoren, net als in het koelvenster, en de grafische chip heeft een eigen meting.", "Monitor: de schijfregel kan vrije ruimte tonen in plaats van gebruikte."]
+        case .ko: text = ["클립보드: 펼친 목록을 언제든지 다시 접을 수 있습니다.", "모니터: Apple Silicon에서 프로세서 온도를 냉각 창과 같이 코어 센서에서 읽고, 그래픽 온도는 따로 표시합니다.", "모니터: 디스크 행에 사용한 공간 대신 남은 공간을 표시할 수 있습니다."]
+        case .th: text = ["คลิปบอร์ด: รายการที่ขยายไว้ยุบกลับได้เสมอ", "มอนิเตอร์: บน Apple Silicon อุณหภูมิโปรเซสเซอร์มาจากเซ็นเซอร์ของคอร์ เหมือนในหน้าต่างระบายความร้อน และกราฟิกมีค่าของตัวเอง", "มอนิเตอร์: แถวดิสก์แสดงพื้นที่ว่างแทนพื้นที่ที่ใช้ไปได้"]
+        case .vi: text = ["Bảng nhớ tạm: danh sách đã mở rộng luôn có thể thu gọn lại.", "Theo dõi: trên Apple Silicon, nhiệt độ bộ xử lý lấy từ cảm biến của các nhân, giống như trong cửa sổ làm mát, còn đồ họa có số đo riêng.", "Theo dõi: dòng ổ đĩa có thể hiện dung lượng còn trống thay cho dung lượng đã dùng."]
+        case .hi: text = ["क्लिपबोर्ड: खुली हुई सूची को हमेशा वापस समेटा जा सकता है।", "मॉनिटर: Apple Silicon पर प्रोसेसर का तापमान कोर के सेंसर से आता है, जैसे कूलिंग विंडो में, और ग्राफ़िक्स की अपनी अलग रीडिंग है।", "मॉनिटर: डिस्क की पंक्ति इस्तेमाल हुई जगह के बजाय खाली जगह दिखा सकती है।"]
+        case .id: text = ["Papan klip: daftar yang dibentangkan selalu bisa diciutkan lagi.", "Monitor: di Apple Silicon suhu prosesor berasal dari sensor inti, sama seperti di jendela pendinginan, dan grafis punya angka sendiri.", "Monitor: baris disk bisa menampilkan ruang kosong, bukan ruang terpakai."]
+        case .tr: text = ["Pano: genişletilen liste her zaman yeniden daraltılabilir.", "Monitör: Apple Silicon'da işlemci sıcaklığı, soğutma penceresindeki gibi çekirdek sensörlerinden gelir; grafik biriminin kendi değeri var.", "Monitör: disk satırı kullanılan alan yerine boş alanı gösterebilir."]
+        case .pl: text = ["Schowek: rozwiniętą listę zawsze można z powrotem zwinąć.", "Monitor: na Apple Silicon temperatura procesora pochodzi z czujników rdzeni, tak jak w oknie chłodzenia, a grafika ma własny odczyt.", "Monitor: wiersz dysku może pokazywać wolne miejsce zamiast zajętego."]
+        case .sr: text = ["Остава: проширену листу увек можете поново да скупите.", "Монитор: на Apple Silicon температура процесора долази са сензора језгара, као у прозору за хлађење, а графика има своје мерење.", "Монитор: ред диска може да приказује слободан простор уместо заузетог."]
+        case .ar: text = ["الحافظة: يمكن دائمًا طي القائمة الموسّعة من جديد.", "المراقب: على Apple Silicon تأتي حرارة المعالج من مستشعرات الأنوية، كما في نافذة التبريد، وللرسوميات قراءة خاصة بها.", "المراقب: يمكن لسطر القرص أن يعرض المساحة الحرة بدل المستخدمة."]
+        case .he: text = ["לוח העתקה: רשימה מורחבת אפשר תמיד לכווץ בחזרה.", "מוניטור: ב-Apple Silicon טמפרטורת המעבד מגיעה מחיישני הליבות, כמו בחלון הקירור, ולגרפיקה יש מדידה משלה.", "מוניטור: שורת הדיסק יכולה להציג שטח פנוי במקום שטח בשימוש."]
+        case .fa: text = ["کلیپ‌بورد: فهرست بازشده را همیشه می‌توان دوباره جمع کرد.", "پایشگر: در Apple Silicon دمای پردازنده از حسگرهای هسته‌ها می‌آید، مانند پنجرهٔ خنک‌سازی، و گرافیک عدد جداگانه‌ای دارد.", "پایشگر: ردیف دیسک می‌تواند به‌جای فضای استفاده‌شده، فضای آزاد را نشان دهد."]
+        case .ur: text = ["کلپ بورڈ: کھلی ہوئی فہرست ہمیشہ دوبارہ سمیٹی جا سکتی ہے۔", "مانیٹر: Apple Silicon پر پروسیسر کا درجۂ حرارت کور کے سینسرز سے آتا ہے، جیسے کولنگ ونڈو میں، اور گرافکس کی اپنی ریڈنگ ہے۔", "مانیٹر: ڈسک کی قطار استعمال شدہ جگہ کے بجائے خالی جگہ دکھا سکتی ہے۔"]
+        }
+        return text.map { patchNewsText($0, lang: lang) }
+    }
+
     static func patch262Text(_ lang: AppLanguage) -> [String] {
         let text: [String]
         switch lang {
@@ -906,7 +935,8 @@ enum L10n {
     }
 
     static func news25Notes(_ lang: AppLanguage, previous: String) -> String {
-        "2.6.2 – 2026-12-13\n\n" + patch262Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
+        "2.6.3 – 2026-12-27\n\n" + patch263Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
+            + "2.6.2 – 2026-12-13\n\n" + patch262Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
             + "2.6.1 – 2026-12-12\n\n" + patch261Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
             + "2.6.0 – 2026-12-03\n\n" + release26Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
             + "2.5.10 – 2026-11-30\n\n" + patch2510Text(lang).map { "• " + $0 }.joined(separator: "\n\n") + "\n\n"
