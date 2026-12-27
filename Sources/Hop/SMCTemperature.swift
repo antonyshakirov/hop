@@ -1,4 +1,5 @@
 import Foundation
+import HopHardwareKit
 import IOKit
 
 /// Temperatures on an Intel Mac.
@@ -168,12 +169,13 @@ final class SMCTemperatureReader {
 
 /// Whichever thermometer this Mac actually has.
 ///
-/// Apple Silicon answers through the HID sensors and never opens the SMC path;
-/// an Intel Mac has no HID sensors and answers through the SMC. Decided ONCE, by
+/// Apple Silicon answers through the HID sensors, and through `ChipThermometer`
+/// where those name no processor cores or graphics of their own; an Intel Mac has no HID sensors and answers through the SMC. Decided ONCE, by
 /// asking — not by checking the architecture, so a Mac that reports through
 /// neither simply reads nil instead of taking a branch that cannot work.
 final class TemperatureReader {
     private let hid = HIDTemperatureReader()
+    private let chip = ChipThermometer()
     private lazy var smc: SMCTemperatureReader? = {
         let reader = SMCTemperatureReader()
         return reader.isAvailable ? reader : nil
@@ -185,18 +187,31 @@ final class TemperatureReader {
             let values = hid.read()
             if values.cpu != nil || values.gpu != nil || values.ssd != nil {
                 useSMC = false
-                return values
+                #if arch(arm64)
+                chip.prepare()
+                return Self.merged(hid: values, hidNamesCores: hid.namesCores, chip: chip.read())
+                #else
+                return values   // the same key names mean other parts on Intel
+                #endif
             }
             useSMC = true   // nothing from HID: this is an Intel Mac (or a locked-down one)
         }
         return smc?.read() ?? (nil, nil, nil)
     }
 
-    /// Both sources, labelled, for the `--sensors` dump: on an unfamiliar Mac the
+    /// `PMU tdie*` sensors sit well below the cores under load, so they stand in
+    /// only when nothing closer to the cores answers.
+    static func merged(hid: (cpu: Double?, gpu: Double?, ssd: Double?), hidNamesCores: Bool,
+                       chip: ChipThermometer.Reading) -> (cpu: Double?, gpu: Double?, ssd: Double?) {
+        (hidNamesCores ? hid.cpu : chip.cpu ?? hid.cpu, hid.gpu ?? chip.gpu, hid.ssd)
+    }
+
+    /// Every source, labelled, for the `--sensors` dump: on an unfamiliar Mac the
     /// question is always WHICH thermometer answered.
     func allSensors() -> [(name: String, value: Double)] {
         let hidSensors = hid.allSensors().map { (name: "hid \($0.name)", value: $0.value) }
         let smcSensors = (smc?.allSensors() ?? []).map { (name: "smc \($0.name)", value: $0.value) }
-        return hidSensors + smcSensors
+        let chipSensors = chip.allSensors().map { (name: "chip \($0.name)", value: $0.value) }
+        return hidSensors + smcSensors + chipSensors
     }
 }

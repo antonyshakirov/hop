@@ -42,13 +42,11 @@ public final class SMCFanHardware: @unchecked Sendable {
         guard let transport else { return ([], nil, false, availability) }
         if temperatureKeys == nil {
             let keys = (0..<transport.keyCount()).compactMap { transport.key(at: $0) }
-                .filter { $0.hasPrefix("Tp") || $0.hasPrefix("Te") }
+                .filter(ChipThermometer.isCore)
             temperatureKeys = keys.isEmpty ? ["TC0P", "TC0D", "TC0E", "TC0F", "TCAD", "TCXC"] : keys
         }
-        let temperatures = (temperatureKeys ?? []).compactMap { transport.read($0)?.number }
-            .filter { $0.isFinite && (10...130).contains($0) }
-        return (inventory.fans, temperatures.isEmpty ? nil
-            : temperatures.reduce(0, +) / Double(temperatures.count), inventory.control != .unsupported, availability)
+        return (inventory.fans, ChipThermometer.average(of: temperatureKeys ?? [], in: transport),
+                inventory.control != .unsupported, availability)
     }
 
     public func diagnosticKeys() -> [FanKeyReading] {
