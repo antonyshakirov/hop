@@ -4,6 +4,12 @@
 
 # Hop
 
+**2.6.3**
+
+- Bảng nhớ tạm: danh sách đã mở rộng luôn có thể thu gọn lại.
+- Theo dõi: trên Apple Silicon, nhiệt độ bộ xử lý lấy từ cảm biến của các nhân, giống như trong cửa sổ làm mát, còn đồ họa có số đo riêng.
+- Theo dõi: dòng ổ đĩa có thể hiện dung lượng còn trống thay cho dung lượng đã dùng.
+
 **2.6.2**
 
 - Trình hướng dẫn lần đầu: nút “Bỏ qua” dẫn đến một màn hình tóm tắt mọi thứ đang bật, và bước phím tắt mới có công tắc chung nên có thể tắt phím mở bảng.

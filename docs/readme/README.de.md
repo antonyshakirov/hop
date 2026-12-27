@@ -4,6 +4,12 @@
 
 # Hop
 
+**2.6.3**
+
+- Zwischenablage: Eine ausgeklappte Liste lässt sich jederzeit wieder einklappen.
+- Monitor: Auf Apple Silicon stammt die Prozessortemperatur von den Kernsensoren, genau wie im Kühlungsfenster. Die Grafik hat einen eigenen Messwert.
+- Monitor: Die Zeile „Disk“ kann freien statt belegten Speicherplatz anzeigen.
+
 **2.6.2**
 
 - Einrichtungsassistent: „Überspringen“ führt zu einer Übersicht mit allem, was aktiviert ist, und der neue Schritt für Tastenkürzel hat einen Hauptschalter, sodass sich die Panel-Taste ausschalten lässt.

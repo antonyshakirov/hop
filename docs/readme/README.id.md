@@ -4,6 +4,12 @@
 
 # Hop
 
+**2.6.3**
+
+- Papan klip: daftar yang dibentangkan selalu bisa diciutkan lagi.
+- Monitor: di Apple Silicon suhu prosesor berasal dari sensor inti, sama seperti di jendela pendinginan, dan grafis punya angka sendiri.
+- Monitor: baris disk bisa menampilkan ruang kosong, bukan ruang terpakai.
+
 **2.6.2**
 
 - Wizard peluncuran pertama: “Lewati” membuka satu layar ringkasan berisi semua yang aktif, dan langkah pintasan baru punya sakelar utama sehingga tombol panel bisa dimatikan.

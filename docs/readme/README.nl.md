@@ -4,6 +4,12 @@
 
 # Hop
 
+**2.6.3**
+
+- Klembord: een uitgeklapte lijst kan altijd weer worden ingeklapt.
+- Monitor: op Apple Silicon komt de processortemperatuur van de kernsensoren, net als in het koelvenster, en de grafische chip heeft een eigen meting.
+- Monitor: de schijfregel kan vrije ruimte tonen in plaats van gebruikte.
+
 **2.6.2**
 
 - Installatieassistent: „Overslaan” leidt naar één overzichtsscherm met alles wat aan staat, en de nieuwe stap voor sneltoetsen heeft een hoofdschakelaar, zodat de paneeltoets uit kan.

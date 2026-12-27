@@ -4,6 +4,12 @@
 
 # Hop
 
+**2.6.3**
+
+- Presse-papiers : une liste dépliée peut toujours être repliée.
+- Moniteur : sur Apple Silicon, la température du processeur provient des capteurs des cœurs, comme dans la fenêtre de refroidissement, et la puce graphique a sa propre mesure.
+- Moniteur : la ligne du disque peut afficher l'espace libre au lieu de l'espace utilisé.
+
 **2.6.2**
 
 - Assistant de premier lancement : « Passer » mène à un écran récapitulatif de tout ce qui est activé, et la nouvelle étape des raccourcis a un interrupteur général, donc la touche du panneau peut être désactivée.

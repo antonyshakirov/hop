@@ -1,5 +1,11 @@
 # Hop - version history
 
+## 2.6.3 - 2026-12-27
+
+- Clipboard: an expanded list can always be collapsed again.
+- Monitor: on Apple Silicon the processor temperature comes from the core sensors, the same as in the cooling window, and graphics have their own reading.
+- Monitor: the disk row can show free space instead of used (thanks, @twentythrill).
+
 ## 2.6.2 - 2026-12-13
 
 - First-run wizard: Skip leads to one summary screen with everything that is on, and the new hotkeys step has a master switch, so the panel key can be turned off.

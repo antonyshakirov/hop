@@ -4,6 +4,12 @@
 
 # Hop
 
+**2.6.3**
+
+- Portapapeles: una lista desplegada siempre se puede volver a contraer.
+- Monitor: en Apple Silicon la temperatura del procesador viene de los sensores de los núcleos, igual que en la ventana de refrigeración, y los gráficos tienen su propia lectura.
+- Monitor: la fila del disco puede mostrar el espacio libre en vez del usado.
+
 **2.6.2**
 
 - Asistente de primer inicio: «Omitir» lleva a una pantalla de resumen con todo lo activado, y el nuevo paso de atajos tiene un interruptor general, así que la tecla del panel se puede desactivar.
