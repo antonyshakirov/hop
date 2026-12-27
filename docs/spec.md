@@ -1578,6 +1578,10 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
 - Rows: cpu (load+temperature), gpu, memory (like Activity Monitor),
   network ↓↑, disk, battery (charge/temperature), health (health/cycles),
   power (watts), uptime. Colored SF Symbols icons.
+- **Disk space** (agreed with Anton, 2026-12-27, issue #86). "disk space:
+  used / free" in the monitor settings, used by default. Used reads
+  "410/494 GB · 83%", free reads "84.0 GB free". Both take their color from the
+  same used-share thresholds.
 - **Busy cores** (agreed with Anton, 2026-12-12). The cpu row reads
   "39% · 8/10 · 54°": between load and temperature, how many cores are busy out
   of all of them, so a 40 % total with every core pegged is visible at a glance.
@@ -1623,7 +1627,12 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
   defaults. "Calm" mode is the default:
   color only for problems; the full rainbow via the "color accents" toggle.
 - CPU/GPU temperatures come from the private IOHIDEventSystemClient via
-  dlsym: if Apple breaks the API we show "—" and don't crash. No disk
+  dlsym: if Apple breaks the API we show "—" and don't crash. Where HID names
+  no processor cores (only `PMU tdie*`, well below the cores under load: issue
+  #87), the figure is the average of the SMC's `Tp*`/`Te*` keys, the same one
+  the cooling window shows; graphics take the average of `Tg*`. The keys are
+  undocumented: without any `Tp*` key the HID figure stays, and the cooling
+  window may then differ. No disk
   SMART (it requires privileged access).
 - Charts ("detailed" mode, iStat style — Anton, 2026-07-15): below the
   metric row, a full-width filled area (gradient of the metric's color)
@@ -1642,8 +1651,8 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
    the card is drawn ONLY when this Mac reports a GPU load or a GPU
    temperature: an empty chart is worse than no chart.
 - **The graphics row always carries a temperature when the chip has one**
-  (Anton, 2026-10-01). A Mac whose sensors name no graphics sensor of their
-  own has the graphics cores on the same chip as the processor, so the row
+  (Anton, 2026-10-01). A Mac with no graphics sensor in HID or the SMC
+  has the graphics cores on the same chip as the processor, so the row
   shows the chip's temperature, the figure the processor row shows. Heat has
   no threshold of its own for graphics either: macOS's critical verdict lights
   the "!" for the whole machine.
@@ -1784,7 +1793,9 @@ modules sits exactly in the middle: top inset = bottom inset = 16pt.
 - Collapsed — a user-chosen number of rows (settings, 1...10, default 3),
   expanded — up to 20, but that is only the HEIGHT of
   the list window: the full history is reachable via internal scrolling in
-  both views. The list is built as it scrolls (`LazyVStack`, measured
+  both views. The expand button compares the history with the COLLAPSED row
+  count and stays while the list is expanded, so a short history can always be
+  collapsed again (issue #89). The list is built as it scrolls (`LazyVStack`, measured
   2026-09-29): a plain stack built and measured every entry each time the
   space came up, and switching back to the space took a visible beat. The
   height ceiling is DYNAMIC:

@@ -584,12 +584,15 @@ final class HIDTemperatureReader {
     /// list and every "Product" string again cost more than the readings
     /// themselves: this runs every five seconds all day.
     private var sensors: [(service: AnyObject, kind: Kind)]?
+    /// Whether a sensor is named after the processor cores, not just the die.
+    private(set) var namesCores = false
 
     private func resolveSensors() -> [(service: AnyObject, kind: Kind)] {
         guard let client, let copyServices, let copyProperty,
               let services = copyServices(client)?.takeRetainedValue() as? [AnyObject]
         else { return [] }
         var out: [(AnyObject, Kind)] = []
+        namesCores = false
         for service in services {
             guard let name = copyProperty(service, "Product" as CFString)?
                 .takeRetainedValue() as? String else { continue }
@@ -601,6 +604,7 @@ final class HIDTemperatureReader {
                 // PMU chips (tdie1..N) have no separate GPU sensor - treat the
                 // tdie maximum as the SoC temperature and show it as cpu
                 out.append((service, .cpu))
+                if n.contains("pacc") || n.contains("eacc") || n.contains("cpu") { namesCores = true }
             } else if n.contains("nand") || n.contains("ssd") {
                 out.append((service, .ssd))
             }
@@ -660,6 +664,10 @@ enum StatsFormatting {
         let gb = bytes / 1_000_000_000
         return gb >= 100 ? "\(Int(gb.rounded()))" : String(format: "%.1f", gb)
     }
+
+    /// What the disk row's figure says; "used" is the stored default.
+    enum DiskDisplay: String { case used, free }
+    static let diskDisplayKey = "diskSpaceDisplay"
 
     static func speed(_ bytesPerSec: Double?) -> String {
         guard let v = bytesPerSec else { return "—" }
